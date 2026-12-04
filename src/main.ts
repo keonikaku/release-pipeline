@@ -18,6 +18,7 @@ import {
 	type EvidenceSection,
 	evidenceFor,
 	fileUrl,
+	REPO,
 	releaseUrl,
 } from "./evidence";
 
@@ -566,6 +567,59 @@ function renderReleases(releases: readonly Release[]): HTMLElement {
 	);
 }
 
+/*
+ * The footer. Every value in it comes from the build (`__BUILD__`) or from a
+ * constant above, so it cannot drift from the page it closes: the version
+ * and commit are the ones build-info.json names, and the byline is BYLINE.
+ */
+
+export const FIXTURE_LINE =
+	"The application is the fixture. The pipeline is the artifact.";
+export const QA_SITE = "https://keonikaku.github.io";
+
+/** The first seven characters, as GitHub abbreviates a commit. */
+export function shortCommit(commit: string): string {
+	return commit.slice(0, 7);
+}
+
+export const commitUrl = (commit: string): string => `${REPO}/commit/${commit}`;
+
+export function renderFooter(footer: HTMLElement, build: BuildId): void {
+	const short = shortCommit(build.commit);
+	footer.replaceChildren(
+		h("p", { class: "fixture", "data-testid": "footer-fixture" }, FIXTURE_LINE),
+		h(
+			"p",
+			{ class: "built", "data-testid": "footer-build" },
+			`Build v${build.version}, commit `,
+			h(
+				"a",
+				{
+					href: commitUrl(build.commit),
+					"aria-label": `commit ${short} on GitHub`,
+				},
+				h("code", {}, short),
+			),
+		),
+		h(
+			"ul",
+			{ class: "links", "data-testid": "footer-links" },
+			h("li", {}, h("a", { href: REPO }, "Source on GitHub")),
+			h(
+				"li",
+				{},
+				h(
+					"a",
+					{ href: releaseUrl(build.version) },
+					`Release notes for v${build.version}`,
+				),
+			),
+			h("li", {}, h("a", { href: QA_SITE }, "QA site: keonikaku.github.io")),
+		),
+		h("p", { class: "byline", "data-testid": "footer-byline" }, BYLINE),
+	);
+}
+
 export interface PageContent {
 	readonly gates: readonly Gate[];
 	readonly releases: readonly Release[];
@@ -624,5 +678,12 @@ if (root) {
 			read: () => readServerBuild(fetch.bind(window)),
 		},
 	});
+}
+const footer =
+	typeof document === "undefined"
+		? null
+		: document.querySelector<HTMLElement>("body > footer");
+if (footer) {
+	renderFooter(footer, __BUILD__);
 }
 /* v8 ignore stop */

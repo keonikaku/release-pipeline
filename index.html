@@ -12,6 +12,10 @@
          for this exact tag to decide whether to expect the landing page.
          Do not rename it or reorder its attributes. -->
     <meta name="release-pipeline:page" content="landing" />
+    <!-- Rollback marker: builds with the generated footer carry this tag, so
+         the deploy smoke can skip the footer specs for a stored build from
+         before it. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:footer" content="1" />
     <style>
       /* The QA site's palette. System fonts only: 'Inter' and 'JetBrains
          Mono' are named first so a reader who has them installed gets them,
@@ -299,12 +303,30 @@
         color: var(--muted);
       }
 
-      footer {
+      /* Footer. Text is --muted, never --muted-dim; links keep the accent
+         and the underline like every other link on the page. */
+      .site-footer {
         border-top: 1px solid var(--line-soft);
         color: var(--muted);
         font-size: 0.85rem;
         margin-top: 3rem;
         padding-top: 1.5rem;
+      }
+      .site-footer p {
+        margin: 0 0 0.5rem;
+      }
+      .site-footer .fixture {
+        color: var(--txt);
+      }
+      .site-footer .built {
+        overflow-wrap: anywhere;
+      }
+      .site-footer .links {
+        margin: 0.75rem 0;
+      }
+      .site-footer .byline {
+        font-size: inherit;
+        margin: 0;
       }
 
       @media (max-width: 30rem) {
@@ -328,9 +350,8 @@
     <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
          what the script produced and not on markup shipped alongside it. -->
     <main id="app"></main>
-    <footer>
-      The application is the fixture. The pipeline is the artifact.
-    </footer>
+    <!-- Rendered by src/main.ts from the build's own version and commit. -->
+    <footer class="site-footer" data-testid="footer"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

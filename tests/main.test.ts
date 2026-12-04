@@ -5,19 +5,24 @@ import {
 	BYLINE,
 	builtFromLine,
 	checkLive,
+	commitUrl,
 	compareBuild,
 	comparisonLine,
+	FIXTURE_LINE,
 	GATES,
 	type Gate,
 	LEAD,
 	type LiveCheck,
 	type PageContent,
 	parseChangelog,
+	QA_SITE,
 	type Release,
 	readServerBuild,
 	releaseCountLine,
 	render,
+	renderFooter,
 	SECTIONS,
+	shortCommit,
 	summarise,
 	summaryLine,
 	TITLE,
@@ -607,5 +612,143 @@ describe("releaseCountLine", () => {
 	it("counts one and several", () => {
 		expect(releaseCountLine(1)).toBe("1 release, newest first.");
 		expect(releaseCountLine(3)).toBe("3 releases, newest first.");
+	});
+});
+
+describe("the footer", () => {
+	const build: BuildId = {
+		version: "1.2.3",
+		commit: "0123456789abcdef0123456789abcdef01234567",
+	};
+	let footer: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		footer = document.createElement("footer");
+		document.body.append(footer);
+	});
+
+	const hrefs = () =>
+		[...footer.querySelectorAll("a")].map((anchor) =>
+			anchor.getAttribute("href"),
+		);
+
+	it("shortens a commit to seven characters", () => {
+		expect(shortCommit(build.commit)).toBe("0123456");
+		expect(shortCommit("abc")).toBe("abc");
+	});
+
+	it("keeps the fixture line", () => {
+		renderFooter(footer, build);
+
+		expect(
+			footer.querySelector("[data-testid='footer-fixture']")?.textContent,
+		).toBe("The application is the fixture. The pipeline is the artifact.");
+		expect(FIXTURE_LINE).toBe(
+			footer.querySelector("[data-testid='footer-fixture']")?.textContent,
+		);
+	});
+
+	it("names the build from the build, not from typed text", () => {
+		renderFooter(footer, build);
+		const line = footer.querySelector("[data-testid='footer-build']");
+
+		expect(line?.textContent).toBe("Build v1.2.3, commit 0123456");
+		expect(line?.querySelector("a")?.getAttribute("href")).toBe(
+			commitUrl(build.commit),
+		);
+
+		renderFooter(footer, { version: "9.8.7", commit: "f".repeat(40) });
+		expect(
+			footer.querySelector("[data-testid='footer-build']")?.textContent,
+		).toBe("Build v9.8.7, commit fffffff");
+	});
+
+	it("links the commit, the source, this build's release notes and the QA site", () => {
+		renderFooter(footer, build);
+
+		expect(hrefs()).toEqual([
+			"https://github.com/keonikaku/release-pipeline/commit/0123456789abcdef0123456789abcdef01234567",
+			"https://github.com/keonikaku/release-pipeline",
+			"https://github.com/keonikaku/release-pipeline/releases/tag/v1.2.3",
+			"https://keonikaku.github.io",
+		]);
+		expect(QA_SITE).toBe("https://keonikaku.github.io");
+		expect(
+			[...footer.querySelectorAll("[data-testid='footer-links'] a")].map(
+				(anchor) => anchor.textContent,
+			),
+		).toEqual([
+			"Source on GitHub",
+			"Release notes for v1.2.3",
+			"QA site: keonikaku.github.io",
+		]);
+	});
+
+	it("uses absolute https links only, and no contact details", () => {
+		renderFooter(footer, build);
+
+		for (const href of hrefs()) {
+			expect(href).toMatch(/^https:\/\//);
+			expect(href).not.toMatch(/linkedin|mailto:|tel:/i);
+		}
+		expect(footer.textContent).not.toMatch(/@|linkedin/i);
+	});
+
+	it("gives the commit link a name that contains its visible text", () => {
+		renderFooter(footer, build);
+		const commit = footer.querySelector("[data-testid='footer-build'] a");
+
+		expect(commit?.getAttribute("aria-label")).toContain(
+			commit?.textContent ?? "missing",
+		);
+	});
+
+	it("reuses the page byline word for word", () => {
+		renderFooter(footer, build);
+
+		expect(
+			footer.querySelector("[data-testid='footer-byline']")?.textContent,
+		).toBe(BYLINE);
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderFooter(footer, build);
+		renderFooter(footer, build);
+
+		expect(
+			footer.querySelectorAll("[data-testid='footer-fixture']"),
+		).toHaveLength(1);
+		expect(footer.querySelectorAll("a")).toHaveLength(4);
+	});
+
+	it("renders no forbidden word and no home path", () => {
+		renderFooter(footer, build);
+		const haystack = `${footer.textContent ?? ""} ${hrefs().join(" ")}`;
+
+		expect(haystack).not.toMatch(
+			new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i"),
+		);
+		expect(haystack).not.toMatch(/\/Users\/|\/home\/|~\/|[A-Z]:\\/);
+		expect(haystack).not.toMatch(
+			new RegExp(["change", "advisory"].join("\\s+"), "i"),
+		);
+	});
+});
+
+describe("index.html", () => {
+	it("has exactly one footer landmark, and the markers the deploy reads", async () => {
+		const { readFile } = await import("node:fs/promises");
+		const html = await readFile("index.html", "utf8");
+		const doc = new DOMParser().parseFromString(html, "text/html");
+
+		expect(doc.querySelectorAll("footer")).toHaveLength(1);
+		expect(doc.querySelector("body > footer")).not.toBeNull();
+		expect(html).toContain(
+			'<meta name="release-pipeline:page" content="landing" />',
+		);
+		expect(html).toContain(
+			'<meta name="release-pipeline:footer" content="1" />',
+		);
 	});
 });
