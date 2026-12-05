@@ -906,6 +906,52 @@ deploy run. The first chance is the `v0.4.0` deploy (`expect_landing=1`,
 landing specs run); the skip itself is seen only on a deploy of `v0.3.0` or
 earlier, which today means a rollback or a drill.
 
+**The same skip for the new layout, `EXPECT_NEW_LAYOUT`. Built, not yet
+observed in a deploy run.** Added for ST-002, shipped with ST-001's page
+split. The new layout is the landing page plus a separate detail page that
+holds the seven sections. `v0.4.0` has the landing page but every section on
+that one page, so `main`'s new-layout `@smoke` specs (sections on the detail
+page, the links both ways, no commit hash on the landing page) would fail on a
+rollback to it. The new marker is a meta tag in `detail.html`:
+`<meta name="release-pipeline:page" content="detail" />`. The same step in
+`smoke` greps the stored build's `detail.html` for it, exactly as it greps
+`index.html` for the landing marker; that landing check is unchanged. Found:
+`EXPECT_NEW_LAYOUT=1`, the specs look for the gate set, the evidence and the
+live check on `detail.html`. Not found: `EXPECT_NEW_LAYOUT=0`, a `::notice::`
+("This build predates the new layout (no detail page); its new-layout smoke
+specs are skipped and its single page is checked instead"), the three
+new-layout specs skip with the reason "the deployed build predates the new
+layout (EXPECT_NEW_LAYOUT=0, read from the stored build)", and the other
+specs look on `./`, expecting the landing title as its `h1`. A build without
+the landing marker is treated as having no new layout either. Unset (the pull
+request `e2e` gate) means expect the new layout, and a non-`@smoke` `e2e` spec
+("carries the markers the rollback smoke reads") fails the pull request if
+either marker is missing from the build. Later stories on the landing page
+(ST-003 to ST-005) use the same marker.
+
+What renaming the marker does. Renaming or reordering it in `detail.html`
+makes every build, including new ones, look like `v0.4.0` to the smoke: the
+new-layout specs skip with the notice, and the remaining specs look for the
+gate set, the evidence and the live check on the landing page, where a
+new-layout build does not have them, so smoke fails on every deploy. Before
+that, the `e2e` gate fails the pull request that renames it. If the marker
+has to change, change `detail.html`, the grep in `deploy.yml` and the `e2e`
+spec in the same pull request, and keep the old string in the grep for as
+long as older new-layout releases are rollback targets.
+
+What is observed, and where. Locally only, by the agent that built it,
+recorded in the pull request's description: the step's shell, copied out of
+`deploy.yml`, gave `expect_new_layout=0` and the notice on a `v0.4.0` build
+and `expect_new_layout=1` on the new-layout build, with `expect_landing=1` on
+both; `main`'s specs against the `v0.4.0` build with `EXPECT_NEW_LAYOUT=0`,
+`@smoke` only, gave 6 passed and 3 skipped; the control, the same run with it
+unset, gave 7 failed and 2 passed. Not yet observed: a real deploy run. The
+first deploy of a new-layout release should show `expect_new_layout=1` and
+the new-layout specs running; a rollback to `v0.4.0` should show the notice
+and smoke passed with 3 skipped; a redeploy of the newest release afterwards
+should pass with none skipped. That drill is on the live site and waits for
+the release manager's go-ahead.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production
@@ -945,7 +991,7 @@ reaches production twice, the gate set is the thing that is wrong.
 |---|---|---|
 | A single-commit pull request lands with its commit subject, not its title. | The `pr-title` gate checks the title. With `squash_merge_commit_title: COMMIT_OR_PR_TITLE` (observed, GitHub's default), a one-commit pull request's squash subject is its commit subject, which no gate checks, and that subject is what release-please versions from. | Keoni sets **Settings, General, Pull Requests, Allow squash merging, Default commit message** to **Pull request title** (API: `squash_merge_commit_title=PR_TITLE`, `squash_merge_commit_message=BLANK`). Pull request title, not Pull request title and commit details: with commit details, a `BREAKING CHANGE:` footer in a branch commit's body is copied into the squash commit, where release-please reads it and no gate checks it; with the title only, the gated pull request title is the whole commit. An agent attempt to change it was declined by tooling policy, so it is left to him |
 | A rollback is smoked with `main`'s specs, not the release's. | Job `smoke` checks out `main`. If `main`'s `@smoke` specs ever assert something only a newer release has, a rollback to an older release fails its smoke even though the older release is fine. Observed once: the drill's rollback (run `45278248966`) passed 3 of 3 against `v0.1.0` with `main`'s specs. That does not close it: the page did not differ between the two releases in a way that stressed it (inferred from `git diff v0.1.0 v0.2.0`: no `src/` or `index.html` change; only `e2e/gates.spec.ts`, `playwright.config.ts`, the version bump, and workflow, script and docs files). | open; not yet decided. The drill is the one observation |
-| The heading and gate count spec checks `main`'s `GATES` against older builds. | `@smoke` spec "renders the gate set" takes its expected `li` count (`GATES.length`) and its summary line (`summaryLine(summarise(GATES))`) from `main`'s `src/main.ts`, not from the build being smoked; `EXPECT_LANDING` switches only the `h1`. So if a gate is added to or removed from `GATES` on `main`, a rollback to any build from before that change fails its smoke although that build is fine (inferred from the spec; has not happened). Today it holds: `GATES`, `summarise` and `summaryLine` are identical at `v0.1.0`, `v0.2.0`, `v0.3.0` and `main` at `73ea5ee`, 7 gates each (observed by comparing the source at each tag, 2026-11-24). The spec also passed against a `v0.3.0` build locally (pull request 26's description); no deploy has run it against an older build yet. A case of the gap in the row above. | open; not yet decided. Options: read the expected gates from the stored build, or a marker like `EXPECT_LANDING` when the set changes |
+| The heading and gate count spec checks `main`'s `GATES` against older builds. | `@smoke` spec "renders the gate set" takes its expected `li` count (`GATES.length`) and its summary line (`summaryLine(summarise(GATES))`) from `main`'s `src/main.ts`, not from the build being smoked; `EXPECT_LANDING` and `EXPECT_NEW_LAYOUT` switch only the page and its `h1`. So if a gate is added to or removed from `GATES` on `main`, a rollback to any build from before that change fails its smoke although that build is fine (inferred from the spec; has not happened). Today it holds: `GATES`, `summarise` and `summaryLine` are identical at `v0.1.0`, `v0.2.0`, `v0.3.0` and `main` at `73ea5ee`, 7 gates each (observed by comparing the source at each tag, 2026-11-24). The spec also passed against a `v0.3.0` build locally (pull request 26's description); no deploy has run it against an older build yet. A case of the gap in the row above. | open; not yet decided. Options: read the expected gates from the stored build, or a marker like `EXPECT_LANDING` when the set changes |
 | The CDN wait path is not shown to be exercised. | Runs `44898452699` and `44975134415` deployed `v0.1.0` over itself. Run `45272659038` deployed `v0.2.0` over `v0.1.0`, the first version change, and the first poll matched: the three tests took 903 ms and the first retry interval is 2 seconds (inferred from those two numbers), and that read came about 22 seconds or more after the deployment succeeded (21:48:17Z to the smoke step at 21:48:39Z). Nothing distinguishes a cache purge from a cache miss. At that run, a version change had been smoked once; the first poll matched; the wait path has still not been shown to be exercised. It does not show that deploys purge the cache, and the 660 second wait stays. The rollback drill smoked two more version changes, one down (run `45278248966`) and one up (run `45281128227`). Test-only times from their smoke logs: "3 passed (2.6s)" and "3 passed (1.3s)"; the first retry is at 2 seconds (`e2e/gates.spec.ts`, intervals `[2_000, 5_000, 10_000]`). Inferred: the roll forward's first poll matched. Undetermined for the rollback: 2.6s does not rule out one 2 second retry. Poll attempts are not logged. Then run `45298078098`, `v0.3.0` over `v0.2.0` with every file new, logged "attempt 1: 4 of 4 files match" (observed: the bytes check now logs its polls), about 39 seconds after the Pages deploy step finished. The wait path is still not shown to be exercised, there is still no evidence either way on purge against cache miss, and the 660 second wait stays. | more version changes; not scheduled |
 | One account, and it is the only admin. | The ruleset is applied and active (ruleset `27090299`), but a change pull request cannot be approved by anyone other than its author, so every change pull request merges by admin bypass. A release pull request is the exception. Pull request 1 was merged this way on 2026-11-12 (UTC), with `reviewDecision: REVIEW_REQUIRED` at merge. That bypass is recorded: the ruleset's rule-suites API (`gh api repos/keonikaku/release-pipeline/rulesets/rule-suites`), queried on 2026-11-12 (UTC), lists `20b6f10` (pull request 1's merge) and `ee163c6` (the direct-push test), each with result `bypass` and actor `keonikaku`. An admin can also push to `main` directly; that was tried and it succeeded (commit `ee163c6`). The release pull request is the exception, because the App and not Keoni is its author (decision record 0004). Pull request 6 was merged by admin bypass with no review given (rule-suites: `68ac3f9`, `bypass`). Pull request 11 was approved by `keonikaku` and merged as `c1e5fe3` with rule-suites result `pass`, actor `keonikaku`, the first merge without a bypass, so a person can approve an App-authored pull request (observed twice: pull request 19 was approved by `keonikaku` and merged as `7e868e9` with rule-suites result `pass`, actor `keonikaku`). The deploy in the same run was approved at its own gate. | a second account, so the author of a change is not its only possible reviewer; not scheduled |
 | The live bytes check has only ever matched, on the first poll. | Observed in two deploys: run `45290589637`, `v0.2.0` over itself, and run `45298078098`, `v0.3.0` over `v0.2.0`, a version change with every file new; both 4 of 4 files on the first poll. The button was observed live on `v0.3.0`: the smoke's spec passed in CI, and a press on the live page read "match" (by an AI agent in a browser pane, not by Keoni). Not observed: a mismatch in a real run, the CDN wait with more than one poll, and whether a deploy purges the CDN. | a deploy where the CDN is slow to update, if one happens; not scheduled |

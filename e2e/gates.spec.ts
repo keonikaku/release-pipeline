@@ -52,11 +52,29 @@ const expectLanding = process.env.EXPECT_LANDING !== "0";
 const landingSkipReason =
 	"the deployed build predates the landing page (EXPECT_LANDING=0, read from the stored build)";
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-002): 0 when that build predates the new layout, the landing
+   page plus a separate detail page (v0.4.0 and earlier). Its marker is
+   <meta name="release-pipeline:page" content="detail" /> in detail.html.
+   Unset in the e2e gate, and unset means expect the new layout. A build
+   without the landing page cannot have the new layout, so EXPECT_LANDING=0
+   implies it. */
+const expectNewLayout = expectLanding && process.env.EXPECT_NEW_LAYOUT !== "0";
+const newLayoutSkipReason =
+	"the deployed build predates the new layout (EXPECT_NEW_LAYOUT=0, read from the stored build)";
+
 /* Where the gate set, the evidence and the live check are (ST-001): the
-   detail page. A build from before the landing page had them on its only
-   page, "./". A build with the landing page but no detail page (v0.4.0)
-   is not told apart here yet: that is ST-002's marker. */
-const detail = expectLanding ? DETAIL_HREF : "./";
+   detail page. A build from before the new layout had them on its only
+   page, "./". */
+const detail = expectNewLayout ? DETAIL_HREF : "./";
+
+/* The h1 on that page: "The detail" in the new layout, the landing title on
+   v0.4.0's single page, and "The gate set" before the landing page. */
+const detailHeading = expectNewLayout
+	? DETAIL_TITLE
+	: expectLanding
+		? TITLE
+		: "The gate set";
 
 test.describe("the gate set page", () => {
 	test("renders the gate set @smoke", async ({ page }) => {
@@ -66,11 +84,11 @@ test.describe("the gate set page", () => {
 		   looking shell is the failure this catches. */
 		expect(response?.status()).toBe(200);
 
-		/* A build from before the landing page had the gate set as its only
-		   heading. Both are rendered by the script, so either one asserts
-		   the bundle loaded. */
+		/* Older builds have another h1 on this page; see detailHeading.
+		   Each is rendered by the script, so any one asserts the bundle
+		   loaded. */
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			expectLanding ? DETAIL_TITLE : "The gate set",
+			detailHeading,
 		);
 
 		/* The count and the summary come from the same GATES the page is
@@ -225,6 +243,7 @@ test.describe("the gate set page", () => {
 		page,
 	}) => {
 		test.skip(!expectLanding, landingSkipReason);
+		test.skip(!expectNewLayout, newLayoutSkipReason);
 
 		await page.goto(DETAIL_HREF);
 
@@ -241,6 +260,7 @@ test.describe("the gate set page", () => {
 		page,
 	}) => {
 		test.skip(!expectLanding, landingSkipReason);
+		test.skip(!expectNewLayout, newLayoutSkipReason);
 
 		await page.goto("./");
 		await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
@@ -259,6 +279,7 @@ test.describe("the gate set page", () => {
 	   landing page names no build at all. */
 	test("shows no commit hash on the landing page @smoke", async ({ page }) => {
 		test.skip(!expectLanding, landingSkipReason);
+		test.skip(!expectNewLayout, newLayoutSkipReason);
 
 		await page.goto("./");
 		await expect(page.getByTestId("lead")).toBeVisible();
@@ -267,6 +288,25 @@ test.describe("the gate set page", () => {
 			/[0-9a-f]{40}/,
 		);
 		await expect(page.getByTestId("page-build")).toHaveCount(0);
+	});
+
+	/* ST-002: the build under test carries both markers deploy.yml greps
+	   for, byte for byte, in the served HTML rather than the DOM, because
+	   deploy.yml reads the stored files, not a rendered page. Not @smoke:
+	   the stored build is what deploy.yml reads, and this gate is where a
+	   rename would be caught before a release. */
+	test("carries the markers the rollback smoke reads", async ({ request }) => {
+		const landing = await request.get("./");
+		expect(landing.status()).toBe(200);
+		expect(await landing.text()).toContain(
+			'<meta name="release-pipeline:page" content="landing" />',
+		);
+
+		const detailPage = await request.get(DETAIL_HREF);
+		expect(detailPage.status()).toBe(200);
+		expect(await detailPage.text()).toContain(
+			'<meta name="release-pipeline:page" content="detail" />',
+		);
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll
