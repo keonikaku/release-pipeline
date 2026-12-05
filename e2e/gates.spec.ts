@@ -6,6 +6,8 @@ import {
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
 	FLOW_DETAIL_LINK_TEXT,
+	FLOW_KEY,
+	FLOWCHART,
 	FOOTER_LINKS,
 	GATES,
 	LANDING_HREF,
@@ -98,6 +100,19 @@ const expectSiteFooter =
 	expectFlowDiagram && process.env.EXPECT_SITE_FOOTER !== "0";
 const siteFooterSkipReason =
 	"the deployed build predates the site footer (EXPECT_SITE_FOOTER=0, read from the stored build)";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-009): 0 when that build predates the flowchart that replaced
+   ST-004's six-step list (v0.7.0 and earlier). v0.7.0 has every earlier
+   marker, including flow-diagram, so only this one can tell the two
+   drawings apart. Its marker is <meta name="release-pipeline:feature"
+   content="flowchart" /> in index.html. Unset in the e2e gate, and unset
+   means expect the flowchart. A build without the site footer cannot have
+   it, so EXPECT_SITE_FOOTER=0 implies it. */
+const expectFlowchart =
+	expectSiteFooter && process.env.EXPECT_FLOWCHART !== "0";
+const flowchartSkipReason =
+	"the deployed build predates the flowchart (EXPECT_FLOWCHART=0, read from the stored build)";
+
 const linkText = (id: string, text: string): string =>
 	!expectSiteFooter && id === "release-doc-link" ? "docs/RELEASE.md" : text;
 
@@ -503,10 +518,12 @@ test.describe("the gate set page", () => {
 		);
 	});
 
-	/* ST-004: the flow as a diagram on the landing page, six labels in the
-	   order of FLOW in src/main.ts, as text in an ordered list, with a link
-	   to the full flow text that is followed by clicking. */
-	test("shows the six flow steps in order, linked to the full text @smoke", async ({
+	/* ST-004: the flow as a diagram on the landing page, with a link to
+	   the full flow text that is followed by clicking. Before ST-009 the
+	   diagram was six labels in the order of FLOW in src/main.ts; since
+	   ST-009 it is the flowchart (its own spec below), and the six-step
+	   list must be gone. Which to expect is EXPECT_FLOWCHART's. */
+	test("shows the flow diagram, linked to the full text @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectLanding, landingSkipReason);
@@ -518,18 +535,122 @@ test.describe("the gate set page", () => {
 		const diagram = page.getByRole("figure", {
 			name: /How a change reaches production/,
 		});
-		await expect(diagram.getByRole("listitem")).toHaveText([
+		const sixSteps = [
 			"Change",
 			"Gates",
 			"Release",
 			"Human approval",
 			"Deploy and live check",
 			"Backout record",
-		]);
+		];
+		if (expectFlowchart) {
+			await expect(diagram.getByRole("listitem")).toHaveCount(FLOWCHART.length);
+			for (const step of sixSteps.slice(0, 5)) {
+				await expect(
+					diagram
+						.getByRole("listitem")
+						.filter({ hasText: new RegExp(`^${step}$`) }),
+				).toHaveCount(0);
+			}
+		} else {
+			await expect(diagram.getByRole("listitem")).toHaveText(sixSteps);
+		}
 
 		await diagram.getByRole("link", { name: FLOW_DETAIL_LINK_TEXT }).click();
 		await expect(page).toHaveURL(/\/detail\.html#flow$/);
 		await expect(page.getByTestId("flow")).toBeVisible();
+	});
+
+	/* ST-009: the ISO 5807 flowchart. Every label, in the order a screen
+	   reader reads it, each with its shape; every decision with a Yes and a
+	   No exit that say where they go; and the key, with every shape used.
+	   The labels are imported from the source that renders them. */
+	test("draws the release flowchart with every label, shape and exit @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectFlowchart, flowchartSkipReason);
+
+		await page.goto("./");
+
+		const diagram = page.getByRole("figure", {
+			name: /How a change reaches production/,
+		});
+		const items = diagram.getByTestId("flow-diagram").getByRole("listitem");
+		await expect(items).toHaveCount(FLOWCHART.length);
+		await expect(diagram.getByTestId("flowchart-label")).toHaveText(
+			FLOWCHART.map(({ label }) => label),
+		);
+
+		const labelOf = (id: string | undefined) =>
+			FLOWCHART.find((node) => node.id === id)?.label ?? "";
+		for (const [index, node] of FLOWCHART.entries()) {
+			const item = items.nth(index);
+			await expect(item).toHaveAttribute("data-shape", node.shape);
+			await expect(item).toBeVisible();
+			if (node.shape === "decision") {
+				await expect(item.locator(".fc-exit-word")).toHaveText(["Yes", "No"]);
+				await expect(item).toContainText(`Yes: ${labelOf(node.yes)}.`);
+				await expect(item).toContainText(`No: ${labelOf(node.no)}.`);
+			}
+		}
+		await expect(items.first()).toHaveText("Start: change ready");
+		await expect(items.last()).toHaveText("End: previous release restored");
+		await expect(
+			diagram.locator("li[data-shape='manual']").getByTestId("flowchart-label"),
+		).toHaveText(["Roll back to last good release"]);
+
+		const key = diagram.getByTestId("flowchart-key");
+		await expect(key.locator("dt")).toHaveText(
+			FLOW_KEY.map(({ name }) => name),
+		);
+		await expect(key.locator("dd")).toHaveText(
+			FLOW_KEY.map(({ meaning }) => meaning),
+		);
+	});
+
+	/* ST-009 at the narrowest common phone width: the flowchart fits
+	   without scrolling sideways, every shape and line inside the page, and
+	   no label, exit or key text is smaller than 14px. Not @smoke: the
+	   layout depends only on the build. */
+	test("fits the flowchart at 360px with text of at least 14px", async ({
+		page,
+	}) => {
+		test.skip(!expectFlowchart, flowchartSkipReason);
+
+		await page.setViewportSize({ width: 360, height: 780 });
+		await page.goto("./");
+		await expect(page.getByTestId("flow-diagram")).toBeVisible();
+
+		const layout = await page.evaluate(() => {
+			const width = document.documentElement.clientWidth;
+			const drawn = [
+				...document.querySelectorAll(
+					".flowchart .fc-shape, .flowchart .fc-arrow, .flowchart .fc-stem, .flowchart .fc-exit-word, .fc-key dt, .fc-key dd",
+				),
+			];
+			const text = [
+				...document.querySelectorAll(
+					".flowchart .fc-label, .flowchart .fc-exit-word, .fc-key dt, .fc-key dd",
+				),
+			];
+			return {
+				overflow: document.documentElement.scrollWidth - width,
+				outside: drawn.filter((node) => {
+					const box = node.getBoundingClientRect();
+					return box.left < 0 || box.right > width;
+				}).length,
+				smallest: Math.min(
+					...text.map((node) =>
+						Number.parseFloat(getComputedStyle(node).fontSize),
+					),
+				),
+				texts: text.length,
+			};
+		});
+		expect(layout.overflow).toBe(0);
+		expect(layout.outside).toBe(0);
+		expect(layout.texts).toBeGreaterThan(FLOWCHART.length);
+		expect(layout.smallest).toBeGreaterThanOrEqual(14);
 	});
 
 	/* The commit hash belongs to the live check, on the detail page. The
@@ -567,6 +688,10 @@ test.describe("the gate set page", () => {
 		);
 		expect(await landing.text()).toContain(
 			'<meta name="release-pipeline:feature" content="flow-diagram" />',
+		);
+		/* ST-009: in index.html; deploy.yml greps it there. */
+		expect(await landing.text()).toContain(
+			'<meta name="release-pipeline:feature" content="flowchart" />',
 		);
 		/* ST-010: on both pages; deploy.yml greps both. */
 		for (const served of [landing, detailPage]) {

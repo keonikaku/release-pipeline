@@ -955,8 +955,9 @@ the release manager's go-ahead.
 **The same skip for the flow diagram, `EXPECT_FLOW_DIAGRAM`. Built, not yet
 observed in a deploy run.** Added for ST-004, the six-step flow diagram on the
 landing page. `v0.5.0` has both page markers but no diagram, so the ST-002
-marker alone would leave `main`'s `@smoke` spec "shows the six flow steps in
-order, linked to the full text" failing on a rollback to it. Its own marker is
+marker alone would leave `main`'s `@smoke` diagram spec (named "shows the six
+flow steps in order, linked to the full text" until ST-009 renamed it "shows
+the flow diagram, linked to the full text") failing on a rollback to it. Its own marker is
 a meta tag in `index.html`:
 `<meta name="release-pipeline:feature" content="flow-diagram" />`. The same
 step in `smoke` greps the stored build's `index.html` for it. Found:
@@ -1018,6 +1019,40 @@ the footer build. `main`'s `@smoke` specs against the stored `v0.6.0` build
 with `EXPECT_SITE_FOOTER=0` gave 11 passed and 2 skipped; the control, unset,
 gave 10 passed and 3 failed (the two footer specs and the runbook label). Not
 yet observed: a real deploy run, or a rollback to `v0.6.0` on the live site.
+
+**The same skip for the flowchart, `EXPECT_FLOWCHART`. Built, not yet
+observed in a deploy run.** Added for ST-009, the ISO 5807 flowchart that
+replaced ST-004's six-step list on the landing page. `v0.7.0` has every
+earlier marker, `flow-diagram` included, but the six-step list, so no
+earlier marker can tell the two drawings apart. Its own marker is a meta tag
+in `index.html`:
+`<meta name="release-pipeline:feature" content="flowchart" />`. The same
+step in `smoke` greps the stored build's `index.html` for it. Found:
+`EXPECT_FLOWCHART=1`, the flowchart spec ("draws the release flowchart with
+every label, shape and exit") runs, and the diagram spec checks that the
+six-step list is gone. Not found: `EXPECT_FLOWCHART=0`, a `::notice::`
+("This build predates the flowchart; its smoke spec is skipped and the
+six-step flow diagram is checked instead."), the flowchart spec skips with
+the reason "the deployed build predates the flowchart (EXPECT_FLOWCHART=0,
+read from the stored build)", and the diagram spec expects the six steps. A
+build without the site footer is treated as having no flowchart either.
+Unset (the pull request `e2e` gate) means expect the flowchart, and "carries
+the markers the rollback smoke reads" fails the pull request if the marker is
+missing. Renaming it makes every build look like `v0.7.0`: the flowchart spec
+skips with the notice and the diagram spec looks for six steps that are not
+there, so smoke fails on every deploy of a build that has the flowchart.
+Change `index.html`, the grep and the spec together, and keep the old string
+in the grep while older releases are rollback targets.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_flowchart=0` and the notice on the stored `v0.7.0` build (fetched
+with `scripts/verify-release-build.sh v0.7.0`) and `expect_flowchart=1` on
+the flowchart build, every other output 1 on both. `main`'s `@smoke` specs
+against the stored `v0.7.0` build with `EXPECT_FLOWCHART=0` gave 13 passed and
+1 skipped; the control, unset, gave 12 passed and 2 failed (the flowchart spec
+and the diagram spec). Not yet observed: a real deploy run, or a rollback to
+`v0.7.0` on the live site.
 
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
