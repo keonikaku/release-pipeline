@@ -150,7 +150,7 @@ describe("renderLanding", () => {
 		renderLanding(root);
 
 		expect(root.querySelector("[data-testid='lead']")?.textContent).toBe(
-			"A release pipeline for a small site. GitHub Actions run the checks on every change, and a change merges only after they pass, though the admin can bypass that (see Honest limits on the detail page). A release goes to production only after a person approves it.",
+			"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.",
 		);
 		expect(root.querySelector("[data-testid='byline']")?.textContent).toBe(
 			"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.",
