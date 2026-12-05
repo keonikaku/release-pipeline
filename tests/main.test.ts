@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EVIDENCE, type Evidence } from "../src/evidence";
+import { EVIDENCE, type Evidence, REPO } from "../src/evidence";
 import {
 	type BuildId,
 	BYLINE,
@@ -150,7 +150,7 @@ describe("renderLanding", () => {
 		renderLanding(root);
 
 		expect(root.querySelector("[data-testid='lead']")?.textContent).toBe(
-			"An ongoing release-management project: every weekly change to this site goes through quality gates, a human approval, a live check and a backout record, and every step below links to the real run.",
+			"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.",
 		);
 		expect(root.querySelector("[data-testid='byline']")?.textContent).toBe(
 			"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.",
@@ -168,6 +168,33 @@ describe("renderLanding", () => {
 			root.querySelector("[data-testid='detail-link']")?.getAttribute("href"),
 		).toBe("detail.html");
 		expect(DETAIL_HREF).toBe("detail.html");
+	});
+
+	/* ST-003: the intro says what this is and how it works, not the title
+	   again, and never names a build or a run. */
+	it("does not repeat the title and names no hash or run", () => {
+		renderLanding(root);
+		const intro = root.querySelector(".intro")?.textContent ?? "";
+
+		expect(LEAD.startsWith(TITLE)).toBe(false);
+		expect(LEAD).toContain("GitHub Actions");
+		expect(LEAD).not.toMatch(/weekly|sprint/i);
+		expect(BYLINE).toContain("AI");
+		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
+		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
+	});
+
+	it("links to the repository, docs/RELEASE.md and the releases", () => {
+		renderLanding(root);
+
+		const hrefs = [
+			...root.querySelectorAll("[data-testid='landing-links'] a"),
+		].map((a) => a.getAttribute("href"));
+		expect(hrefs).toEqual([
+			REPO,
+			`${REPO}/blob/main/docs/RELEASE.md`,
+			`${REPO}/releases`,
+		]);
 	});
 
 	it("shows no commit hash and no live check", () => {

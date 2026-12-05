@@ -5,6 +5,7 @@ import {
 	DETAIL_HREF,
 	DETAIL_TITLE,
 	GATES,
+	LANDING_LINKS,
 	LEAD,
 	SECTIONS,
 	summarise,
@@ -231,6 +232,9 @@ test.describe("the gate set page", () => {
 		page,
 	}) => {
 		test.skip(!expectLanding, landingSkipReason);
+		/* ST-003 rewrote the lead after v0.4.0, so a build from before the new
+		   layout carries the old words. Skipped by the ST-002 marker. */
+		test.skip(!expectNewLayout, newLayoutSkipReason);
 
 		await page.goto("./");
 
@@ -273,6 +277,25 @@ test.describe("the gate set page", () => {
 		await page.getByTestId("landing-link").click();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
 		await expect(page.getByTestId("lead")).toHaveText(LEAD);
+	});
+
+	/* ST-003: the intro's links, each to the real place on GitHub. The hrefs
+	   are checked rather than followed, so the gate does not depend on
+	   github.com; the detail link is followed above. */
+	test("links the repository, docs/RELEASE.md and the releases @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectLanding, landingSkipReason);
+		test.skip(!expectNewLayout, newLayoutSkipReason);
+
+		await page.goto("./");
+		await expect(page.getByTestId("detail-link")).toBeVisible();
+		for (const { id, text, href } of LANDING_LINKS) {
+			const link = page.getByTestId(id);
+			await expect(link).toBeVisible();
+			await expect(link).toHaveText(text);
+			await expect(link).toHaveAttribute("href", href);
+		}
 	});
 
 	/* The commit hash belongs to the live check, on the detail page. The

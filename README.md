@@ -3,9 +3,10 @@
 A deliberately small web application, and the path a change to it has to take to
 reach production.
 
-The application is one page. That is on purpose. What this repository is about is
-the gate set in front of `main`, the release procedure written down before the
-automation that performs it, and the branch rules kept as configuration in the
+The application is two small pages: a short landing page and a detail page.
+That is on purpose. What this repository is about is the gate set in front of
+`main`, the release procedure written down before the automation that
+performs it, and the branch rules kept as configuration in the
 repository rather than as settings somebody once clicked.
 
 **The pipeline is the artifact. The application is the fixture.**
