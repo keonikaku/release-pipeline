@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/keonikaku/release-pipeline/compare/v0.6.0...v0.7.0) (2026-12-05)
+
+
+### Features
+
+* add a site footer with links, version and build ([#35](https://github.com/keonikaku/release-pipeline/issues/35)) ([8cbac28](https://github.com/keonikaku/release-pipeline/commit/8cbac284031a4d86284555bc9428e56ad254cba8))
+
 ## [0.6.0](https://github.com/keonikaku/release-pipeline/compare/v0.5.0...v0.6.0) (2026-12-05)
 
 
