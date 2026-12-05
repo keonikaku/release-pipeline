@@ -30,6 +30,10 @@ const version = (
 ).version;
 const commit = git("rev-parse", "HEAD");
 
+/* The footer's copyright year (ST-010), from the build clock in UTC, so it
+   is never typed and never goes stale while releases keep being built. */
+const year = new Date().getUTCFullYear();
+
 /* The release list on the detail page (`__RELEASES__`), parsed from
    CHANGELOG.md at build time so it is generated, never typed. Zero parsed
    releases fails the build: a changelog the parser no longer understands
@@ -80,9 +84,11 @@ export default defineConfig({
 
 	/* The page's own build, for the manual live check. Only the version and
 	   the commit: enough to compare with what the server says now. And the
-	   release list, from the same checkout's CHANGELOG.md. */
+	   release list, from the same checkout's CHANGELOG.md. The footer
+	   (ST-010) reads the same version and commit, and the build's year. */
 	define: {
 		__BUILD__: JSON.stringify({ version, commit }),
+		__BUILD_YEAR__: JSON.stringify(year),
 		__RELEASES__: JSON.stringify(releases),
 	},
 

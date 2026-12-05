@@ -980,6 +980,45 @@ the `v0.5.0` build with `EXPECT_FLOW_DIAGRAM=0` gave 10 passed and 1 skipped;
 the control, unset, gave 10 passed and 1 failed (the diagram spec). Not yet
 observed: a real deploy run, or a rollback to `v0.5.0` on the live site.
 
+**The same skip for the site footer, `EXPECT_SITE_FOOTER`. Built, not yet
+observed in a deploy run.** Added for ST-010, the footer on both pages: the
+links, the owner, the version, the copyright year and the short commit.
+`v0.6.0` has every earlier marker but no footer, so `main`'s two footer
+`@smoke` specs ("shows the footer and its links on both pages" and "names the
+build in the footer, the commit out of sight") would fail on a rollback to
+it. Its own marker is a meta tag in both `index.html` and `detail.html`:
+`<meta name="release-pipeline:feature" content="site-footer" />`. The same
+step in `smoke` greps the stored build's two pages for it, and both must have
+it. Found: `EXPECT_SITE_FOOTER=1`, the footer specs run. Not found:
+`EXPECT_SITE_FOOTER=0`, a `::notice::` ("This build predates the site footer;
+its smoke specs are skipped and its links are checked in the page body."),
+and the two specs skip with the reason "the deployed build predates the site
+footer (EXPECT_SITE_FOOTER=0, read from the stored build)". A build without
+the flow diagram is treated as having no footer either. Unset (the pull
+request `e2e` gate) means expect the footer, and "carries the markers the
+rollback smoke reads" fails the pull request if either page lacks the marker.
+
+The links moved, the specs did not have to. The landing page's links (ST-003)
+and the detail page's way back moved from the page body into the footer with
+the same `data-testid`, so "links the landing page and the detail page both
+ways" and "links the repository, docs/RELEASE.md and the releases" find them
+on either side of the move. One label changed, `docs/RELEASE.md` to
+`Release runbook`; with `EXPECT_SITE_FOOTER=0` the link spec expects the old
+label. Renaming the marker makes every build skip the footer specs with the
+notice and expect the old label, so the link spec fails on a deploy of a
+release that has the footer; change both pages, the grep and the spec
+together, and keep the old string in the grep while older releases are
+rollback targets.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_site_footer=0` and the notice on the stored `v0.6.0` build (fetched
+with `scripts/verify-release-build.sh v0.6.0`) and `expect_site_footer=1` on
+the footer build. `main`'s `@smoke` specs against the stored `v0.6.0` build
+with `EXPECT_SITE_FOOTER=0` gave 11 passed and 2 skipped; the control, unset,
+gave 10 passed and 3 failed (the two footer specs and the runbook label). Not
+yet observed: a real deploy run, or a rollback to `v0.6.0` on the live site.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production
