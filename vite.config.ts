@@ -30,7 +30,7 @@ const version = (
 ).version;
 const commit = git("rev-parse", "HEAD");
 
-/* The release list on the landing page (`__RELEASES__`), parsed from
+/* The release list on the detail page (`__RELEASES__`), parsed from
    CHANGELOG.md at build time so it is generated, never typed. Zero parsed
    releases fails the build: a changelog the parser no longer understands
    would otherwise ship a page that quietly says nothing was ever released. */
@@ -92,6 +92,15 @@ export default defineConfig({
 		   Source maps are in it so a browser failure in CI points at a line of
 		   source rather than at a column of bundled output. */
 		sourcemap: true,
+		/* Two pages (ST-001): the landing page and the detail page. Both are
+		   listed, because Vite builds only index.html unless told otherwise.
+		   index.html keeps the landing marker deploy.yml reads. */
+		rolldownOptions: {
+			input: {
+				index: "index.html",
+				detail: "detail.html",
+			},
+		},
 	},
 
 	/* Host and port are pinned here rather than passed on the command line, so
