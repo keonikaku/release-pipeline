@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/keonikaku/release-pipeline/compare/v0.4.0...v0.5.0) (2026-12-05)
+
+
+### Features
+
+* say what this is and how it was built on the landing page ([#32](https://github.com/keonikaku/release-pipeline/issues/32)) ([28ab414](https://github.com/keonikaku/release-pipeline/commit/28ab4149dc2082dd09dd7b211a59bcecc0db5bc0))
+* split the landing page and its detail, with rollback smoke for v0.4.0 ([#30](https://github.com/keonikaku/release-pipeline/issues/30)) ([150cd4a](https://github.com/keonikaku/release-pipeline/commit/150cd4a6b46a45eb6f0da39227af9e84ffd2ffe7))
+
 ## [0.4.0](https://github.com/keonikaku/release-pipeline/compare/v0.3.0...v0.4.0) (2026-11-24)
 
 
