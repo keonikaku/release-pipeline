@@ -321,3 +321,81 @@ footer {
 		padding: 1rem 1rem 0.75rem;
 	}
 }
+
+/* The flow diagram (ST-004). A stepper: numbered dots joined by a line,
+   down the page on a phone, across it from 40rem. The numbers and the line
+   are decoration (the ol already says the order); the labels are text. */
+.flow-diagram {
+	counter-reset: step;
+	margin: 0;
+}
+.flow-diagram ol {
+	display: grid;
+	gap: 0.75rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.flow-diagram li {
+	align-items: center;
+	counter-increment: step;
+	display: flex;
+	gap: 0.75rem;
+	min-width: 0;
+	position: relative;
+}
+.flow-diagram li::before {
+	align-items: center;
+	background: var(--panel);
+	border: 1px solid var(--accent);
+	border-radius: 999px;
+	color: var(--accent);
+	content: counter(step) / "";
+	display: flex;
+	flex: none;
+	font-family: var(--mono);
+	font-size: 0.8rem;
+	height: 2rem;
+	justify-content: center;
+	position: relative;
+	width: 2rem;
+	z-index: 1;
+}
+/* The connector: from this dot's centre to the next one's. */
+.flow-diagram li:not(:last-child)::after {
+	background: var(--line);
+	content: "";
+	height: calc(100% + 0.75rem);
+	left: calc(1rem - 0.5px);
+	position: absolute;
+	top: 50%;
+	width: 1px;
+}
+.flow-diagram span {
+	font-size: 0.95rem;
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: break-word;
+}
+.flow-diagram figcaption {
+	color: var(--muted);
+	font-size: 0.95rem;
+	margin-top: 1.25rem;
+}
+@media (min-width: 40rem) {
+	.flow-diagram ol {
+		gap: 0.5rem;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+	.flow-diagram li {
+		align-items: center;
+		flex-direction: column;
+		text-align: center;
+	}
+	.flow-diagram li:not(:last-child)::after {
+		height: 1px;
+		left: 50%;
+		top: calc(1rem - 0.5px);
+		width: calc(100% + 0.5rem);
+	}
+}

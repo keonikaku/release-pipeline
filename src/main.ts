@@ -366,6 +366,13 @@ const FLOW: readonly (readonly [string, string])[] = [
 	],
 ];
 
+/** The flow's step names, in order: the landing page's diagram (ST-004). */
+export const FLOW_STEPS: readonly string[] = FLOW.map(([step]) => step);
+/* The diagram's way to the full text: the flow section's h2 on the detail
+   page, whose id is "flow". */
+export const FLOW_DETAIL_HREF = `${DETAIL_HREF}#flow`;
+export const FLOW_DETAIL_LINK_TEXT = "Read each step in full";
+
 const DEPLOY_GATES: readonly (readonly [string, string])[] = [
 	["approval", "The deploy waits until the release manager approves it."],
 	["smoke", "The @smoke browser checks run against the live address."],
@@ -601,8 +608,33 @@ export interface PageContent {
 	readonly live: LiveCheck;
 }
 
-/** The landing page: the intro, the way to the detail and the links to
-    GitHub (ST-003). Nothing else, so
+/* The flow as a diagram (ST-004): an ordered list, so each label is text a
+   screen reader reads in order, drawn as connected steps by style.css. A
+   figure, not a section, because the landing page has no h2. */
+function renderFlowDiagram(): HTMLElement {
+	return h(
+		"figure",
+		{ class: "flow-diagram", "aria-labelledby": "flow-diagram-caption" },
+		h(
+			"ol",
+			{ "data-testid": "flow-diagram" },
+			...FLOW_STEPS.map((step) => h("li", {}, h("span", {}, step))),
+		),
+		h(
+			"figcaption",
+			{ id: "flow-diagram-caption" },
+			"How a change reaches production. ",
+			h(
+				"a",
+				{ href: FLOW_DETAIL_HREF, "data-testid": "flow-detail-link" },
+				FLOW_DETAIL_LINK_TEXT,
+			),
+		),
+	);
+}
+
+/** The landing page: the intro, the way to the detail, the links to
+    GitHub (ST-003) and the flow diagram (ST-004). Nothing else, so
     in particular no commit hash: the build line lives with the live check. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
@@ -629,6 +661,7 @@ export function renderLanding(root: HTMLElement): void {
 				),
 			),
 		),
+		renderFlowDiagram(),
 	);
 }
 

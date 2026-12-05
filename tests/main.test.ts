@@ -9,6 +9,7 @@ import {
 	comparisonLine,
 	DETAIL_HREF,
 	DETAIL_TITLE,
+	FLOW_STEPS,
 	GATES,
 	type Gate,
 	LANDING_HREF,
@@ -195,6 +196,36 @@ describe("renderLanding", () => {
 			`${REPO}/blob/main/docs/RELEASE.md`,
 			`${REPO}/releases`,
 		]);
+	});
+
+	/* ST-004: the six steps as text in an ordered list, in FLOW's order,
+	   with a link to the flow section of the detail page. */
+	it("draws the flow as six labelled steps linked to the full text", () => {
+		renderLanding(root);
+
+		const labels = [
+			...root.querySelectorAll("[data-testid='flow-diagram'] > li"),
+		].map((li) => li.textContent);
+		expect(root.querySelector("[data-testid='flow-diagram']")?.tagName).toBe(
+			"OL",
+		);
+		expect(labels).toEqual([
+			"Change",
+			"Gates",
+			"Release",
+			"Human approval",
+			"Deploy and live check",
+			"Backout record",
+		]);
+		expect(labels).toEqual([...FLOW_STEPS]);
+		expect(
+			root.querySelectorAll(".flow-diagram img, .flow-diagram svg"),
+		).toHaveLength(0);
+		expect(
+			root
+				.querySelector("[data-testid='flow-detail-link']")
+				?.getAttribute("href"),
+		).toBe("detail.html#flow");
 	});
 
 	it("shows no commit hash and no live check", () => {

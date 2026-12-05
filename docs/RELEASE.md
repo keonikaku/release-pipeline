@@ -952,6 +952,34 @@ and smoke passed with 3 skipped; a redeploy of the newest release afterwards
 should pass with none skipped. That drill is on the live site and waits for
 the release manager's go-ahead.
 
+**The same skip for the flow diagram, `EXPECT_FLOW_DIAGRAM`. Built, not yet
+observed in a deploy run.** Added for ST-004, the six-step flow diagram on the
+landing page. `v0.5.0` has both page markers but no diagram, so the ST-002
+marker alone would leave `main`'s `@smoke` spec "shows the six flow steps in
+order, linked to the full text" failing on a rollback to it. Its own marker is
+a meta tag in `index.html`:
+`<meta name="release-pipeline:feature" content="flow-diagram" />`. The same
+step in `smoke` greps the stored build's `index.html` for it. Found:
+`EXPECT_FLOW_DIAGRAM=1`, the spec runs. Not found: `EXPECT_FLOW_DIAGRAM=0`, a
+`::notice::` ("This build predates the flow diagram; its smoke spec is
+skipped."), and the spec skips with the reason "the deployed build predates
+the flow diagram (EXPECT_FLOW_DIAGRAM=0, read from the stored build)". A build
+without the new layout is treated as having no diagram either. Unset (the pull
+request `e2e` gate) means expect the diagram, and "carries the markers the
+rollback smoke reads" fails the pull request if the marker is missing.
+Renaming it makes every build skip the diagram spec with the notice, so the
+notice on a deploy of a release that has the diagram is the sign it was
+renamed; change `index.html`, the grep and the spec together, and keep the
+old string in the grep while older releases are rollback targets.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_flow_diagram=0` and the notice on a `v0.5.0` build and
+`expect_flow_diagram=1` on the diagram build. `main`'s `@smoke` specs against
+the `v0.5.0` build with `EXPECT_FLOW_DIAGRAM=0` gave 10 passed and 1 skipped;
+the control, unset, gave 10 passed and 1 failed (the diagram spec). Not yet
+observed: a real deploy run, or a rollback to `v0.5.0` on the live site.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production
