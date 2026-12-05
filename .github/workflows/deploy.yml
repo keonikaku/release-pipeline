@@ -283,6 +283,15 @@ jobs:
       # link specs pass either way; this only skips the footer's own specs
       # and picks the runbook link's old label. Renaming it skips the footer
       # specs with a notice on every deploy, which is the sign it was renamed.
+      #
+      # The same again for the flowchart (ST-009), which replaced the
+      # six-step flow diagram on the landing page. v0.7.0 has every marker
+      # above, flow-diagram included, but the six-step list, so its marker is
+      # its own meta tag in index.html, <meta name="release-pipeline:feature"
+      # content="flowchart" />. Without it the flowchart spec skips and the
+      # diagram spec expects the six steps. Renaming it skips the flowchart
+      # spec with a notice and makes the diagram spec expect the six steps,
+      # so smoke fails on every deploy of a build that has the flowchart.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -316,6 +325,12 @@ jobs:
           else
             echo "expect_site_footer=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the site footer; its smoke specs are skipped and its links are checked in the page body."
+          fi
+          if grep -qF 'name="release-pipeline:feature" content="flowchart"' stored-site/index.html 2>/dev/null; then
+            echo "expect_flowchart=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_flowchart=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the flowchart; its smoke spec is skipped and the six-step flow diagram is checked instead."
           fi
 
       - name: Check the live bytes against the stored build
@@ -353,6 +368,7 @@ jobs:
           EXPECT_NEW_LAYOUT: ${{ steps.features.outputs.expect_new_layout }}
           EXPECT_FLOW_DIAGRAM: ${{ steps.features.outputs.expect_flow_diagram }}
           EXPECT_SITE_FOOTER: ${{ steps.features.outputs.expect_site_footer }}
+          EXPECT_FLOWCHART: ${{ steps.features.outputs.expect_flowchart }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.
@@ -493,7 +509,7 @@ jobs:
 
           # "3 of 3 tests" when nothing was skipped; "3 passed, 1 skipped"
           # when a spec was skipped (a release that predates the manual live
-          # check, the landing page, the new layout, the flow diagram or the site footer), so a skip is never read as a
+          # check, the landing page, the new layout, the flow diagram, the site footer or the flowchart), so a skip is never read as a
           # pass. SKIPPED is Playwright's own count, so it stays right however
           # many specs a build skips.
           if [ -n "${SKIPPED:-}" ] && [ "$SKIPPED" != "0" ]; then
