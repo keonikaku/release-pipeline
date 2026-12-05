@@ -12,6 +12,11 @@
          for this exact tag to decide whether to expect the landing page.
          Do not rename it or reorder its attributes. -->
     <meta name="release-pipeline:page" content="landing" />
+    <!-- Contract with deploy.yml (ST-004): the rollback smoke greps the
+         stored build for this exact tag to decide whether to expect the flow
+         diagram. v0.5.0 has both page markers but no diagram. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="flow-diagram" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

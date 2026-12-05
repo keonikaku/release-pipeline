@@ -4,6 +4,7 @@ import {
 	BYLINE,
 	DETAIL_HREF,
 	DETAIL_TITLE,
+	FLOW_DETAIL_LINK_TEXT,
 	GATES,
 	LANDING_LINKS,
 	LEAD,
@@ -63,6 +64,19 @@ const landingSkipReason =
 const expectNewLayout = expectLanding && process.env.EXPECT_NEW_LAYOUT !== "0";
 const newLayoutSkipReason =
 	"the deployed build predates the new layout (EXPECT_NEW_LAYOUT=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-004): 0 when that build predates the flow diagram on the
+   landing page (v0.5.0 and earlier). v0.5.0 has both page markers but no
+   diagram, so the ST-002 marker alone cannot skip it; this one can. Its
+   marker is <meta name="release-pipeline:feature" content="flow-diagram" />
+   in index.html. Unset in the e2e gate, and unset means expect the diagram.
+   A build without the new layout cannot have it, so EXPECT_NEW_LAYOUT=0
+   implies it. */
+const expectFlowDiagram =
+	expectNewLayout && process.env.EXPECT_FLOW_DIAGRAM !== "0";
+const flowDiagramSkipReason =
+	"the deployed build predates the flow diagram (EXPECT_FLOW_DIAGRAM=0, read from the stored build)";
 
 /* Where the gate set, the evidence and the live check are (ST-001): the
    detail page. A build from before the new layout had them on its only
@@ -298,6 +312,35 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-004: the flow as a diagram on the landing page, six labels in the
+	   order of FLOW in src/main.ts, as text in an ordered list, with a link
+	   to the full flow text that is followed by clicking. */
+	test("shows the six flow steps in order, linked to the full text @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectLanding, landingSkipReason);
+		test.skip(!expectNewLayout, newLayoutSkipReason);
+		test.skip(!expectFlowDiagram, flowDiagramSkipReason);
+
+		await page.goto("./");
+
+		const diagram = page.getByRole("figure", {
+			name: /How a change reaches production/,
+		});
+		await expect(diagram.getByRole("listitem")).toHaveText([
+			"Change",
+			"Gates",
+			"Release",
+			"Human approval",
+			"Deploy and live check",
+			"Backout record",
+		]);
+
+		await diagram.getByRole("link", { name: FLOW_DETAIL_LINK_TEXT }).click();
+		await expect(page).toHaveURL(/\/detail\.html#flow$/);
+		await expect(page.getByTestId("flow")).toBeVisible();
+	});
+
 	/* The commit hash belongs to the live check, on the detail page. The
 	   landing page names no build at all. */
 	test("shows no commit hash on the landing page @smoke", async ({ page }) => {
@@ -330,6 +373,9 @@ test.describe("the gate set page", () => {
 		expect(await detailPage.text()).toContain(
 			'<meta name="release-pipeline:page" content="detail" />',
 		);
+		expect(await landing.text()).toContain(
+			'<meta name="release-pipeline:feature" content="flow-diagram" />',
+		);
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll
@@ -344,6 +390,9 @@ test.describe("the gate set page", () => {
 			await page.setViewportSize({ width: 360, height: 780 });
 			await page.goto(path);
 			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			if (name === "landing") {
+				await expect(page.getByTestId("flow-diagram")).toBeVisible();
+			}
 			if (name === "detail") {
 				await expect(page.getByTestId("page-build")).toBeVisible();
 			}

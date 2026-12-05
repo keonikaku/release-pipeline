@@ -268,6 +268,12 @@ jobs:
       # notice, and the remaining specs look for the sections on the landing
       # page, where a new-layout build does not have them, so smoke fails.
       # The landing tag check above is unchanged.
+      #
+      # The same again for the flow diagram (ST-004) on the landing page.
+      # v0.5.0 has both page markers but no diagram, so its marker is its
+      # own meta tag in index.html, <meta name="release-pipeline:feature"
+      # content="flow-diagram" />. Renaming it skips the diagram spec with a
+      # notice on every deploy, which is the sign it was renamed.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -288,6 +294,12 @@ jobs:
           else
             echo "expect_new_layout=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the new layout (no detail page); its new-layout smoke specs are skipped and its single page is checked instead."
+          fi
+          if grep -qF 'name="release-pipeline:feature" content="flow-diagram"' stored-site/index.html 2>/dev/null; then
+            echo "expect_flow_diagram=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_flow_diagram=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the flow diagram; its smoke spec is skipped."
           fi
 
       - name: Check the live bytes against the stored build
@@ -323,6 +335,7 @@ jobs:
           EXPECT_LIVE_CHECK: ${{ steps.features.outputs.expect_live_check }}
           EXPECT_LANDING: ${{ steps.features.outputs.expect_landing }}
           EXPECT_NEW_LAYOUT: ${{ steps.features.outputs.expect_new_layout }}
+          EXPECT_FLOW_DIAGRAM: ${{ steps.features.outputs.expect_flow_diagram }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.
@@ -463,7 +476,7 @@ jobs:
 
           # "3 of 3 tests" when nothing was skipped; "3 passed, 1 skipped"
           # when a spec was skipped (a release that predates the manual live
-          # check, the landing page or the new layout), so a skip is never read as a
+          # check, the landing page, the new layout or the flow diagram), so a skip is never read as a
           # pass. SKIPPED is Playwright's own count, so it stays right however
           # many specs a build skips.
           if [ -n "${SKIPPED:-}" ] && [ "$SKIPPED" != "0" ]; then
