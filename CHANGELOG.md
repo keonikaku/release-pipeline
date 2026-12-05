@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/keonikaku/release-pipeline/compare/v0.5.0...v0.6.0) (2026-12-05)
+
+
+### Features
+
+* show the release flow as a diagram on the landing page ([#33](https://github.com/keonikaku/release-pipeline/issues/33)) ([d1a6d74](https://github.com/keonikaku/release-pipeline/commit/d1a6d74a26571ac6488892532e6c53bacf31a654))
+
 ## [0.5.0](https://github.com/keonikaku/release-pipeline/compare/v0.4.0...v0.5.0) (2026-12-05)
 
 
