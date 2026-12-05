@@ -17,15 +17,20 @@
          diagram. v0.5.0 has both page markers but no diagram. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="flow-diagram" />
+    <!-- Contract with deploy.yml (ST-010): the rollback smoke greps the
+         stored build's index.html and detail.html for this exact tag to
+         decide whether to expect the site footer. v0.6.0 and earlier have
+         neither. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
          what the script produced and not on markup shipped alongside it. -->
     <main id="app"></main>
-    <footer>
-      The application is the fixture. The pipeline is the artifact.
-    </footer>
+    <!-- Rendered by src/main.ts (ST-010): the links, the version, the
+         year and the commit, all set at build time. -->
+    <footer id="site-footer" class="site-footer"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

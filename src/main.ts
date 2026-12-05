@@ -2,8 +2,10 @@
  * The whole application, small on purpose (this file and evidence.ts): see
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
- * It renders two pages (ST-001). The landing page is the short version: the
- * title, the intro (ST-003: the lead and the byline) and its links. The detail page has
+ * It renders two pages (ST-001) and the footer both share (ST-010: the
+ * links, the version and the build). The landing page is the short version:
+ * the title, the intro (ST-003: the lead and the byline) and the flow
+ * diagram (ST-004). The detail page has
  * the release flow, the gate set this repository's own pull requests have to
  * pass, the rollbacks, the proof, the releases, the limits and, last, the
  * live check. The gate data below is the single source of truth for what the
@@ -318,23 +320,52 @@ export const SECTIONS = [
 export const DETAIL_HREF = "detail.html";
 export const LANDING_HREF = "./";
 export const DETAIL_TITLE = "The detail";
-export const DETAIL_LINK_TEXT =
-	"See the detail: the flow, the gates, the proof and the live build";
-export const LANDING_LINK_TEXT = "Back to the summary";
+/* The footer's way between the pages (ST-010): to the detail page on the
+   landing page, back to the landing page on the detail page. */
+export const DETAIL_LINK_TEXT = "The detail";
+export const LANDING_LINK_TEXT = "Back to summary";
 
-/* The landing page's other links (ST-003), each to the real thing on
-   GitHub. Absolute, unlike the two above: none of them is on this site. */
-export const LANDING_LINKS: readonly (EvidenceLink & {
+/* The footer's other links (ST-010, moved there from ST-003's intro), each
+   to the real thing on GitHub. Absolute, unlike the two above: none of them
+   is on this site. */
+export const FOOTER_LINKS: readonly (EvidenceLink & {
 	readonly id: string;
 })[] = [
 	{ id: "repo-link", text: "GitHub repository", href: REPO },
 	{
 		id: "release-doc-link",
-		text: "docs/RELEASE.md",
+		text: "Release runbook",
 		href: fileUrl("docs/RELEASE.md"),
 	},
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 ];
+
+/* The footer's owner line. The repository is MIT licensed, so the
+   copyright line is the year and the name, and nothing more. */
+export const OWNER = "Keoni Kakugawa";
+
+/** What the footer says about the build. Every field is set at build time
+    by vite.config.ts, never typed: the version and commit are the ones
+    build-info.json names, the year is the build clock's (UTC). */
+export interface FooterBuild extends BuildId {
+	readonly year: number;
+}
+
+export type PageName = "landing" | "detail";
+
+/** "v0.6.0" for "0.6.0". */
+export function versionLabel(version: string): string {
+	return `v${version}`;
+}
+
+/** The first seven characters of the commit, as git abbreviates it. */
+export function shortCommit(commit: string): string {
+	return commit.slice(0, 7);
+}
+
+export function copyrightLine(year: number): string {
+	return `© ${year} ${OWNER}`;
+}
 
 export const FREEZE_LINE =
 	"Freeze window: planned - rules being written by the release manager.";
@@ -633,9 +664,9 @@ function renderFlowDiagram(): HTMLElement {
 	);
 }
 
-/** The landing page: the intro, the way to the detail, the links to
-    GitHub (ST-003) and the flow diagram (ST-004). Nothing else, so
-    in particular no commit hash: the build line lives with the live check. */
+/** The landing page: the intro and the flow diagram (ST-004). The links
+    are in the footer (ST-010). No full commit hash: the build line lives
+    with the live check, and the footer shows only the short commit. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
 		h(
@@ -644,43 +675,15 @@ export function renderLanding(root: HTMLElement): void {
 			h("h1", {}, TITLE),
 			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
-			h(
-				"p",
-				{ class: "next" },
-				h(
-					"a",
-					{ href: DETAIL_HREF, "data-testid": "detail-link" },
-					DETAIL_LINK_TEXT,
-				),
-			),
-			h(
-				"ul",
-				{ class: "links", "data-testid": "landing-links" },
-				...LANDING_LINKS.map(({ id, text, href }) =>
-					h("li", {}, h("a", { href, "data-testid": id }, text)),
-				),
-			),
 		),
 		renderFlowDiagram(),
 	);
 }
 
-/** The detail page: the seven sections, words unchanged, Now live last. */
+/** The detail page: the seven sections, words unchanged, Now live last.
+    The way back to the landing page is in the footer (ST-010). */
 export function renderDetail(root: HTMLElement, content: PageContent): void {
-	const intro = h(
-		"header",
-		{ class: "intro" },
-		h(
-			"p",
-			{ class: "back" },
-			h(
-				"a",
-				{ href: LANDING_HREF, "data-testid": "landing-link" },
-				LANDING_LINK_TEXT,
-			),
-		),
-		h("h1", {}, DETAIL_TITLE),
-	);
+	const intro = h("header", { class: "intro" }, h("h1", {}, DETAIL_TITLE));
 
 	root.replaceChildren(
 		intro,
@@ -694,11 +697,81 @@ export function renderDetail(root: HTMLElement, content: PageContent): void {
 	);
 }
 
+/**
+ * The site footer (ST-010), the same on both pages but for its first link:
+ * the detail page from the landing page, the way back from the detail page.
+ * Then the repository, the runbook and the releases; then the owner, the
+ * version and the copyright line; last, the short commit.
+ *
+ * The commit is styled black on the dark background, so it is there for a
+ * reader who highlights it and invisible otherwise. aria-hidden, because a
+ * screen reader would otherwise read seven characters of noise. Nothing but
+ * the seven characters goes in its element, and the separators are CSS, so
+ * copying a highlighted commit pastes exactly those seven characters.
+ */
+export function renderFooter(
+	footer: HTMLElement,
+	page: PageName,
+	build: FooterBuild,
+): void {
+	const between =
+		page === "landing"
+			? { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }
+			: { id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF };
+
+	/* Spaces between the items, so the footer's text reads as words to a
+	   screen reader and to textContent. In the flex row they take no room. */
+	const spaced = (...items: Node[]): Child[] =>
+		items.flatMap((item, index) => (index === 0 ? [item] : [" ", item]));
+
+	footer.replaceChildren(
+		h(
+			"nav",
+			{ "aria-label": "Site" },
+			h(
+				"ul",
+				{ class: "links", "data-testid": "footer-links" },
+				...[between, ...FOOTER_LINKS].map(({ id, text, href }) =>
+					h("li", {}, h("a", { href, "data-testid": id }, text)),
+				),
+			),
+		),
+		h(
+			"p",
+			{ class: "colophon" },
+			...spaced(
+				h("span", { "data-testid": "footer-owner" }, OWNER),
+				h(
+					"span",
+					{ class: "version", "data-testid": "footer-version" },
+					versionLabel(build.version),
+				),
+				h(
+					"span",
+					{ "data-testid": "footer-copyright" },
+					copyrightLine(build.year),
+				),
+				h(
+					"span",
+					{
+						class: "commit",
+						"aria-hidden": "true",
+						"data-testid": "footer-commit",
+					},
+					shortCommit(build.commit),
+				),
+			),
+		),
+	);
+}
+
 /* Replaced at build time by vite.config.ts: the version and commit that
    build-info.json names for the same build, and the release list parsed
    from CHANGELOG.md. */
 declare const __BUILD__: BuildId;
 declare const __RELEASES__: readonly Release[];
+/* The build clock's year (UTC), for the footer's copyright line. */
+declare const __BUILD_YEAR__: number;
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -727,5 +800,15 @@ if (root?.dataset.page === "detail") {
 	});
 } else if (root) {
 	renderLanding(root);
+}
+const footer =
+	typeof document === "undefined"
+		? null
+		: document.querySelector<HTMLElement>("#site-footer");
+if (root && footer) {
+	renderFooter(footer, root.dataset.page === "detail" ? "detail" : "landing", {
+		...__BUILD__,
+		year: __BUILD_YEAR__,
+	});
 }
 /* v8 ignore stop */

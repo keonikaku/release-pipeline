@@ -7,12 +7,17 @@ import {
 	checkLive,
 	compareBuild,
 	comparisonLine,
+	copyrightLine,
 	DETAIL_HREF,
+	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
 	FLOW_STEPS,
+	FOOTER_LINKS,
+	type FooterBuild,
 	GATES,
 	type Gate,
 	LANDING_HREF,
+	LANDING_LINK_TEXT,
 	LEAD,
 	type LiveCheck,
 	type PageContent,
@@ -21,11 +26,14 @@ import {
 	readServerBuild,
 	releaseCountLine,
 	renderDetail,
+	renderFooter,
 	renderLanding,
 	SECTIONS,
+	shortCommit,
 	summarise,
 	summaryLine,
 	TITLE,
+	versionLabel,
 } from "../src/main";
 
 const page: BuildId = {
@@ -162,13 +170,16 @@ describe("renderLanding", () => {
 		);
 	});
 
-	it("links to the detail page", () => {
+	/* ST-010: the links moved to the footer. The diagram's link to the
+	   flow text (ST-004) is the only link left in the page body. */
+	it("leaves its links to the footer, but for the diagram's", () => {
 		renderLanding(root);
 
 		expect(
-			root.querySelector("[data-testid='detail-link']")?.getAttribute("href"),
-		).toBe("detail.html");
-		expect(DETAIL_HREF).toBe("detail.html");
+			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+		).toEqual(["detail.html#flow"]);
+		expect(root.querySelector("[data-testid='detail-link']")).toBeNull();
+		expect(root.querySelector("[data-testid='landing-links']")).toBeNull();
 	});
 
 	/* ST-003: the intro says what this is and how it works, not the title
@@ -183,19 +194,6 @@ describe("renderLanding", () => {
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
-	});
-
-	it("links to the repository, docs/RELEASE.md and the releases", () => {
-		renderLanding(root);
-
-		const hrefs = [
-			...root.querySelectorAll("[data-testid='landing-links'] a"),
-		].map((a) => a.getAttribute("href"));
-		expect(hrefs).toEqual([
-			REPO,
-			`${REPO}/blob/main/docs/RELEASE.md`,
-			`${REPO}/releases`,
-		]);
 	});
 
 	/* ST-004: the six steps as text in an ordered list, in FLOW's order,
@@ -268,15 +266,14 @@ describe("renderDetail", () => {
 		);
 	});
 
-	it("links back to the landing page, above the h1", () => {
+	/* ST-010: the way back moved to the footer. */
+	it("leaves the way back to the footer", () => {
 		renderDetail(root, content());
 
-		const back = root.querySelector("[data-testid='landing-link']");
-		expect(back?.getAttribute("href")).toBe("./");
-		expect(LANDING_HREF).toBe("./");
+		expect(root.querySelector("[data-testid='landing-link']")).toBeNull();
 		expect(
-			back?.compareDocumentPosition(root.querySelector("h1") as Node),
-		).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+		).not.toContain("./");
 	});
 
 	it("does not repeat the landing page's intro", () => {
@@ -434,11 +431,16 @@ describe("renderDetail", () => {
 		const landing = document.createElement("main");
 		renderLanding(landing);
 		renderDetail(root, content());
+		const footers = (["landing", "detail"] as const).map((name) => {
+			const footer = document.createElement("footer");
+			renderFooter(footer, name, { ...page, year: 2026 });
+			return footer;
+		});
 
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const page of [landing, root]) {
+		for (const page of [landing, root, ...footers]) {
 			const text = page.textContent ?? "";
 			const hrefs = [...page.querySelectorAll("a")]
 				.map((anchor) => anchor.getAttribute("href") ?? "")
@@ -449,6 +451,98 @@ describe("renderDetail", () => {
 				expect(haystack).not.toMatch(board);
 			}
 		}
+	});
+});
+
+describe("renderFooter", () => {
+	const build: FooterBuild = {
+		version: "1.2.3",
+		commit: "0123456789abcdef0123456789abcdef01234567",
+		year: 2031,
+	};
+	let footer: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		footer = document.createElement("footer");
+		document.body.append(footer);
+	});
+
+	const links = () =>
+		[...footer.querySelectorAll("nav a")].map((a) => ({
+			id: a.getAttribute("data-testid"),
+			text: a.textContent,
+			href: a.getAttribute("href"),
+		}));
+
+	it("links the detail page, the repository, the runbook and the releases on the landing page", () => {
+		renderFooter(footer, "landing", build);
+
+		expect(links()).toEqual([
+			{ id: "detail-link", text: DETAIL_LINK_TEXT, href: "detail.html" },
+			{ id: "repo-link", text: "GitHub repository", href: REPO },
+			{
+				id: "release-doc-link",
+				text: "Release runbook",
+				href: `${REPO}/blob/main/docs/RELEASE.md`,
+			},
+			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+		]);
+		expect(DETAIL_HREF).toBe("detail.html");
+		expect(footer.querySelector("nav")?.getAttribute("aria-label")).toBe(
+			"Site",
+		);
+	});
+
+	it("links back to the summary first on the detail page", () => {
+		renderFooter(footer, "detail", build);
+
+		expect(links()[0]).toEqual({
+			id: "landing-link",
+			text: "Back to summary",
+			href: "./",
+		});
+		expect(LANDING_LINK_TEXT).toBe("Back to summary");
+		expect(LANDING_HREF).toBe("./");
+		expect(links().slice(1)).toEqual(
+			FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+		);
+	});
+
+	it("names the owner, the version and the year from the build", () => {
+		renderFooter(footer, "landing", build);
+
+		const text = (id: string) =>
+			footer.querySelector(`[data-testid='${id}']`)?.textContent;
+		expect(text("footer-owner")).toBe("Keoni Kakugawa");
+		expect(text("footer-version")).toBe("v1.2.3");
+		expect(text("footer-copyright")).toBe("\u00a9 2031 Keoni Kakugawa");
+		expect(footer.textContent).not.toMatch(/all rights reserved/i);
+		expect(footer.textContent).not.toContain("The application is the fixture");
+	});
+
+	it("shows only the short commit, aria-hidden, with nothing else in its element", () => {
+		renderFooter(footer, "landing", build);
+
+		const commit = footer.querySelector("[data-testid='footer-commit']");
+		expect(commit?.textContent).toBe("0123456");
+		expect(commit?.childNodes).toHaveLength(1);
+		expect(commit?.getAttribute("aria-hidden")).toBe("true");
+		expect(footer.textContent).not.toContain(build.commit);
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderFooter(footer, "landing", build);
+		renderFooter(footer, "detail", build);
+
+		expect(footer.querySelectorAll("nav")).toHaveLength(1);
+		expect(footer.querySelector("[data-testid='detail-link']")).toBeNull();
+	});
+
+	it("formats the build fields without typing any of them", () => {
+		expect(versionLabel("0.6.0")).toBe("v0.6.0");
+		expect(shortCommit("abcdef0123")).toBe("abcdef0");
+		expect(copyrightLine(2027)).toBe("\u00a9 2027 Keoni Kakugawa");
 	});
 });
 

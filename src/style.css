@@ -98,19 +98,6 @@ h1 {
 	margin: 0;
 }
 
-/* The links between the two pages (ST-001). The landing page's sits under
-   the byline; the detail page's sits above its h1, where a reader who
-   arrived from the landing page looks for the way back. */
-.next {
-	font-size: 1.05rem;
-	font-weight: 600;
-	margin: 1.5rem 0 0;
-}
-.back {
-	font-size: 0.95rem;
-	margin: 0 0 1rem;
-}
-
 /* Sections */
 section {
 	border-top: 1px solid var(--line-soft);
@@ -298,12 +285,42 @@ p {
 	color: var(--muted);
 }
 
-footer {
+/* The site footer (ST-010). The links, then a quieter line: the owner,
+   the version, the copyright year and, last, the short commit. Items are
+   spaced by the flex gap, not by characters, so nothing extra is copied
+   with a highlighted item. */
+.site-footer {
 	border-top: 1px solid var(--line-soft);
 	color: var(--muted);
 	font-size: 0.85rem;
-	margin-top: 3rem;
+	margin-top: 3.5rem;
 	padding-top: 1.5rem;
+}
+.site-footer .links {
+	font-size: 0.95rem;
+	margin: 0 0 1rem;
+}
+.colophon {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0;
+}
+.colophon .version,
+.colophon .commit {
+	font-family: var(--mono);
+	font-size: 0.8rem;
+}
+/* Black on the dark background: there for a reader who highlights it, out
+   of sight otherwise. Black stays the text color when highlighted, on the
+   accent, which reads clearly. aria-hidden in the markup. */
+.colophon .commit {
+	color: #000;
+}
+.colophon .commit::selection {
+	background: var(--accent);
+	color: #000;
 }
 
 @media (max-width: 30rem) {

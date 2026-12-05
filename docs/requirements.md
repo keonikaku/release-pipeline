@@ -429,8 +429,10 @@ review and have not yet run in a real deploy or release. Each stays marked
 only with that run's ID.
 
 - **The landing page.** Merged, pull request 26 (`73ea5ee`). Since ST-001
-  the root page is the short version (the title, the intro and its links),
-  and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
+  the root page is the short version (the title, the intro and, since
+  ST-004, the flow diagram; since ST-010 its links are in a footer on both
+  pages, with the version, the copyright year and the short commit, all set
+  at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest
   limits and, last, now live. The detail page's gate list and release list are generated at build; the hand-written
   evidence is in `src/evidence.ts`, each entry tagged observed or inferred. **Built, not yet observed** on the live

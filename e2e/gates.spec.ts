@@ -3,11 +3,15 @@ import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
 import {
 	BYLINE,
 	DETAIL_HREF,
+	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
 	FLOW_DETAIL_LINK_TEXT,
+	FOOTER_LINKS,
 	GATES,
-	LANDING_LINKS,
+	LANDING_HREF,
+	LANDING_LINK_TEXT,
 	LEAD,
+	OWNER,
 	SECTIONS,
 	summarise,
 	summaryLine,
@@ -77,6 +81,25 @@ const expectFlowDiagram =
 	expectNewLayout && process.env.EXPECT_FLOW_DIAGRAM !== "0";
 const flowDiagramSkipReason =
 	"the deployed build predates the flow diagram (EXPECT_FLOW_DIAGRAM=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-010): 0 when that build predates the site footer (v0.6.0
+   and earlier). Its marker is <meta name="release-pipeline:feature"
+   content="site-footer" />, in both index.html and detail.html. Unset in
+   the e2e gate, and unset means expect the footer. A build without the flow
+   diagram cannot have it, so EXPECT_FLOW_DIAGRAM=0 implies it.
+
+   The links ST-003 put in the landing page's intro moved into the footer
+   with the same data-testid, so the link specs below find them on either
+   side of the move. Only one label changed: "docs/RELEASE.md" became
+   "Release runbook". A build without the footer is checked for the old
+   label. */
+const expectSiteFooter =
+	expectFlowDiagram && process.env.EXPECT_SITE_FOOTER !== "0";
+const siteFooterSkipReason =
+	"the deployed build predates the site footer (EXPECT_SITE_FOOTER=0, read from the stored build)";
+const linkText = (id: string, text: string): string =>
+	!expectSiteFooter && id === "release-doc-link" ? "docs/RELEASE.md" : text;
 
 /* Where the gate set, the evidence and the live check are (ST-001): the
    detail page. A build from before the new layout had them on its only
@@ -293,7 +316,9 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("lead")).toHaveText(LEAD);
 	});
 
-	/* ST-003: the intro's links, each to the real place on GitHub. The hrefs
+	/* ST-003: the landing page's links, each to the real place on GitHub.
+	   In the intro before ST-010, in the footer since; the same data-testid
+	   either way, and the runbook's label per expectSiteFooter. The hrefs
 	   are checked rather than followed, so the gate does not depend on
 	   github.com; the detail link is followed above. */
 	test("links the repository, docs/RELEASE.md and the releases @smoke", async ({
@@ -304,12 +329,178 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./");
 		await expect(page.getByTestId("detail-link")).toBeVisible();
-		for (const { id, text, href } of LANDING_LINKS) {
+		for (const { id, text, href } of FOOTER_LINKS) {
 			const link = page.getByTestId(id);
 			await expect(link).toBeVisible();
-			await expect(link).toHaveText(text);
+			await expect(link).toHaveText(linkText(id, text));
 			await expect(link).toHaveAttribute("href", href);
 		}
+	});
+
+	/* ST-010: the footer on both pages. Its first link goes between the
+	   pages (followed by clicking), then the repository, the runbook and the
+	   releases (hrefs checked, as above). Those links are no longer in the
+	   page body; the diagram's link to the flow text stays there. On the
+	   detail page the flow section keeps its own docs/RELEASE.md link: it is
+	   section content, not one of the links that moved. */
+	test("shows the footer and its links on both pages @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteFooter, siteFooterSkipReason);
+
+		const bodyHrefs = () =>
+			page
+				.locator("main a")
+				.evaluateAll((anchors) =>
+					anchors.map((anchor) => anchor.getAttribute("href") ?? ""),
+				);
+		const moved = FOOTER_LINKS.map(({ href }) => href);
+
+		for (const [path, first] of [
+			["./", { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }],
+			[
+				DETAIL_HREF,
+				{ id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF },
+			],
+		] as const) {
+			await page.goto(path);
+			const footer = page.getByRole("contentinfo");
+			await expect(footer).toBeVisible();
+
+			const nav = footer.getByRole("navigation", { name: "Site" });
+			const expected = [first, ...FOOTER_LINKS];
+			await expect(nav.getByRole("link")).toHaveText(
+				expected.map(({ text }) => text),
+			);
+			for (const { id, href } of expected) {
+				await expect(nav.getByTestId(id)).toHaveAttribute("href", href);
+			}
+
+			const body = await bodyHrefs();
+			expect(body).not.toContain(first.href);
+			if (path === "./") {
+				expect(body).toEqual([`${DETAIL_HREF}#flow`]);
+			} else {
+				for (const href of moved.filter((h) => !h.endsWith("RELEASE.md"))) {
+					expect(body).not.toContain(href);
+				}
+			}
+		}
+
+		/* The detail page's "Back to summary" opens the landing page. */
+		await page.getByRole("contentinfo").getByTestId("landing-link").click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+		await page.getByRole("contentinfo").getByTestId("detail-link").click();
+		await expect(page).toHaveURL(/\/detail\.html$/);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			DETAIL_TITLE,
+		);
+	});
+
+	/* ST-010: the owner, the version, the copyright year and the short
+	   commit, all set at build time. Compared with the build-info.json the
+	   same site serves and, after a deploy, with the release just deployed.
+	   The commit is black on the dark background, so out of sight until it
+	   is highlighted, and aria-hidden. */
+	test("names the build in the footer, the commit out of sight @smoke", async ({
+		page,
+		request,
+	}) => {
+		test.skip(!expectSiteFooter, siteFooterSkipReason);
+
+		const info = await (await request.get("build-info.json")).json();
+		if (expectedVersion && expectedCommit) {
+			expect(`${info.version} ${info.commit}`).toBe(
+				`${expectedVersion} ${expectedCommit}`,
+			);
+		}
+
+		for (const path of ["./", DETAIL_HREF]) {
+			await page.goto(path);
+			const footer = page.getByRole("contentinfo");
+
+			await expect(footer.getByTestId("footer-owner")).toHaveText(OWNER);
+			await expect(footer.getByTestId("footer-version")).toHaveText(
+				`v${info.version}`,
+			);
+			const copyright = footer.getByTestId("footer-copyright");
+			await expect(copyright).toHaveText(/^\u00a9 \d{4} Keoni Kakugawa$/);
+			/* The year is the build clock's, so it is no later than now and no
+			   earlier than the first release. */
+			const year = Number(
+				((await copyright.textContent()) ?? "").match(/\d{4}/)?.[0],
+			);
+			expect(year).toBeGreaterThanOrEqual(2026);
+			expect(year).toBeLessThanOrEqual(new Date().getUTCFullYear());
+			await expect(footer).not.toContainText(/all rights reserved/i);
+
+			const commit = footer.getByTestId("footer-commit");
+			await expect(commit).toHaveText(info.commit.slice(0, 7));
+			await expect(commit).toHaveAttribute("aria-hidden", "true");
+
+			/* Black text, on a background it does not stand out from (a
+			   contrast ratio under 1.2), and readable on the highlight. */
+			const colors = await commit.evaluate((node) => {
+				const rgb = (value: string) =>
+					(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+				const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+					const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((c) => {
+						const s = c / 255;
+						return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+					});
+					return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+				};
+				const ratio = (a: number[], b: number[]) => {
+					const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+					return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+				};
+				let back: Element | null = node;
+				let bg = "rgba(0, 0, 0, 0)";
+				while (back && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) {
+					bg = getComputedStyle(back).backgroundColor;
+					back = back.parentElement;
+				}
+				const fg = getComputedStyle(node).color;
+				const selection = getComputedStyle(node, "::selection");
+				return {
+					fg,
+					resting: ratio(rgb(fg), rgb(bg)),
+					highlighted: ratio(
+						rgb(selection.color),
+						rgb(selection.backgroundColor),
+					),
+				};
+			});
+			expect(colors.fg).toBe("rgb(0, 0, 0)");
+			expect(colors.resting).toBeLessThan(1.2);
+			expect(colors.highlighted).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+
+	/* ST-010: highlighting the commit and copying it pastes exactly the
+	   seven characters. Highlighted by a double-click, as a reader would,
+	   copied with the keyboard and read back from the clipboard. Not @smoke:
+	   it reads the clipboard, which asks nothing of the live server. */
+	test("copies exactly the seven characters of a highlighted commit", async ({
+		page,
+		context,
+	}) => {
+		test.skip(!expectSiteFooter, siteFooterSkipReason);
+		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+		await page.goto("./");
+		const commit = page.getByTestId("footer-commit");
+		const shown = (await commit.textContent()) ?? "";
+		expect(shown).toMatch(/^[0-9a-f]{7}$/);
+
+		await commit.dblclick();
+		expect(await page.evaluate(() => String(window.getSelection()))).toBe(
+			shown,
+		);
+		await page.keyboard.press("ControlOrMeta+C");
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+			shown,
+		);
 	});
 
 	/* ST-004: the flow as a diagram on the landing page, six labels in the
@@ -342,7 +533,8 @@ test.describe("the gate set page", () => {
 	});
 
 	/* The commit hash belongs to the live check, on the detail page. The
-	   landing page names no build at all. */
+	   landing page shows no full hash; since ST-010 its footer has the
+	   seven-character short commit, which this does not match. */
 	test("shows no commit hash on the landing page @smoke", async ({ page }) => {
 		test.skip(!expectLanding, landingSkipReason);
 		test.skip(!expectNewLayout, newLayoutSkipReason);
@@ -376,6 +568,12 @@ test.describe("the gate set page", () => {
 		expect(await landing.text()).toContain(
 			'<meta name="release-pipeline:feature" content="flow-diagram" />',
 		);
+		/* ST-010: on both pages; deploy.yml greps both. */
+		for (const served of [landing, detailPage]) {
+			expect(await served.text()).toContain(
+				'<meta name="release-pipeline:feature" content="site-footer" />',
+			);
+		}
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll
@@ -396,6 +594,8 @@ test.describe("the gate set page", () => {
 			if (name === "detail") {
 				await expect(page.getByTestId("page-build")).toBeVisible();
 			}
+			/* ST-010: the footer is rendered by the script too. */
+			await expect(page.getByTestId("footer-commit")).toBeAttached();
 
 			const overflow = await page.evaluate(
 				() =>
