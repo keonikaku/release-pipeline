@@ -7,8 +7,11 @@ import {
 	checkLive,
 	compareBuild,
 	comparisonLine,
+	DETAIL_HREF,
+	DETAIL_TITLE,
 	GATES,
 	type Gate,
+	LANDING_HREF,
 	LEAD,
 	type LiveCheck,
 	type PageContent,
@@ -16,7 +19,8 @@ import {
 	type Release,
 	readServerBuild,
 	releaseCountLine,
-	render,
+	renderDetail,
+	renderLanding,
 	SECTIONS,
 	summarise,
 	summaryLine,
@@ -123,7 +127,7 @@ describe("the declared gate set", () => {
 	});
 });
 
-describe("render", () => {
+describe("renderLanding", () => {
 	let root: HTMLElement;
 
 	beforeEach(() => {
@@ -132,42 +136,18 @@ describe("render", () => {
 		document.body.append(root);
 	});
 
-	it("renders one h1 and the section h2s, in order", () => {
-		render(root, content());
+	it("renders the intro and nothing else: one h1, no sections", () => {
+		renderLanding(root);
 
-		const h1s = [...root.querySelectorAll("h1")].map(
-			(node) => node.textContent,
-		);
-		expect(h1s).toEqual(["An ongoing release-management project"]);
-		expect(TITLE).toBe(h1s[0]);
 		expect(
-			[...root.querySelectorAll("h2")].map((node) => node.textContent),
-		).toEqual([
-			"Now live",
-			"The flow",
-			"The gate set",
-			"Rollbacks",
-			"Proof you can click",
-			"Releases",
-			"Honest limits",
-		]);
-		expect([...SECTIONS]).toEqual(
-			[...root.querySelectorAll("h2")].map((node) => node.textContent),
-		);
-	});
-
-	it("gives every section a labelled landmark", () => {
-		render(root, content());
-
-		for (const section of root.querySelectorAll("section")) {
-			const label = section.getAttribute("aria-labelledby");
-			expect(label).toBeTruthy();
-			expect(section.querySelector("h2")?.id).toBe(label);
-		}
+			[...root.querySelectorAll("h1")].map((node) => node.textContent),
+		).toEqual([TITLE]);
+		expect(root.querySelectorAll("h2")).toHaveLength(0);
+		expect(root.querySelectorAll("section")).toHaveLength(0);
 	});
 
 	it("carries the lead and the byline exactly", () => {
-		render(root, content());
+		renderLanding(root);
 
 		expect(root.querySelector("[data-testid='lead']")?.textContent).toBe(
 			"An ongoing release-management project: every weekly change to this site goes through quality gates, a human approval, a live check and a backout record, and every step below links to the real run.",
@@ -181,8 +161,85 @@ describe("render", () => {
 		);
 	});
 
+	it("links to the detail page", () => {
+		renderLanding(root);
+
+		expect(
+			root.querySelector("[data-testid='detail-link']")?.getAttribute("href"),
+		).toBe("detail.html");
+		expect(DETAIL_HREF).toBe("detail.html");
+	});
+
+	it("shows no commit hash and no live check", () => {
+		renderLanding(root);
+
+		expect(root.textContent).not.toMatch(/[0-9a-f]{40}/);
+		expect(root.querySelector("[data-testid='live-check']")).toBeNull();
+		expect(root.querySelector("[data-testid='page-build']")).toBeNull();
+	});
+});
+
+describe("renderDetail", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	it("renders one h1 and the seven section h2s, Now live last", () => {
+		renderDetail(root, content());
+
+		expect(
+			[...root.querySelectorAll("h1")].map((node) => node.textContent),
+		).toEqual([DETAIL_TITLE]);
+		expect(
+			[...root.querySelectorAll("h2")].map((node) => node.textContent),
+		).toEqual([
+			"The flow",
+			"The gate set",
+			"Rollbacks",
+			"Proof you can click",
+			"Releases",
+			"Honest limits",
+			"Now live",
+		]);
+		expect([...SECTIONS]).toEqual(
+			[...root.querySelectorAll("h2")].map((node) => node.textContent),
+		);
+	});
+
+	it("links back to the landing page, above the h1", () => {
+		renderDetail(root, content());
+
+		const back = root.querySelector("[data-testid='landing-link']");
+		expect(back?.getAttribute("href")).toBe("./");
+		expect(LANDING_HREF).toBe("./");
+		expect(
+			back?.compareDocumentPosition(root.querySelector("h1") as Node),
+		).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it("does not repeat the landing page's intro", () => {
+		renderDetail(root, content());
+
+		expect(root.querySelector("[data-testid='lead']")).toBeNull();
+		expect(root.querySelector("[data-testid='byline']")).toBeNull();
+	});
+
+	it("gives every section a labelled landmark", () => {
+		renderDetail(root, content());
+
+		for (const section of root.querySelectorAll("section")) {
+			const label = section.getAttribute("aria-labelledby");
+			expect(label).toBeTruthy();
+			expect(section.querySelector("h2")?.id).toBe(label);
+		}
+	});
+
 	it("lists the six steps of the flow in order", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		expect(
 			[...root.querySelectorAll("[data-testid='flow'] > li strong")].map(
@@ -199,7 +256,7 @@ describe("render", () => {
 	});
 
 	it("renders one row per gate, in order", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		const rows = [
 			...root.querySelectorAll<HTMLElement>("[data-testid='gates'] > li"),
@@ -208,7 +265,7 @@ describe("render", () => {
 	});
 
 	it("derives the summary line rather than hard coding it", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		expect(root.querySelector("[data-testid='summary']")?.textContent).toBe(
 			summaryLine(summarise(GATES)),
@@ -216,7 +273,7 @@ describe("render", () => {
 	});
 
 	it("marks only the pull request gates as pull request only", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		const noted = [
 			...root.querySelectorAll<HTMLElement>("[data-testid='gates'] > li"),
@@ -232,7 +289,7 @@ describe("render", () => {
 	});
 
 	it("names the deploy gates and the planned freeze window", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		expect(
 			[...root.querySelectorAll("[data-testid='deploy-gates'] code")].map(
@@ -245,7 +302,7 @@ describe("render", () => {
 	});
 
 	it("renders one release item per parsed release, with a generated count", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		const items = [
 			...root.querySelectorAll<HTMLElement>("[data-testid='releases'] > li"),
@@ -272,7 +329,7 @@ describe("render", () => {
 				links: [{ text: "Run 1", href: "https://example.invalid/1" }],
 			},
 		];
-		render(root, content({ evidence: entries }));
+		renderDetail(root, content({ evidence: entries }));
 
 		expect(
 			root.querySelectorAll("[data-testid='evidence-rollback'] > li"),
@@ -289,7 +346,7 @@ describe("render", () => {
 	});
 
 	it("renders every evidence entry from the evidence file", () => {
-		render(root, content());
+		renderDetail(root, content());
 
 		expect(root.querySelectorAll(".evidence > li")).toHaveLength(
 			EVIDENCE.length,
@@ -297,33 +354,42 @@ describe("render", () => {
 	});
 
 	it("replaces previous content instead of appending to it", () => {
-		render(root, content());
-		render(root, content());
+		renderDetail(root, content());
+		renderDetail(root, content());
 
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
 		expect(root.querySelectorAll("[data-testid='gates'] > li")).toHaveLength(
 			GATES.length,
 		);
+
+		renderLanding(root);
+		renderLanding(root);
+		expect(root.querySelectorAll("h1")).toHaveLength(1);
+		expect(root.querySelectorAll("section")).toHaveLength(0);
 	});
 
 	/* The page goes on a resume. These must never appear in it. The word is
 	   assembled rather than written, so this file does not contain it either.
 	   Employer names: the list is Nova's to supply, and is kept out of the
 	   repository for the same reason. */
-	it("renders no forbidden word and no home path", () => {
-		render(root, content());
-		const text = root.textContent ?? "";
-		const hrefs = [...root.querySelectorAll("a")]
-			.map((anchor) => anchor.getAttribute("href") ?? "")
-			.join(" ");
+	it("renders no forbidden word and no home path, on either page", () => {
+		const landing = document.createElement("main");
+		renderLanding(landing);
+		renderDetail(root, content());
 
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const haystack of [text, hrefs]) {
-			expect(haystack).not.toMatch(word);
-			expect(haystack).not.toMatch(home);
-			expect(haystack).not.toMatch(board);
+		for (const page of [landing, root]) {
+			const text = page.textContent ?? "";
+			const hrefs = [...page.querySelectorAll("a")]
+				.map((anchor) => anchor.getAttribute("href") ?? "")
+				.join(" ");
+			for (const haystack of [text, hrefs]) {
+				expect(haystack).not.toMatch(word);
+				expect(haystack).not.toMatch(home);
+				expect(haystack).not.toMatch(board);
+			}
 		}
 	});
 });
@@ -418,7 +484,7 @@ describe("the live check", () => {
 		});
 
 		const press = async (answer: () => Promise<unknown>) => {
-			render(root, content({ live: { build: page, read: answer } }));
+			renderDetail(root, content({ live: { build: page, read: answer } }));
 			const button = root.querySelector<HTMLButtonElement>(
 				"[data-testid='check-live']",
 			);
@@ -430,19 +496,19 @@ describe("the live check", () => {
 			return { button, result };
 		};
 
-		it("sits in the Now live section, above the flow", () => {
-			render(root, content());
+		it("sits in the Now live section, the last on the detail page", () => {
+			renderDetail(root, content());
 
 			const section = root.querySelector("[data-testid='live-check']");
 			expect(section?.querySelector("h2")?.textContent).toBe("Now live");
 			expect(section?.querySelector("h3")?.textContent).toBe(
 				"Is this the live build?",
 			);
-			expect(root.querySelector("section")).toBe(section);
+			expect([...root.querySelectorAll("section")].at(-1)).toBe(section);
 		});
 
 		it("links build-info.json and the GitHub release of the build", () => {
-			render(root, content());
+			renderDetail(root, content());
 
 			const hrefs = [
 				...root.querySelectorAll("[data-testid='live-check'] a"),
@@ -454,7 +520,7 @@ describe("the live check", () => {
 		});
 
 		it("shows the page's own build and a labelled status region", () => {
-			render(root, content());
+			renderDetail(root, content());
 
 			expect(
 				root.querySelector("[data-testid='page-build']")?.textContent,
@@ -466,7 +532,7 @@ describe("the live check", () => {
 				root
 					.querySelector("[data-testid='live-check']")
 					?.getAttribute("aria-labelledby"),
-			).toBe(root.querySelector("h2")?.id);
+			).toBe(root.querySelector("[data-testid='live-check'] h2")?.id);
 		});
 
 		it("reports a match", async () => {
@@ -492,7 +558,7 @@ describe("the live check", () => {
 					});
 				},
 			};
-			render(root, content({ live }));
+			renderDetail(root, content({ live }));
 			const button = root.querySelector<HTMLButtonElement>(
 				"[data-testid='check-live']",
 			);

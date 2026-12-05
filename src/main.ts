@@ -2,9 +2,11 @@
  * The whole application, small on purpose (this file and evidence.ts): see
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
- * It renders the landing page: the release flow, the gate set this
- * repository's own pull requests have to pass, the rollbacks, the proof and
- * the limits. The gate data below is the single source of truth for what the
+ * It renders two pages (ST-001). The landing page is the short version: the
+ * title, the lead, the byline and a link to the detail. The detail page has
+ * the release flow, the gate set this repository's own pull requests have to
+ * pass, the rollbacks, the proof, the releases, the limits and, last, the
+ * live check. The gate data below is the single source of truth for what the
  * page claims about gates, so if a gate is added to the pipeline and not to
  * this list, the page is wrong and the unit test for `summarise` is the thing
  * that notices the count changed. Hand-written claims live in evidence.ts,
@@ -297,16 +299,27 @@ export const LEAD =
 export const BYLINE =
 	"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.";
 
-/** The h2s, in page order. */
+/** The detail page's h2s, in page order. The landing page has none. */
 export const SECTIONS = [
-	"Now live",
 	"The flow",
 	"The gate set",
 	"Rollbacks",
 	"Proof you can click",
 	"Releases",
 	"Honest limits",
+	"Now live",
 ] as const;
+
+/* The two pages and the links between them. Relative, like everything else
+   the page fetches or links to on its own site, so both work from a domain
+   root or from the project subpath. "./" rather than "index.html" so the
+   way back lands on the address a reader would share. */
+export const DETAIL_HREF = "detail.html";
+export const LANDING_HREF = "./";
+export const DETAIL_TITLE = "The detail";
+export const DETAIL_LINK_TEXT =
+	"See the detail: the flow, the gates, the proof and the live build";
+export const LANDING_LINK_TEXT = "Back to the summary";
 
 export const FREEZE_LINE =
 	"Freeze window: planned - rules being written by the release manager.";
@@ -573,24 +586,55 @@ export interface PageContent {
 	readonly live: LiveCheck;
 }
 
-export function render(root: HTMLElement, content: PageContent): void {
+/** The landing page: the intro and the way to the detail. Nothing else, so
+    in particular no commit hash: the build line lives with the live check. */
+export function renderLanding(root: HTMLElement): void {
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "intro" },
+			h("h1", {}, TITLE),
+			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
+			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
+			h(
+				"p",
+				{ class: "next" },
+				h(
+					"a",
+					{ href: DETAIL_HREF, "data-testid": "detail-link" },
+					DETAIL_LINK_TEXT,
+				),
+			),
+		),
+	);
+}
+
+/** The detail page: the seven sections, words unchanged, Now live last. */
+export function renderDetail(root: HTMLElement, content: PageContent): void {
 	const intro = h(
 		"header",
 		{ class: "intro" },
-		h("h1", {}, TITLE),
-		h("p", { class: "lead", "data-testid": "lead" }, LEAD),
-		h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
+		h(
+			"p",
+			{ class: "back" },
+			h(
+				"a",
+				{ href: LANDING_HREF, "data-testid": "landing-link" },
+				LANDING_LINK_TEXT,
+			),
+		),
+		h("h1", {}, DETAIL_TITLE),
 	);
 
 	root.replaceChildren(
 		intro,
-		renderLiveCheck(content.live),
 		renderFlow(),
 		renderGates(content.gates),
 		renderEvidence("rollbacks", "Rollbacks", "rollback", content.evidence),
 		renderEvidence("proof", "Proof you can click", "proof", content.evidence),
 		renderReleases(content.releases),
 		renderEvidence("limits", "Honest limits", "limit", content.evidence),
+		renderLiveCheck(content.live),
 	);
 }
 
@@ -614,8 +658,9 @@ const root =
 	typeof document === "undefined"
 		? null
 		: document.querySelector<HTMLElement>("#app");
-if (root) {
-	render(root, {
+/* One script for both pages; detail.html marks its root. */
+if (root?.dataset.page === "detail") {
+	renderDetail(root, {
 		gates: GATES,
 		releases: __RELEASES__,
 		evidence: EVIDENCE,
@@ -624,5 +669,7 @@ if (root) {
 			read: () => readServerBuild(fetch.bind(window)),
 		},
 	});
+} else if (root) {
+	renderLanding(root);
 }
 /* v8 ignore stop */

@@ -259,6 +259,15 @@ jobs:
       # the page: renaming it turns every rollback target into "predates the
       # landing page", which skips those specs with a notice, so the notice
       # on a deploy of 0.4.0 or later is the sign it was renamed.
+      #
+      # The same again for the new layout (ST-001, ST-002): the landing page
+      # plus a separate detail page. v0.4.0 has the landing page but every
+      # section on that one page. Its marker is a meta tag in detail.html,
+      # <meta name="release-pipeline:page" content="detail" />. Renaming it
+      # makes every build look like v0.4.0: the new-layout specs skip with a
+      # notice, and the remaining specs look for the sections on the landing
+      # page, where a new-layout build does not have them, so smoke fails.
+      # The landing tag check above is unchanged.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -273,6 +282,12 @@ jobs:
           else
             echo "expect_landing=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the landing page; its smoke specs are skipped and the old heading is checked instead."
+          fi
+          if grep -qF 'name="release-pipeline:page" content="detail"' stored-site/detail.html 2>/dev/null; then
+            echo "expect_new_layout=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_new_layout=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the new layout (no detail page); its new-layout smoke specs are skipped and its single page is checked instead."
           fi
 
       - name: Check the live bytes against the stored build
@@ -307,6 +322,7 @@ jobs:
           EXPECTED_COMMIT: ${{ needs.prepare.outputs.commit }}
           EXPECT_LIVE_CHECK: ${{ steps.features.outputs.expect_live_check }}
           EXPECT_LANDING: ${{ steps.features.outputs.expect_landing }}
+          EXPECT_NEW_LAYOUT: ${{ steps.features.outputs.expect_new_layout }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.
@@ -447,7 +463,7 @@ jobs:
 
           # "3 of 3 tests" when nothing was skipped; "3 passed, 1 skipped"
           # when a spec was skipped (a release that predates the manual live
-          # check or the landing page, or both), so a skip is never read as a
+          # check, the landing page or the new layout), so a skip is never read as a
           # pass. SKIPPED is Playwright's own count, so it stays right however
           # many specs a build skips.
           if [ -n "${SKIPPED:-}" ] && [ "$SKIPPED" != "0" ]; then
