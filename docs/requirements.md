@@ -428,10 +428,11 @@ review and have not yet run in a real deploy or release. Each stays marked
 "built, not yet observed" until a run shows it, and is flipped to observed
 only with that run's ID.
 
-- **The landing page.** Merged, pull request 26 (`73ea5ee`). The root page
-  has seven sections (`SECTIONS` in `src/main.ts`): what is live, the flow,
-  the gate set, rollbacks, proof you can click, releases and honest limits.
-  Its gate list and release list are generated at build; the hand-written
+- **The landing page.** Merged, pull request 26 (`73ea5ee`). Since ST-001
+  the root page is the short version (the title, the intro and its links),
+  and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
+  the flow, the gate set, rollbacks, proof you can click, releases, honest
+  limits and, last, now live. The detail page's gate list and release list are generated at build; the hand-written
   evidence is in `src/evidence.ts`, each entry tagged observed or inferred. **Built, not yet observed** on the live
   site: no release containing it has been published (latest published
   release `v0.3.0`, `gh release list`, 2026-11-24). To be observed when

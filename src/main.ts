@@ -3,7 +3,7 @@
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
  * It renders two pages (ST-001). The landing page is the short version: the
- * title, the lead, the byline and a link to the detail. The detail page has
+ * title, the intro (ST-003: the lead and the byline) and its links. The detail page has
  * the release flow, the gate set this repository's own pull requests have to
  * pass, the rollbacks, the proof, the releases, the limits and, last, the
  * live check. The gate data below is the single source of truth for what the
@@ -20,6 +20,7 @@ import {
 	type EvidenceSection,
 	evidenceFor,
 	fileUrl,
+	REPO,
 	releaseUrl,
 } from "./evidence";
 
@@ -295,7 +296,7 @@ export function releaseCountLine(count: number): string {
 
 export const TITLE = "An ongoing release-management project";
 export const LEAD =
-	"An ongoing release-management project: every weekly change to this site goes through quality gates, a human approval, a live check and a backout record, and every step below links to the real run.";
+	"A release pipeline for a small site. GitHub Actions run the checks on every change, and a change merges only after they pass, though the admin can bypass that (see Honest limits on the detail page). A release goes to production only after a person approves it.";
 export const BYLINE =
 	"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.";
 
@@ -320,6 +321,20 @@ export const DETAIL_TITLE = "The detail";
 export const DETAIL_LINK_TEXT =
 	"See the detail: the flow, the gates, the proof and the live build";
 export const LANDING_LINK_TEXT = "Back to the summary";
+
+/* The landing page's other links (ST-003), each to the real thing on
+   GitHub. Absolute, unlike the two above: none of them is on this site. */
+export const LANDING_LINKS: readonly (EvidenceLink & {
+	readonly id: string;
+})[] = [
+	{ id: "repo-link", text: "GitHub repository", href: REPO },
+	{
+		id: "release-doc-link",
+		text: "docs/RELEASE.md",
+		href: fileUrl("docs/RELEASE.md"),
+	},
+	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+];
 
 export const FREEZE_LINE =
 	"Freeze window: planned - rules being written by the release manager.";
@@ -586,7 +601,8 @@ export interface PageContent {
 	readonly live: LiveCheck;
 }
 
-/** The landing page: the intro and the way to the detail. Nothing else, so
+/** The landing page: the intro, the way to the detail and the links to
+    GitHub (ST-003). Nothing else, so
     in particular no commit hash: the build line lives with the live check. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
@@ -603,6 +619,13 @@ export function renderLanding(root: HTMLElement): void {
 					"a",
 					{ href: DETAIL_HREF, "data-testid": "detail-link" },
 					DETAIL_LINK_TEXT,
+				),
+			),
+			h(
+				"ul",
+				{ class: "links", "data-testid": "landing-links" },
+				...LANDING_LINKS.map(({ id, text, href }) =>
+					h("li", {}, h("a", { href, "data-testid": id }, text)),
 				),
 			),
 		),
