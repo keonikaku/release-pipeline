@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/keonikaku/release-pipeline/compare/v0.7.0...v0.8.0) (2026-12-06)
+
+
+### Features
+
+* draw the release flow as an ISO 5807 flowchart with a key ([#37](https://github.com/keonikaku/release-pipeline/issues/37)) ([f8f1db8](https://github.com/keonikaku/release-pipeline/commit/f8f1db8e7c04d6d40b16ba6f80e4d842de16ced8))
+
 ## [0.7.0](https://github.com/keonikaku/release-pipeline/compare/v0.6.0...v0.7.0) (2026-12-05)
 
 
