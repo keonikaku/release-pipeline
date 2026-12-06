@@ -237,9 +237,11 @@ describe("renderLanding", () => {
 			"Back to author to fix Then: Pull request.",
 			"Merge to main",
 			"Release pull request",
-			"Decision: Release approved? Yes: Release run: tag, checks again, publish. No: End: nothing releases.",
+			"Decision: Release approved? Yes: Release run: tag a draft release. No: End: nothing releases.",
 			"End: nothing releases",
-			"Release run: tag, checks again, publish",
+			"Release run: tag a draft release",
+			"Decision: Release checks pass? Yes: Deploy approved? No: End: release left as draft.",
+			"End: release left as draft",
 			"Decision: Deploy approved? Yes: Deploy stored build to live site. No: End: nothing deploys.",
 			"End: nothing deploys",
 			"Deploy stored build to live site",
@@ -311,6 +313,12 @@ describe("renderLanding", () => {
 				exit: "No",
 			},
 			{
+				from: "release-checks",
+				to: "end-release-draft",
+				kind: "right",
+				exit: "No",
+			},
+			{
 				from: "deploy-approved",
 				to: "end-no-deploy",
 				kind: "right",
@@ -318,6 +326,32 @@ describe("renderLanding", () => {
 			},
 			{ from: "live-checks", to: "roll-back", kind: "right", exit: "No" },
 		]);
+	});
+
+	/* release.yml: the release is tagged as a draft, the gates run again on
+	   the tagged commit, and only then is it published and deployed. If
+	   anything in that run fails, the release stays a draft. */
+	it("checks the release run before the deploy, or leaves it a draft", () => {
+		const node = (id: string) => FLOWCHART.find((entry) => entry.id === id);
+		const run = node("release-run");
+		expect(run?.label).not.toMatch(/check/i);
+		const checks = node(run?.next ?? "");
+		expect(checks).toMatchObject({
+			shape: "decision",
+			label: "Release checks pass?",
+			yes: "deploy-approved",
+		});
+		expect(node(checks?.no ?? "")).toMatchObject({
+			shape: "terminator",
+			label: "End: release left as draft",
+		});
+		expect(node(checks?.yes ?? "")?.label).toBe("Deploy approved?");
+	});
+
+	it("says in the key that a process step is any step, not only the pipeline's", () => {
+		expect(FLOW_KEY.find(({ shape }) => shape === "process")?.meaning).toBe(
+			"a step in the process",
+		);
 	});
 
 	it("rolls back by hand, then the backout record, then previous release restored", () => {

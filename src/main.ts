@@ -505,17 +505,33 @@ export const FLOWCHART: readonly FlowNode[] = [
 	{
 		id: "release-run",
 		shape: "process",
-		label: "Release run: tag, checks again, publish",
+		label: "Release run: tag a draft release",
 		column: "main",
 		row: 7,
-		next: "deploy-approved",
+		next: "release-checks",
+	},
+	{
+		id: "release-checks",
+		shape: "decision",
+		label: "Release checks pass?",
+		column: "main",
+		row: 8,
+		yes: "deploy-approved",
+		no: "end-release-draft",
+	},
+	{
+		id: "end-release-draft",
+		shape: "terminator",
+		label: "End: release left as draft",
+		column: "side",
+		row: 8,
 	},
 	{
 		id: "deploy-approved",
 		shape: "decision",
 		label: "Deploy approved?",
 		column: "main",
-		row: 8,
+		row: 9,
 		yes: "deploy",
 		no: "end-no-deploy",
 	},
@@ -524,14 +540,14 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "terminator",
 		label: "End: nothing deploys",
 		column: "side",
-		row: 8,
+		row: 9,
 	},
 	{
 		id: "deploy",
 		shape: "process",
 		label: "Deploy stored build to live site",
 		column: "main",
-		row: 9,
+		row: 10,
 		next: "live-checks",
 	},
 	{
@@ -539,7 +555,7 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "decision",
 		label: "Live checks pass?",
 		column: "main",
-		row: 10,
+		row: 11,
 		yes: "record-live",
 		no: "roll-back",
 	},
@@ -548,7 +564,7 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "process",
 		label: "Backout record",
 		column: "main",
-		row: 11,
+		row: 12,
 		next: "end-live",
 	},
 	{
@@ -556,14 +572,14 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "terminator",
 		label: "End: release live",
 		column: "main",
-		row: 12,
+		row: 13,
 	},
 	{
 		id: "roll-back",
 		shape: "manual",
 		label: "Roll back to last good release",
 		column: "side",
-		row: 10,
+		row: 11,
 		next: "record-restored",
 	},
 	{
@@ -571,7 +587,7 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "process",
 		label: "Backout record",
 		column: "side",
-		row: 11,
+		row: 12,
 		next: "end-restored",
 	},
 	{
@@ -579,7 +595,7 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "terminator",
 		label: "End: previous release restored",
 		column: "side",
-		row: 12,
+		row: 13,
 	},
 ];
 
@@ -647,7 +663,7 @@ export const FLOW_KEY: readonly {
 		name: "Terminator",
 		meaning: "where the flow starts or ends",
 	},
-	{ shape: "process", name: "Process", meaning: "a step the pipeline runs" },
+	{ shape: "process", name: "Process", meaning: "a step in the process" },
 	{
 		shape: "decision",
 		name: "Decision",
@@ -948,6 +964,12 @@ function renderFlowNode(
 	besideDecision: boolean,
 ): HTMLLIElement {
 	const labelOf = (id: string) => byId.get(id)?.label ?? id;
+	/* A sentence's end, unless the label already has one ("Deploy
+	   approved?"), so a screen reader never reads "?." */
+	const said = (id: string) => {
+		const label = labelOf(id);
+		return /[.?!]$/.test(label) ? label : `${label}.`;
+	};
 	const own = lines.filter((line) => line.from === node.id);
 	const spoken = SHAPE_SPOKEN[node.shape];
 	const svg = outline(node.shape);
@@ -1019,11 +1041,11 @@ function renderFlowNode(
 						"data-exit": line.exit.toLowerCase(),
 					},
 					h("span", { class: "fc-exit-word" }, line.exit),
-					visuallyHidden(`: ${labelOf(line.to)}.`),
+					visuallyHidden(`: ${said(line.to)}`),
 				),
 			);
 		} else if (line.to !== following?.id) {
-			item.append(" ", visuallyHidden(`Then: ${labelOf(line.to)}.`));
+			item.append(" ", visuallyHidden(`Then: ${said(line.to)}`));
 		}
 	}
 	return item;

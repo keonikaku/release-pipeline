@@ -372,7 +372,9 @@ p {
 	--box-h: 3rem;
 	--dia-w: min(100%, 12rem);
 	--dia-h: 6.5rem;
-	--side-w: min(100%, 14rem);
+	/* Half a rem short of its column, so on a narrow screen the right-hand
+	   branches keep a little air on the outside, past the page's padding. */
+	--side-w: min(100% - 0.5rem, 14rem);
 	margin: 0;
 }
 .flowchart {

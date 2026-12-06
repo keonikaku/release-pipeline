@@ -581,16 +581,18 @@ test.describe("the gate set page", () => {
 			FLOWCHART.map(({ label }) => label),
 		);
 
-		const labelOf = (id: string | undefined) =>
-			FLOWCHART.find((node) => node.id === id)?.label ?? "";
+		const labelOf = (id: string | undefined) => {
+			const label = FLOWCHART.find((node) => node.id === id)?.label ?? "";
+			return /[.?!]$/.test(label) ? label : `${label}.`;
+		};
 		for (const [index, node] of FLOWCHART.entries()) {
 			const item = items.nth(index);
 			await expect(item).toHaveAttribute("data-shape", node.shape);
 			await expect(item).toBeVisible();
 			if (node.shape === "decision") {
 				await expect(item.locator(".fc-exit-word")).toHaveText(["Yes", "No"]);
-				await expect(item).toContainText(`Yes: ${labelOf(node.yes)}.`);
-				await expect(item).toContainText(`No: ${labelOf(node.no)}.`);
+				await expect(item).toContainText(`Yes: ${labelOf(node.yes)}`);
+				await expect(item).toContainText(`No: ${labelOf(node.no)}`);
 			}
 		}
 		await expect(items.first()).toHaveText("Start: change ready");
@@ -635,6 +637,16 @@ test.describe("the gate set page", () => {
 			];
 			return {
 				overflow: document.documentElement.scrollWidth - width,
+				/* The right-hand branches keep a little air past the page's
+				   own padding. */
+				sideGap: Math.min(
+					...[...document.querySelectorAll(".fc-node--side .fc-shape")].map(
+						(node) => width - node.getBoundingClientRect().right,
+					),
+				),
+				padding: Number.parseFloat(
+					getComputedStyle(document.body).paddingRight,
+				),
 				outside: drawn.filter((node) => {
 					const box = node.getBoundingClientRect();
 					return box.left < 0 || box.right > width;
@@ -649,6 +661,7 @@ test.describe("the gate set page", () => {
 		});
 		expect(layout.overflow).toBe(0);
 		expect(layout.outside).toBe(0);
+		expect(layout.sideGap).toBeGreaterThan(layout.padding);
 		expect(layout.texts).toBeGreaterThan(FLOWCHART.length);
 		expect(layout.smallest).toBeGreaterThanOrEqual(14);
 	});
