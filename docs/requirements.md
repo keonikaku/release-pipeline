@@ -430,7 +430,7 @@ only with that run's ID.
 
 - **The landing page.** Merged, pull request 26 (`73ea5ee`). Since ST-001
   the root page is the short version (the title, the intro and, since
-  ST-004, the flow diagram; since ST-010 its links are in a footer on both
+  ST-004, the flow diagram, an ISO 5807 flowchart with a key since ST-009; since ST-010 its links are in a footer on both
   pages, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest

@@ -11,9 +11,12 @@ import {
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
+	FLOW_KEY,
 	FLOW_STEPS,
+	FLOWCHART,
 	FOOTER_LINKS,
 	type FooterBuild,
+	flowLines,
 	GATES,
 	type Gate,
 	LANDING_HREF,
@@ -196,34 +199,227 @@ describe("renderLanding", () => {
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
 	});
 
-	/* ST-004: the six steps as text in an ordered list, in FLOW's order,
-	   with a link to the flow section of the detail page. */
-	it("draws the flow as six labelled steps linked to the full text", () => {
+	/* ST-009: the six-step list is gone, replaced by an ISO 5807 flowchart:
+	   an ordered list in reading order, one item per node, each with its
+	   shape, and the diagram's link to the flow section kept. */
+	it("replaces the six-step list with the flowchart, linked to the full text", () => {
 		renderLanding(root);
 
-		const labels = [
-			...root.querySelectorAll("[data-testid='flow-diagram'] > li"),
-		].map((li) => li.textContent);
-		expect(root.querySelector("[data-testid='flow-diagram']")?.tagName).toBe(
-			"OL",
+		const list = root.querySelector("[data-testid='flow-diagram']");
+		expect(list?.tagName).toBe("OL");
+		const items = [...(list?.querySelectorAll(":scope > li") ?? [])];
+		expect(items).toHaveLength(FLOWCHART.length);
+		const labels = items.map(
+			(li) => li.querySelector(".fc-label")?.textContent,
 		);
-		expect(labels).toEqual([
-			"Change",
-			"Gates",
-			"Release",
-			"Human approval",
-			"Deploy and live check",
-			"Backout record",
-		]);
-		expect(labels).toEqual([...FLOW_STEPS]);
-		expect(
-			root.querySelectorAll(".flow-diagram img, .flow-diagram svg"),
-		).toHaveLength(0);
+		expect(labels).toEqual(FLOWCHART.map((node) => node.label));
+		expect(labels).not.toEqual([...FLOW_STEPS]);
+		for (const step of ["Change", "Gates", "Human approval"]) {
+			expect(labels).not.toContain(step);
+		}
 		expect(
 			root
 				.querySelector("[data-testid='flow-detail-link']")
 				?.getAttribute("href"),
 		).toBe("detail.html#flow");
+	});
+
+	it("draws every item of the approved flow, in reading order", () => {
+		renderLanding(root);
+
+		const read = [
+			...root.querySelectorAll("[data-testid='flow-diagram'] > li"),
+		].map((li) => li.textContent?.replace(/\s+/g, " ").trim());
+		expect(read).toEqual([
+			"Start: change ready",
+			"Pull request",
+			"Decision: Checks pass? Yes: Merge to main. No: Back to author to fix.",
+			"Back to author to fix Then: Pull request.",
+			"Merge to main",
+			"Release pull request",
+			"Decision: Release approved? Yes: Release run: tag a draft release. No: End: nothing releases.",
+			"End: nothing releases",
+			"Release run: tag a draft release",
+			"Decision: Release checks pass? Yes: Deploy approved? No: End: release left as draft.",
+			"End: release left as draft",
+			"Decision: Deploy approved? Yes: Deploy stored build to live site. No: End: nothing deploys.",
+			"End: nothing deploys",
+			"Deploy stored build to live site",
+			"Decision: Live checks pass? Yes: Backout record. No: Roll back to last good release.",
+			"Backout record",
+			"End: release live",
+			"Manual step: Roll back to last good release",
+			"Backout record",
+			"End: previous release restored",
+		]);
+	});
+
+	it("uses each shape for what ISO 5807 says it is for", () => {
+		renderLanding(root);
+		const shapeOf = (label: string) =>
+			[
+				...root.querySelectorAll<HTMLElement>(
+					"[data-testid='flow-diagram'] > li",
+				),
+			]
+				.filter((li) => li.querySelector(".fc-label")?.textContent === label)
+				.map((li) => li.dataset.shape);
+
+		for (const node of FLOWCHART) {
+			const expected = /^(Start|End):/.test(node.label)
+				? "terminator"
+				: node.label.endsWith("?")
+					? "decision"
+					: node.id === "roll-back"
+						? "manual"
+						: "process";
+			expect(node.shape).toBe(expected);
+			expect(shapeOf(node.label)).toContain(expected);
+		}
+		/* No connector circles, no parallelograms, and no img. */
+		expect(
+			root.querySelectorAll(".flow-diagram img, circle, ellipse"),
+		).toHaveLength(0);
+		/* The diamonds and the trapezoid are SVG outlines, hidden from
+		   screen readers: the label is the text. */
+		for (const svg of root.querySelectorAll(".flow-diagram svg")) {
+			expect(svg.getAttribute("aria-hidden")).toBe("true");
+		}
+	});
+
+	it("gives every decision a Yes and a No exit, and every line a head", () => {
+		renderLanding(root);
+
+		for (const li of root.querySelectorAll<HTMLElement>(
+			"[data-testid='flow-diagram'] > li[data-shape='decision']",
+		)) {
+			expect(
+				[...li.querySelectorAll(".fc-exit-word")].map((n) => n.textContent),
+			).toEqual(["Yes", "No"]);
+		}
+		/* One drawn line per flow line: a stem down or an arrow across, each
+		   with its arrowhead in style.css, none dashed. */
+		const lines = flowLines(FLOWCHART);
+		expect(root.querySelectorAll(".fc-stem, .fc-arrow")).toHaveLength(
+			lines.length,
+		);
+		expect(lines.filter((line) => line.kind !== "down")).toEqual([
+			{ from: "checks", to: "fix", kind: "right-up", exit: "No" },
+			{ from: "fix", to: "pull-request", kind: "left" },
+			{
+				from: "release-approved",
+				to: "end-no-release",
+				kind: "right",
+				exit: "No",
+			},
+			{
+				from: "release-checks",
+				to: "end-release-draft",
+				kind: "right",
+				exit: "No",
+			},
+			{
+				from: "deploy-approved",
+				to: "end-no-deploy",
+				kind: "right",
+				exit: "No",
+			},
+			{ from: "live-checks", to: "roll-back", kind: "right", exit: "No" },
+		]);
+	});
+
+	/* release.yml: the release is tagged as a draft, the gates run again on
+	   the tagged commit, and only then is it published and deployed. If
+	   anything in that run fails, the release stays a draft. */
+	it("checks the release run before the deploy, or leaves it a draft", () => {
+		const node = (id: string) => FLOWCHART.find((entry) => entry.id === id);
+		const run = node("release-run");
+		expect(run?.label).not.toMatch(/check/i);
+		const checks = node(run?.next ?? "");
+		expect(checks).toMatchObject({
+			shape: "decision",
+			label: "Release checks pass?",
+			yes: "deploy-approved",
+		});
+		expect(node(checks?.no ?? "")).toMatchObject({
+			shape: "terminator",
+			label: "End: release left as draft",
+		});
+		expect(node(checks?.yes ?? "")?.label).toBe("Deploy approved?");
+	});
+
+	it("says in the key that a process step is any step, not only the pipeline's", () => {
+		expect(FLOW_KEY.find(({ shape }) => shape === "process")?.meaning).toBe(
+			"a step in the process",
+		);
+	});
+
+	it("rolls back by hand, then the backout record, then previous release restored", () => {
+		const next = (id: string) => FLOWCHART.find((node) => node.id === id);
+		const rollBack = next(next("live-checks")?.no ?? "");
+		expect(rollBack?.shape).toBe("manual");
+		const record = next(rollBack?.next ?? "");
+		expect(record?.label).toBe("Backout record");
+		const end = next(record?.next ?? "");
+		expect(end).toMatchObject({
+			shape: "terminator",
+			label: "End: previous release restored",
+		});
+		const live = next(next(next("live-checks")?.yes ?? "")?.next ?? "");
+		expect(live).toMatchObject({
+			shape: "terminator",
+			label: "End: release live",
+		});
+	});
+
+	it("shows a key with each shape used, including the trapezoid", () => {
+		renderLanding(root);
+
+		const key = root.querySelector("[data-testid='flowchart-key']");
+		const shapes = [...(key?.querySelectorAll("dl > div") ?? [])].map((div) =>
+			div.getAttribute("data-shape"),
+		);
+		expect(shapes).toEqual([
+			"terminator",
+			"process",
+			"decision",
+			"manual",
+			"line",
+		]);
+		expect(new Set(FLOWCHART.map((node) => node.shape))).toEqual(
+			new Set(shapes.filter((shape) => shape !== "line")),
+		);
+		expect(
+			[...(key?.querySelectorAll("dt") ?? [])].map((dt) => dt.textContent),
+		).toEqual(FLOW_KEY.map(({ name }) => name));
+	});
+
+	it("refuses a flow line it cannot draw", () => {
+		expect(() =>
+			flowLines([
+				{
+					id: "a",
+					shape: "process",
+					label: "A",
+					column: "main",
+					row: 1,
+					next: "b",
+				},
+				{ id: "b", shape: "process", label: "B", column: "main", row: 3 },
+			]),
+		).toThrow("no way to draw a to b");
+		expect(() =>
+			flowLines([
+				{
+					id: "a",
+					shape: "process",
+					label: "A",
+					column: "main",
+					row: 1,
+					next: "z",
+				},
+			]),
+		).toThrow("not in the chart");
 	});
 
 	it("shows no commit hash and no live check", () => {

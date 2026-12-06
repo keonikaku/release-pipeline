@@ -5,7 +5,8 @@
  * It renders two pages (ST-001) and the footer both share (ST-010: the
  * links, the version and the build). The landing page is the short version:
  * the title, the intro (ST-003: the lead and the byline) and the flow
- * diagram (ST-004). The detail page has
+ * diagram (ST-004), drawn as an ISO 5807 flowchart since ST-009. The detail
+ * page has
  * the release flow, the gate set this repository's own pull requests have to
  * pass, the rollbacks, the proof, the releases, the limits and, last, the
  * live check. The gate data below is the single source of truth for what the
@@ -397,12 +398,288 @@ const FLOW: readonly (readonly [string, string])[] = [
 	],
 ];
 
-/** The flow's step names, in order: the landing page's diagram (ST-004). */
+/** The flow's step names, in order: the detail page's flow section. The
+    landing page drew these as a six-step list (ST-004) until ST-009 replaced
+    it with the flowchart below. */
 export const FLOW_STEPS: readonly string[] = FLOW.map(([step]) => step);
 /* The diagram's way to the full text: the flow section's h2 on the detail
    page, whose id is "flow". */
 export const FLOW_DETAIL_HREF = `${DETAIL_HREF}#flow`;
 export const FLOW_DETAIL_LINK_TEXT = "Read each step in full";
+
+/*
+ * The release flowchart (ST-009), drawn with ISO 5807 symbols: a rounded
+ * terminator for the start and each end, a rectangle for a process step, a
+ * diamond for a decision with a Yes and a No exit, a trapezoid for a manual
+ * step, and flow lines with arrowheads. No connector circles are needed, so
+ * none are drawn. No flow line is dashed.
+ *
+ * The nodes are listed in reading order, which is the order a screen reader
+ * reads them: the main path, each No branch right after the decision it
+ * leaves. Where a node goes is in the data (next, or yes and no), so the
+ * page can say it in words; where it is drawn (column and row) is separate,
+ * so the drawing can change without changing what is read.
+ */
+export type FlowShape = "terminator" | "process" | "decision" | "manual";
+
+export interface FlowNode {
+	readonly id: string;
+	readonly shape: FlowShape;
+	readonly label: string;
+	/** The main path down the left, or a branch beside it on the right. */
+	readonly column: "main" | "side";
+	readonly row: number;
+	/** Where a terminator, process or manual step goes. None for an end. */
+	readonly next?: string;
+	/** A decision's two exits. */
+	readonly yes?: string;
+	readonly no?: string;
+}
+
+export const FLOWCHART: readonly FlowNode[] = [
+	{
+		id: "start",
+		shape: "terminator",
+		label: "Start: change ready",
+		column: "main",
+		row: 1,
+		next: "pull-request",
+	},
+	{
+		id: "pull-request",
+		shape: "process",
+		label: "Pull request",
+		column: "main",
+		row: 2,
+		next: "checks",
+	},
+	{
+		id: "checks",
+		shape: "decision",
+		label: "Checks pass?",
+		column: "main",
+		row: 3,
+		yes: "merge",
+		no: "fix",
+	},
+	{
+		id: "fix",
+		shape: "process",
+		label: "Back to author to fix",
+		column: "side",
+		row: 2,
+		next: "pull-request",
+	},
+	{
+		id: "merge",
+		shape: "process",
+		label: "Merge to main",
+		column: "main",
+		row: 4,
+		next: "release-pr",
+	},
+	{
+		id: "release-pr",
+		shape: "process",
+		label: "Release pull request",
+		column: "main",
+		row: 5,
+		next: "release-approved",
+	},
+	{
+		id: "release-approved",
+		shape: "decision",
+		label: "Release approved?",
+		column: "main",
+		row: 6,
+		yes: "release-run",
+		no: "end-no-release",
+	},
+	{
+		id: "end-no-release",
+		shape: "terminator",
+		label: "End: nothing releases",
+		column: "side",
+		row: 6,
+	},
+	{
+		id: "release-run",
+		shape: "process",
+		label: "Release run: tag a draft release",
+		column: "main",
+		row: 7,
+		next: "release-checks",
+	},
+	{
+		id: "release-checks",
+		shape: "decision",
+		label: "Release checks pass?",
+		column: "main",
+		row: 8,
+		yes: "deploy-approved",
+		no: "end-release-draft",
+	},
+	{
+		id: "end-release-draft",
+		shape: "terminator",
+		label: "End: release left as draft",
+		column: "side",
+		row: 8,
+	},
+	{
+		id: "deploy-approved",
+		shape: "decision",
+		label: "Deploy approved?",
+		column: "main",
+		row: 9,
+		yes: "deploy",
+		no: "end-no-deploy",
+	},
+	{
+		id: "end-no-deploy",
+		shape: "terminator",
+		label: "End: nothing deploys",
+		column: "side",
+		row: 9,
+	},
+	{
+		id: "deploy",
+		shape: "process",
+		label: "Deploy stored build to live site",
+		column: "main",
+		row: 10,
+		next: "live-checks",
+	},
+	{
+		id: "live-checks",
+		shape: "decision",
+		label: "Live checks pass?",
+		column: "main",
+		row: 11,
+		yes: "record-live",
+		no: "roll-back",
+	},
+	{
+		id: "record-live",
+		shape: "process",
+		label: "Backout record",
+		column: "main",
+		row: 12,
+		next: "end-live",
+	},
+	{
+		id: "end-live",
+		shape: "terminator",
+		label: "End: release live",
+		column: "main",
+		row: 13,
+	},
+	{
+		id: "roll-back",
+		shape: "manual",
+		label: "Roll back to last good release",
+		column: "side",
+		row: 11,
+		next: "record-restored",
+	},
+	{
+		id: "record-restored",
+		shape: "process",
+		label: "Backout record",
+		column: "side",
+		row: 12,
+		next: "end-restored",
+	},
+	{
+		id: "end-restored",
+		shape: "terminator",
+		label: "End: previous release restored",
+		column: "side",
+		row: 13,
+	},
+];
+
+/** How a flow line is drawn: straight down to the next row, right from a
+    decision to the branch beside it, right then up to a branch above, or
+    left from a branch back to the main path. Each is drawn with an
+    arrowhead at its end. */
+export type FlowLineKind = "down" | "right" | "right-up" | "left";
+
+export interface FlowLine {
+	readonly from: string;
+	readonly to: string;
+	readonly kind: FlowLineKind;
+	/** A decision's exit: "Yes" or "No". */
+	readonly exit?: "Yes" | "No";
+}
+
+/** Every flow line in the chart, worked out from where each node is drawn.
+    Pure, so the unit gate checks that every line is one the page can draw;
+    throws on any it cannot, rather than drawing it wrong. */
+export function flowLines(nodes: readonly FlowNode[]): FlowLine[] {
+	const byId = new Map(nodes.map((node) => [node.id, node]));
+	const kind = (from: FlowNode, to: FlowNode): FlowLineKind => {
+		if (to.column === from.column && to.row === from.row + 1) {
+			return "down";
+		}
+		if (from.column === "main" && to.column === "side") {
+			if (to.row === from.row) {
+				return "right";
+			}
+			if (to.row === from.row - 1) {
+				return "right-up";
+			}
+		}
+		if (from.column === "side" && to.column === "main" && to.row === from.row) {
+			return "left";
+		}
+		throw new Error(`no way to draw ${from.id} to ${to.id}`);
+	};
+	const line = (from: FlowNode, id: string, exit?: "Yes" | "No"): FlowLine => {
+		const to = byId.get(id);
+		if (!to) {
+			throw new Error(`${from.id} goes to ${id}, which is not in the chart`);
+		}
+		const drawn = { from: from.id, to: id, kind: kind(from, to) };
+		return exit ? { ...drawn, exit } : drawn;
+	};
+	return nodes.flatMap((node) =>
+		node.shape === "decision"
+			? [line(node, node.yes ?? "", "Yes"), line(node, node.no ?? "", "No")]
+			: node.next
+				? [line(node, node.next)]
+				: [],
+	);
+}
+
+/** The key's entries: each shape the chart uses, and what it means. */
+export const FLOW_KEY: readonly {
+	readonly shape: FlowShape | "line";
+	readonly name: string;
+	readonly meaning: string;
+}[] = [
+	{
+		shape: "terminator",
+		name: "Terminator",
+		meaning: "where the flow starts or ends",
+	},
+	{ shape: "process", name: "Process", meaning: "a step in the process" },
+	{
+		shape: "decision",
+		name: "Decision",
+		meaning: "a question with a Yes exit and a No exit",
+	},
+	{
+		shape: "manual",
+		name: "Manual operation",
+		meaning: "a step a person does by hand",
+	},
+	{
+		shape: "line",
+		name: "Flow line",
+		meaning: "the arrow shows the direction",
+	},
+];
 
 const DEPLOY_GATES: readonly (readonly [string, string])[] = [
 	["approval", "The deploy waits until the release manager approves it."],
@@ -639,17 +916,196 @@ export interface PageContent {
 	readonly live: LiveCheck;
 }
 
-/* The flow as a diagram (ST-004): an ordered list, so each label is text a
-   screen reader reads in order, drawn as connected steps by style.css. A
-   figure, not a section, because the landing page has no h2. */
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/* The diamond and the trapezoid as SVG polygons, stretched to their box.
+   A 1.5px stroke at any size (non-scaling-stroke), drawn a unit inside the
+   edge so it is not clipped. The trapezoid is wide at the top, as ISO 5807
+   draws a manual operation. Decoration: the label is HTML text beside it. */
+const POLYGONS: Partial<Record<FlowShape, string>> = {
+	decision: "50,1 99,50 50,99 1,50",
+	manual: "1,1 99,1 89,99 11,99",
+};
+
+function outline(shape: FlowShape): SVGSVGElement | null {
+	const points = POLYGONS[shape];
+	if (!points) {
+		return null;
+	}
+	const svg = document.createElementNS(SVG_NS, "svg");
+	svg.setAttribute("viewBox", "0 0 100 100");
+	svg.setAttribute("preserveAspectRatio", "none");
+	svg.setAttribute("aria-hidden", "true");
+	svg.setAttribute("focusable", "false");
+	const polygon = document.createElementNS(SVG_NS, "polygon");
+	polygon.setAttribute("points", points);
+	polygon.setAttribute("vector-effect", "non-scaling-stroke");
+	svg.append(polygon);
+	return svg;
+}
+
+/* What a screen reader hears before a label that does not say its own
+   kind. Terminators say "Start" or "End" already; a process step is the
+   default. */
+const SHAPE_SPOKEN: Partial<Record<FlowShape, string>> = {
+	decision: "Decision: ",
+	manual: "Manual step: ",
+};
+
+function visuallyHidden(text: string): HTMLSpanElement {
+	return h("span", { class: "visually-hidden" }, text);
+}
+
+function renderFlowNode(
+	node: FlowNode,
+	following: FlowNode | undefined,
+	lines: readonly FlowLine[],
+	byId: ReadonlyMap<string, FlowNode>,
+	besideDecision: boolean,
+): HTMLLIElement {
+	const labelOf = (id: string) => byId.get(id)?.label ?? id;
+	/* A sentence's end, unless the label already has one ("Deploy
+	   approved?"), so a screen reader never reads "?." */
+	const said = (id: string) => {
+		const label = labelOf(id);
+		return /[.?!]$/.test(label) ? label : `${label}.`;
+	};
+	const own = lines.filter((line) => line.from === node.id);
+	const spoken = SHAPE_SPOKEN[node.shape];
+	const svg = outline(node.shape);
+	const shape = h(
+		"span",
+		{ class: `fc-shape fc-shape--${node.shape}` },
+		...(svg ? [svg] : []),
+		...(spoken ? [visuallyHidden(spoken)] : []),
+		h(
+			"span",
+			{ class: "fc-label", "data-testid": "flowchart-label" },
+			node.label,
+		),
+	);
+
+	const item = h(
+		"li",
+		{
+			class: `fc-node fc-node--${node.column}`,
+			"data-node": node.id,
+			"data-shape": node.shape,
+		},
+		h(
+			"span",
+			{ class: `fc-slot${besideDecision ? " fc-slot--beside" : ""}` },
+			shape,
+		),
+	);
+	item.style.gridRow = String(node.row);
+	item.style.gridColumn = node.column === "main" ? "1" : "2";
+
+	for (const line of own) {
+		/* The line itself, decoration. A down line is a stem under the shape
+		   that fills the rest of the row; the others are drawn across. */
+		item.append(
+			h("span", {
+				class:
+					line.kind === "down" ? "fc-stem" : `fc-arrow fc-arrow--${line.kind}`,
+				"aria-hidden": "true",
+			}),
+		);
+		/* A line into a trapezoid reaches a little further: its slanted
+		   side starts inside its box. */
+		if (line.kind === "right" && byId.get(line.to)?.shape === "manual") {
+			item.classList.add("fc-node--to-manual");
+		}
+	}
+	if (own.some((line) => line.kind === "down")) {
+		item.classList.add("fc-node--down");
+	}
+	/* The branch a right-up line goes into is drawn the full height of its
+	   row, so the line meets its bottom whatever the row's height. */
+	if (lines.some((line) => line.kind === "right-up" && line.to === node.id)) {
+		item.classList.add("fc-node--fill");
+	}
+
+	/* The exits, in words. A decision's Yes and No are shown on its lines;
+	   where each goes is read out, not shown, because the line shows it.
+	   Any other node whose next is not the item read after it says where it
+	   goes, so the reading order never implies a line that is not there. */
+	for (const line of own) {
+		if (line.exit) {
+			item.append(
+				" ",
+				h(
+					"span",
+					{
+						class: `fc-exit fc-exit--${line.exit.toLowerCase()}`,
+						"data-exit": line.exit.toLowerCase(),
+					},
+					h("span", { class: "fc-exit-word" }, line.exit),
+					visuallyHidden(`: ${said(line.to)}`),
+				),
+			);
+		} else if (line.to !== following?.id) {
+			item.append(" ", visuallyHidden(`Then: ${said(line.to)}`));
+		}
+	}
+	return item;
+}
+
+/* The flow as an ISO 5807 flowchart (ST-009), replacing ST-004's six-step
+   list. An ordered list in reading order, so each label and each exit is
+   text a screen reader reads in flow order; style.css places each item in
+   its row and column and draws the shapes and the lines. A figure, not a
+   section, because the landing page has no h2. */
 function renderFlowDiagram(): HTMLElement {
+	const lines = flowLines(FLOWCHART);
+	const byId = new Map(FLOWCHART.map((node) => [node.id, node]));
+	const beside = new Set(
+		lines.filter((line) => line.kind === "right").map((line) => line.to),
+	);
 	return h(
 		"figure",
 		{ class: "flow-diagram", "aria-labelledby": "flow-diagram-caption" },
 		h(
 			"ol",
-			{ "data-testid": "flow-diagram" },
-			...FLOW_STEPS.map((step) => h("li", {}, h("span", {}, step))),
+			{ class: "flowchart", "data-testid": "flow-diagram" },
+			...FLOWCHART.map((node, index) =>
+				renderFlowNode(
+					node,
+					FLOWCHART[index + 1],
+					lines,
+					byId,
+					beside.has(node.id),
+				),
+			),
+		),
+		h(
+			"div",
+			{ class: "fc-key", "data-testid": "flowchart-key" },
+			h(
+				"p",
+				{ class: "fc-key-title", id: "flowchart-key-title" },
+				"Key: ISO 5807 flowchart symbols",
+			),
+			h(
+				"dl",
+				{ "aria-labelledby": "flowchart-key-title" },
+				...FLOW_KEY.map(({ shape, name, meaning }) => {
+					const sample = h("span", {
+						class: `fc-key-sample fc-shape fc-shape--${shape}`,
+						"aria-hidden": "true",
+					});
+					const svg = shape === "line" ? null : outline(shape);
+					if (svg) {
+						sample.append(svg);
+					}
+					return h(
+						"div",
+						{ "data-shape": shape },
+						h("dt", {}, sample, name),
+						h("dd", {}, meaning),
+					);
+				}),
+			),
 		),
 		h(
 			"figcaption",
@@ -664,7 +1120,7 @@ function renderFlowDiagram(): HTMLElement {
 	);
 }
 
-/** The landing page: the intro and the flow diagram (ST-004). The links
+/** The landing page: the intro and the flowchart (ST-009). The links
     are in the footer (ST-010). No full commit hash: the build line lives
     with the live check, and the footer shows only the short commit. */
 export function renderLanding(root: HTMLElement): void {

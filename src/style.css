@@ -339,80 +339,328 @@ p {
 	}
 }
 
-/* The flow diagram (ST-004). A stepper: numbered dots joined by a line,
-   down the page on a phone, across it from 40rem. The numbers and the line
-   are decoration (the ol already says the order); the labels are text. */
+/* Text only a screen reader reads: the kind of a shape whose label does
+   not say it, and where each exit goes. */
+.visually-hidden {
+	clip-path: inset(50%);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+
+/* The release flowchart (ST-009), ISO 5807 symbols. Two columns: the main
+   path down the left, each No branch on the right. Every item is placed in
+   its row and column by src/main.ts; the list keeps reading order. Lines
+   are --muted, shapes are outlined in --accent, both over 3:1 against the
+   background. Every line is solid and ends in an arrowhead; nothing here
+   is dashed, because a dashed border means "inferred" elsewhere on the
+   site. Rows have no gap: a line is drawn from the bottom of one shape to
+   the bottom of its row, which is the top of the next shape. */
 .flow-diagram {
-	counter-reset: step;
+	--gap: 1.5rem;
+	--stem: 2.5rem;
+	--stroke: 1.5px;
+	--head: 5px;
+	--head-length: 8px;
+	--line: var(--muted);
+	--edge: var(--accent);
+	/* Widths resolve against the column, so the lines can find the shapes:
+	   the two columns are the same width. */
+	--box-w: min(100% - 1.25rem, 12rem);
+	--box-h: 3rem;
+	--dia-w: min(100%, 12rem);
+	--dia-h: 6.5rem;
+	/* Half a rem short of its column, so on a narrow screen the right-hand
+	   branches keep a little air on the outside, past the page's padding. */
+	--side-w: min(100% - 0.5rem, 14rem);
 	margin: 0;
 }
-.flow-diagram ol {
+.flowchart {
+	column-gap: var(--gap);
 	display: grid;
-	gap: 0.75rem;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
-.flow-diagram li {
-	align-items: center;
-	counter-increment: step;
+.fc-node {
 	display: flex;
-	gap: 0.75rem;
+	flex-direction: column;
 	min-width: 0;
 	position: relative;
 }
-.flow-diagram li::before {
+.fc-node--main {
+	--x: 50%;
+}
+.fc-node--side {
+	--x: calc(var(--side-w) / 2);
+}
+.fc-slot {
+	display: flex;
+	position: relative;
+	width: 100%;
+}
+.fc-node--main .fc-slot {
+	justify-content: center;
+}
+/* A branch beside a decision is centred on the decision's middle, where
+   the No line meets it. */
+.fc-slot--beside {
+	align-items: center;
+	min-height: var(--dia-h);
+}
+/* The branch a line climbs into fills its row, so the line meets it. */
+.fc-node--fill .fc-slot {
+	flex: 1;
+}
+
+/* The shapes. Opaque, and above the lines, so a line can start inside a
+   shape and show only outside it. */
+.fc-shape {
 	align-items: center;
 	background: var(--panel);
-	border: 1px solid var(--accent);
-	border-radius: 999px;
-	color: var(--accent);
-	content: counter(step) / "";
+	border: var(--stroke) solid var(--edge);
+	color: var(--txt);
 	display: flex;
-	flex: none;
-	font-family: var(--mono);
-	font-size: 0.8rem;
-	height: 2rem;
+	font-size: 0.9375rem;
+	font-weight: 600;
 	justify-content: center;
+	line-height: 1.25;
+	min-height: var(--box-h);
+	overflow-wrap: break-word;
+	padding: 0.5rem 0.75rem;
 	position: relative;
-	width: 2rem;
+	text-align: center;
 	z-index: 1;
 }
-/* The connector: from this dot's centre to the next one's. */
-.flow-diagram li:not(:last-child)::after {
-	background: var(--line);
-	content: "";
-	height: calc(100% + 0.75rem);
-	left: calc(1rem - 0.5px);
+.fc-node--main .fc-shape {
+	width: var(--box-w);
+}
+.fc-node--side .fc-shape {
+	width: var(--side-w);
+}
+.fc-label {
+	max-width: 100%;
+	min-width: 0;
+}
+.fc-shape--terminator {
+	border-radius: 1.75rem;
+	padding-inline: 1rem;
+}
+/* The diamond and the trapezoid are SVG polygons behind the label. */
+.fc-shape--decision,
+.fc-shape--manual {
+	background: none;
+	border: 0;
+}
+.fc-shape svg {
+	height: 100%;
+	inset: 0;
+	overflow: visible;
 	position: absolute;
+	width: 100%;
+	z-index: -1;
+}
+.fc-shape polygon {
+	fill: var(--panel);
+	stroke: var(--edge);
+	stroke-width: var(--stroke);
+}
+.fc-node .fc-shape--decision {
+	height: var(--dia-h);
+	min-height: 0;
+	padding: 0;
+	width: var(--dia-w);
+}
+.fc-shape--decision .fc-label {
+	max-width: 58%;
+}
+.fc-shape--manual {
+	padding: 0.6rem 0;
+}
+.fc-shape--manual .fc-label {
+	max-width: 74%;
+}
+
+/* A line down to the next row: a stem under the shape, at least --stem
+   long, filling the rest of the row. */
+.fc-stem {
+	flex: 1 0 var(--stem);
+	position: relative;
+}
+.fc-stem::before,
+.fc-node--down .fc-slot--beside::after {
+	border-left: var(--stroke) solid var(--line);
+	bottom: 0;
+	content: "";
+	left: calc(var(--x) - var(--stroke) / 2);
+	position: absolute;
+	top: 0;
+}
+/* Under a branch centred beside a decision, the line starts at the
+   branch's middle, behind it, and runs to the bottom of its slot. */
+.fc-node--down .fc-slot--beside::after {
 	top: 50%;
-	width: 1px;
 }
-.flow-diagram span {
-	font-size: 0.95rem;
+.fc-stem::after {
+	border-left: var(--head) solid transparent;
+	border-right: var(--head) solid transparent;
+	border-top: var(--head-length) solid var(--line);
+	bottom: 0;
+	content: "";
+	left: calc(var(--x) - var(--head));
+	position: absolute;
+}
+
+/* Lines across, drawn from the edge of a decision or a branch. */
+.fc-arrow {
+	pointer-events: none;
+	position: absolute;
+}
+.fc-arrow::after {
+	content: "";
+	position: absolute;
+}
+/* From a decision's right point to the branch beside it. */
+.fc-arrow--right {
+	border-top: var(--stroke) solid var(--line);
+	left: calc(50% + var(--dia-w) / 2 - 0.5rem);
+	right: calc(-1 * var(--gap) - var(--reach, 0px));
+	top: calc(var(--dia-h) / 2 - var(--stroke) / 2);
+}
+/* A trapezoid's slanted side is inside its box: at mid-height, 6% in. */
+.fc-node--to-manual {
+	--reach: calc(var(--side-w) * 0.06);
+}
+.fc-arrow--right::after {
+	border-bottom: var(--head) solid transparent;
+	border-left: var(--head-length) solid var(--line);
+	border-top: var(--head) solid transparent;
+	right: 0;
+	top: calc(-1 * var(--head) - var(--stroke) / 2);
+}
+/* From a decision's right point, right, then up into the branch above. */
+.fc-arrow--right-up {
+	border-bottom: var(--stroke) solid var(--line);
+	border-right: var(--stroke) solid var(--line);
+	height: calc(var(--dia-h) / 2 + var(--stroke) / 2);
+	left: calc(50% + var(--dia-w) / 2 - 0.5rem);
+	right: calc(-1 * (var(--gap) + var(--side-w) / 2 + var(--stroke) / 2));
+	top: 0;
+}
+.fc-arrow--right-up::after {
+	border-bottom: var(--head-length) solid var(--line);
+	border-left: var(--head) solid transparent;
+	border-right: var(--head) solid transparent;
+	right: calc(-1 * (var(--head) + var(--stroke) / 2));
+	top: 0;
+}
+/* From a branch back to the main path, into the side of the step in its
+   row. */
+.fc-arrow--left {
+	border-top: var(--stroke) solid var(--line);
+	right: 100%;
+	top: calc(var(--box-h) / 2 - var(--stroke) / 2);
+	width: calc(var(--gap) + (100% - var(--box-w)) / 2);
+}
+.fc-arrow--left::after {
+	border-bottom: var(--head) solid transparent;
+	border-right: var(--head-length) solid var(--line);
+	border-top: var(--head) solid transparent;
+	left: 0;
+	top: calc(-1 * var(--head) - var(--stroke) / 2);
+}
+
+/* Yes on the line down, No on the line across. */
+.fc-exit {
+	color: var(--muted);
+	font-size: 0.875rem;
 	font-weight: 600;
-	line-height: 1.3;
-	overflow-wrap: break-word;
+	line-height: 1.2;
+	position: absolute;
+	z-index: 2;
 }
+.fc-exit--yes {
+	left: calc(50% + 0.5rem);
+	top: calc(var(--dia-h) + 0.35rem);
+}
+.fc-exit--no {
+	left: calc(50% + var(--dia-w) / 2 + 0.2rem);
+	top: calc(var(--dia-h) / 2 - 1.45rem);
+}
+
+/* The key: each shape the chart uses, and what it means. */
+.fc-key {
+	border-top: 1px solid var(--line-soft);
+	margin-top: 2rem;
+	padding-top: 1.25rem;
+}
+.fc-key-title {
+	color: var(--muted);
+	font-size: 0.875rem;
+	font-weight: 600;
+	margin: 0 0 0.75rem;
+}
+.fc-key dl {
+	display: grid;
+	gap: 0.75rem 1.5rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	margin: 0;
+}
+/* The name beside its shape, the meaning under the name. */
+.fc-key dl > div {
+	font-size: 0.9375rem;
+}
+.fc-key dt {
+	align-items: center;
+	display: flex;
+	font-weight: 600;
+	gap: 0.75rem;
+}
+.fc-key dd {
+	color: var(--muted);
+	margin: 0 0 0 3.5rem;
+}
+.fc-key .fc-key-sample {
+	flex: none;
+	height: 1.5rem;
+	min-height: 0;
+	padding: 0;
+	width: 2.75rem;
+}
+.fc-key .fc-shape--terminator {
+	border-radius: 999px;
+}
+.fc-key .fc-shape--decision {
+	height: 1.75rem;
+	width: 2.75rem;
+}
+.fc-key .fc-shape--line {
+	background: none;
+	border: 0;
+}
+.fc-key .fc-shape--line::before {
+	border-top: var(--stroke) solid var(--muted);
+	content: "";
+	left: 0;
+	position: absolute;
+	right: 0;
+	top: calc(50% - 0.75px);
+}
+.fc-key .fc-shape--line::after {
+	border-bottom: 5px solid transparent;
+	border-left: 8px solid var(--muted);
+	border-top: 5px solid transparent;
+	content: "";
+	position: absolute;
+	right: 0;
+	top: calc(50% - 5px);
+}
+
 .flow-diagram figcaption {
 	color: var(--muted);
 	font-size: 0.95rem;
 	margin-top: 1.25rem;
-}
-@media (min-width: 40rem) {
-	.flow-diagram ol {
-		gap: 0.5rem;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-	}
-	.flow-diagram li {
-		align-items: center;
-		flex-direction: column;
-		text-align: center;
-	}
-	.flow-diagram li:not(:last-child)::after {
-		height: 1px;
-		left: 50%;
-		top: calc(1rem - 0.5px);
-		width: calc(100% + 0.5rem);
-	}
 }
