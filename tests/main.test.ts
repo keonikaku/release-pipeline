@@ -25,8 +25,11 @@ import {
 	LANDING_LINK_TEXT,
 	LEAD,
 	type LiveCheck,
+	NOT_READY_TEXT,
 	type PageContent,
 	parseChangelog,
+	RELEASE_HISTORY_BODY,
+	RELEASE_HISTORY_TITLE,
 	type Release,
 	readServerBuild,
 	releaseCountLine,
@@ -34,6 +37,7 @@ import {
 	renderFooter,
 	renderHeader,
 	renderLanding,
+	renderNotReady,
 	SECTIONS,
 	shortCommit,
 	summarise,
@@ -652,6 +656,60 @@ describe("renderDetail", () => {
 				expect(haystack).not.toMatch(board);
 			}
 		}
+	});
+});
+
+describe("renderNotReady", () => {
+	let container: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		container = document.createElement("div");
+		document.body.append(container);
+	});
+
+	/* ST-021: the strip's exact words, then the empty Release history
+	   heading with only TODO under it. No link, and no h1 or h2, so the
+	   landing page's headings are unchanged. */
+	it("renders the strip, then the heading with only TODO under it", () => {
+		renderNotReady(container);
+
+		const strip = container.querySelector("[data-testid='not-ready-strip']");
+		expect(strip?.textContent).toBe(
+			"Release history: coming soon. This section is not finished yet.",
+		);
+		expect(NOT_READY_TEXT).toBe(strip?.textContent);
+		expect(container.firstElementChild).toBe(strip);
+
+		const section = container.querySelector("[data-testid='release-history']");
+		expect(section?.previousElementSibling).toBe(strip);
+		const heading = section?.querySelector("h3");
+		expect(heading?.textContent).toBe(RELEASE_HISTORY_TITLE);
+		expect(RELEASE_HISTORY_TITLE).toBe("Release history");
+		expect(section?.getAttribute("aria-labelledby")).toBe(heading?.id);
+		expect(
+			[...(section?.children ?? [])].map((node) => [
+				node.tagName,
+				node.textContent,
+			]),
+		).toEqual([
+			["H3", "Release history"],
+			["P", RELEASE_HISTORY_BODY],
+		]);
+		expect(RELEASE_HISTORY_BODY).toBe("TODO");
+
+		expect(container.querySelectorAll("a")).toHaveLength(0);
+		expect(container.querySelectorAll("h1, h2")).toHaveLength(0);
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderNotReady(container);
+		renderNotReady(container);
+
+		expect(
+			container.querySelectorAll("[data-testid='not-ready-strip']"),
+		).toHaveLength(1);
+		expect(container.querySelectorAll("h3")).toHaveLength(1);
 	});
 });
 
