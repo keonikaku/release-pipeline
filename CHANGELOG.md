@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/keonikaku/release-pipeline/compare/v0.9.0...v0.10.0) (2026-12-08)
+
+
+### Features
+
+* reserve the link colour for links, with an automated check ([#40](https://github.com/keonikaku/release-pipeline/issues/40)) ([65df634](https://github.com/keonikaku/release-pipeline/commit/65df6349ffd2a285c03d19c808d7ff81a5d01429))
+
 ## [0.9.0](https://github.com/keonikaku/release-pipeline/compare/v0.8.0...v0.9.0) (2026-12-08)
 
 
