@@ -1,4 +1,12 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import {
+	describeFinding,
+	LINK_COLOR,
+	LINK_RGB,
+	LINK_RGB_CHANNELS,
+	scanBuiltFile,
+} from "../src/design-rules";
 import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
 import {
 	BYLINE,
@@ -127,8 +135,145 @@ const expectSiteHeader =
 const siteHeaderSkipReason =
 	"the deployed build predates the site header (EXPECT_SITE_HEADER=0, read from the stored build)";
 
-/* The one link color (ST-018), as getComputedStyle reports it. */
-const LINK_RGB = "rgb(79, 209, 255)";
+/* ST-020, the link colour rule (docs/design-rules.md). Its check reads
+   the build output the e2e gate serves, so every page the site builds is
+   checked without being listed here. A run against a deployed address
+   (BASE_URL) has no build output to read; the rule is a property of the
+   build, and the e2e gate checked that build before it could ship. */
+const buildDir = new URL("../dist/", import.meta.url);
+const builtFiles = (): string[] =>
+	readdirSync(buildDir, { recursive: true, encoding: "utf8" })
+		.map((file) => file.split("\\").join("/"))
+		.filter((file) => /\.(html|css|svg|m?js)$/i.test(file))
+		.sort();
+const siteHeaderMarker =
+	'<meta name="release-pipeline:feature" content="site-header" />';
+
+/* Runs in the page. Every element that is not a link or inside one, and
+   each of its pseudo-elements, with every computed property read and
+   every color in it painted to a pixel and compared with the link
+   colour's, so any notation is caught: hex, rgb(), hsl(), oklch(), a
+   custom property, a gradient stop. Custom properties are skipped as
+   definitions; what uses them is read resolved. Returns one line per
+   element or pseudo-element, naming it and the properties. */
+const computedLinkColorFindings = (channels: readonly number[]): string[] => {
+	const canvas = document.createElement("canvas");
+	canvas.width = 1;
+	canvas.height = 1;
+	const context = canvas.getContext("2d", { willReadFrequently: true });
+	const seen = new Map<string, boolean>();
+	/* Painted over itself until opaque, so a translucent form of the
+	   colour reads back as the colour. */
+	const isLinkColor = (token: string): boolean => {
+		const known = seen.get(token);
+		if (known !== undefined || !context) {
+			return known ?? false;
+		}
+		context.clearRect(0, 0, 1, 1);
+		context.fillStyle = "rgba(0, 0, 0, 0)";
+		context.fillStyle = token;
+		for (let i = 0; i < 64; i++) {
+			context.fillRect(0, 0, 1, 1);
+		}
+		const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+		const match =
+			a > 0 &&
+			[r, g, b].every((value, i) => Math.abs(value - (channels[i] ?? -9)) <= 2);
+		seen.set(token, match);
+		return match;
+	};
+	const colors =
+		/(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}\b/gi;
+	const name = (node: Element): string => {
+		const id = node.id ? `#${node.id}` : "";
+		const classes = [...node.classList].map((c) => `.${c}`).join("");
+		const testId = node.getAttribute("data-testid");
+		return `${node.tagName.toLowerCase()}${id}${classes}${testId ? `[data-testid="${testId}"]` : ""}`;
+	};
+	const pseudos = [
+		"",
+		"::before",
+		"::after",
+		"::marker",
+		"::selection",
+		"::placeholder",
+		"::first-line",
+		"::first-letter",
+	];
+	/* The logical border longhands repeat the physical ones; reporting
+	   both says nothing more. */
+	const repeats = /^border-(block|inline)-/;
+	const findings: string[] = [];
+	for (const node of document.querySelectorAll("*")) {
+		if (node.closest("a[href]")) {
+			continue;
+		}
+		const own = getComputedStyle(node);
+		for (const pseudo of pseudos) {
+			const style = pseudo ? getComputedStyle(node, pseudo) : own;
+			/* Only the pseudo-elements that can render for this element. */
+			if (
+				((pseudo === "::before" || pseudo === "::after") &&
+					/^(none|normal)$/.test(style.content)) ||
+				(pseudo === "::marker" && own.display !== "list-item") ||
+				(pseudo === "::placeholder" &&
+					!/^(input|textarea)$/i.test(node.tagName)) ||
+				(/^::first-(line|letter)$/.test(pseudo) &&
+					(!(node instanceof HTMLElement) ||
+						!/^(block|list-item|inline-block|flow-root|table-cell)$/.test(
+							own.display,
+						)))
+			) {
+				continue;
+			}
+			const hits = new Map<string, string>();
+			for (let i = 0; i < style.length; i++) {
+				const property = style.item(i);
+				if (property.startsWith("--") || repeats.test(property)) {
+					continue;
+				}
+				const value = style.getPropertyValue(property);
+				const hit = (value.match(colors) ?? []).find(isLinkColor);
+				if (hit) {
+					hits.set(property, hit);
+				}
+			}
+			/* Borders, outlines, the caret and the like default to the text
+			   color, so a link-colored text would list a dozen properties
+			   that follow it. They are folded into "color". A pseudo-element
+			   value that is only its element's, inherited, is reported once,
+			   on the element. */
+			const color = style.getPropertyValue("color");
+			if (hits.has("color")) {
+				for (const property of [...hits.keys()]) {
+					if (
+						property !== "color" &&
+						style.getPropertyValue(property) === color
+					) {
+						hits.delete(property);
+					}
+				}
+			}
+			if (pseudo) {
+				for (const property of [...hits.keys()]) {
+					if (
+						style.getPropertyValue(property) === own.getPropertyValue(property)
+					) {
+						hits.delete(property);
+					}
+				}
+			}
+			const properties = [...hits.keys()];
+			const shown = [...hits.values()][0] ?? "";
+			if (properties.length > 0) {
+				findings.push(
+					`${name(node)}${pseudo} ${properties.join(", ")} is ${shown}`,
+				);
+			}
+		}
+	}
+	return findings;
+};
 
 const linkText = (id: string, text: string): string =>
 	!expectSiteFooter && id === "release-doc-link" ? "docs/RELEASE.md" : text;
@@ -728,12 +873,12 @@ test.describe("the gate set page", () => {
 	});
 
 	/* ST-018: one link color. Every link on both pages, header, body and
-	   footer, computes to #4fd1ff; nothing that is not a link (or inside
-	   one) uses it for its text, background, border, outline, fill or
-	   stroke, pseudo-elements and the highlight included. Hover keeps the
-	   color and underlines; keyboard focus draws an outline with at least
-	   3:1 against the page. Not @smoke: it depends only on the build. */
-	test("uses one color for every link and for nothing else", async ({
+	   footer, computes to #4fd1ff. Hover keeps the color and underlines;
+	   keyboard focus draws an outline with at least 3:1 against the page.
+	   That nothing else uses the color is the link colour rule's check
+	   (ST-020), next, on every built page. Not @smoke: it depends only on
+	   the build. */
+	test("uses one color for every link, underlined, with a visible focus", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
@@ -742,50 +887,13 @@ test.describe("the gate set page", () => {
 			await page.goto(path);
 			await expect(page.getByTestId("footer-commit")).toBeAttached();
 
-			const report = await page.evaluate((linkRgb) => {
+			const report = await page.evaluate(() => {
 				const links = [...document.querySelectorAll("a")];
 				const linkColors = links.map((a) => getComputedStyle(a).color);
-				const props = [
-					"color",
-					"backgroundColor",
-					"backgroundImage",
-					"borderTopColor",
-					"borderRightColor",
-					"borderBottomColor",
-					"borderLeftColor",
-					"outlineColor",
-					"fill",
-					"stroke",
-					"textDecorationColor",
-				] as const;
-				const misuse: string[] = [];
-				for (const node of document.querySelectorAll("*")) {
-					if (node.closest("a")) {
-						continue;
-					}
-					for (const pseudo of [
-						null,
-						"::before",
-						"::after",
-						"::marker",
-						"::selection",
-					]) {
-						const style = getComputedStyle(node, pseudo);
-						for (const prop of props) {
-							const value = String(style[prop] ?? "");
-							if (value.includes(linkRgb) || /4fd1ff/i.test(value)) {
-								misuse.push(
-									`${node.tagName.toLowerCase()}.${node.className}${pseudo ?? ""} ${prop}`,
-								);
-							}
-						}
-					}
-				}
-				return { count: links.length, linkColors, misuse };
-			}, LINK_RGB);
+				return { count: links.length, linkColors };
+			});
 			expect(report.count).toBeGreaterThan(3);
 			expect(new Set(report.linkColors)).toEqual(new Set([LINK_RGB]));
-			expect(report.misuse).toEqual([]);
 
 			/* A 1px underline at rest, 2px on hover, the color unchanged:
 			   a header link and a footer link alike. */
@@ -838,6 +946,108 @@ test.describe("the gate set page", () => {
 		expect(outline.style).toBe("solid");
 		expect(outline.width).toBeGreaterThanOrEqual(2);
 		expect(outline.contrast).toBeGreaterThanOrEqual(3);
+	});
+
+	/* ST-020: the link colour rule, on every page the site builds. Links
+	   (an a with an href, and everything inside one) may use #4fd1ff;
+	   nothing else may, in any property or notation. Two halves, both
+	   reported together:
+	   - the build output on disk: every stylesheet rule that uses the
+	     colour, literally or through a custom property that holds it, must
+	     select only links; a page's markup, a drawing or a script must not
+	     carry it at all;
+	   - every built page in the browser, at rest and again with hover,
+	     active and focus-within forced on every element at once, and
+	     focus and focus-visible on every focusable one (DevTools' own
+	     mechanism), so state rules are read as they render. :visited cannot be read back by any page script;
+	     the stylesheet half covers it, as it covers rules for any state.
+	   Skips on a build that predates the site header (ST-018), which is
+	   when the site was made to follow the rule: by EXPECT_SITE_HEADER,
+	   like the header specs, or when dist/index.html lacks the
+	   site-header marker. "carries the markers the rollback smoke reads"
+	   fails the gate if the marker goes missing, so the check cannot be
+	   switched off by deleting it. Not @smoke: it reads the build. */
+	test("keeps the link colour for links on every built page", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+		test.skip(
+			!!process.env.BASE_URL,
+			"the link colour check reads the build output, which a run against a deployed address does not have",
+		);
+		const files = builtFiles();
+		const pages = files.filter((file) => file.endsWith(".html"));
+		expect(pages).toContain("index.html");
+		test.skip(
+			!readFileSync(new URL("index.html", buildDir), "utf8").includes(
+				siteHeaderMarker,
+			),
+			"the build predates the site header (no site-header marker in dist/index.html)",
+		);
+
+		const findings = files.flatMap((file) =>
+			scanBuiltFile(file, readFileSync(new URL(file, buildDir), "utf8")).map(
+				describeFinding,
+			),
+		);
+
+		const devtools = await page.context().newCDPSession(page);
+		for (const file of pages) {
+			await page.goto(`./${file}`, { waitUntil: "networkidle" });
+			const read = () =>
+				page.evaluate(computedLinkColorFindings, [...LINK_RGB_CHANNELS]);
+			const atRest = await read();
+			findings.push(...atRest.map((line) => `${file}: ${line} (at rest)`));
+
+			await devtools.send("DOM.enable");
+			await devtools.send("CSS.enable");
+			const { root } = await devtools.send("DOM.getDocument", { depth: -1 });
+			const all = async (selector: string) =>
+				(
+					await devtools.send("DOM.querySelectorAll", {
+						nodeId: root.nodeId,
+						selector,
+					})
+				).nodeIds;
+			/* Any element can be hovered or pressed, or hold focus inside
+			   it; only a focusable one can be focused. */
+			const focusable = new Set(
+				await all(
+					"a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]",
+				),
+			);
+			for (const nodeId of await all("*")) {
+				await devtools.send("CSS.forcePseudoState", {
+					nodeId,
+					forcedPseudoClasses: [
+						"hover",
+						"active",
+						"focus-within",
+						...(focusable.has(nodeId) ? ["focus", "focus-visible"] : []),
+					],
+				});
+			}
+			/* Only what the states add: what was found at rest is already
+			   reported. */
+			findings.push(
+				...(await read())
+					.filter((line) => !atRest.includes(line))
+					.map((line) => `${file}: ${line} (hover, focus or active)`),
+			);
+			await devtools.send("CSS.disable");
+			await devtools.send("DOM.disable");
+		}
+
+		/* Identical lines (eight tags styled by one rule) are reported
+		   once, with how many. */
+		const counted = [...new Set(findings)].map((line) => {
+			const times = findings.filter((other) => other === line).length;
+			return times > 1 ? `${line}, ${times} elements` : line;
+		});
+		expect(
+			counted,
+			`${LINK_COLOR} is for links only (docs/design-rules.md). Each line names what used it:`,
+		).toEqual([]);
 	});
 
 	/* ST-018: the header stays at the top while the page scrolls, opaque,

@@ -1069,9 +1069,11 @@ header; its smoke spec is skipped."), and the header specs skip with the
 reason "the deployed build predates the site header (EXPECT_SITE_HEADER=0,
 read from the stored build)". Three of the four header specs (one link
 color, the fixed header, 360px) are not `@smoke`, because they depend only
-on the build; they skip the same way. A build without the flowchart is
-treated as having no header either. Unset (the pull request `e2e` gate)
-means expect the header, and "carries the markers the rollback smoke reads"
+on the build; they skip the same way. So does the link colour rule's
+check (ST-020, `docs/design-rules.md`), which reuses this marker: the
+site was made to follow that rule in the same change as the header. A
+build without the flowchart is treated as having no header either. Unset
+(the pull request `e2e` gate) means expect the header, and "carries the markers the rollback smoke reads"
 fails the pull request if either page lacks the marker. Renaming it skips
 the header specs with the notice on every deploy, which is the sign it was
 renamed; change both pages, the grep and the spec together, and keep the
