@@ -2,8 +2,9 @@
  * The whole application, small on purpose (this file and evidence.ts): see
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
- * It renders two pages (ST-001) and the footer both share (ST-010: the
- * links, the version and the build). The landing page is the short version:
+ * It renders two pages (ST-001), the header both share (ST-018: Home, QA
+ * and LinkedIn) and the footer both share (ST-010: the links, the version
+ * and the build). The landing page is the short version:
  * the title, the intro (ST-003: the lead and the byline) and the flow
  * diagram (ST-004), drawn as an ISO 5807 flowchart since ST-009. The detail
  * page has
@@ -340,6 +341,26 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 	},
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 ];
+
+/* The site header's links (ST-018), left to right: Home at the left edge,
+   QA, LinkedIn at the right edge. Absolute, and none of them on this site.
+   QA goes to the portfolio home too until it has a page of its own. Same
+   tab: no target attribute. */
+export const PORTFOLIO_URL = "https://keonikaku.github.io/";
+export const HEADER_LINKS: readonly (EvidenceLink & {
+	readonly id: string;
+})[] = [
+	{ id: "header-home-link", text: "Home", href: PORTFOLIO_URL },
+	{ id: "header-qa-link", text: "QA", href: PORTFOLIO_URL },
+	{
+		id: "header-linkedin-link",
+		text: "LinkedIn",
+		href: "https://www.linkedin.com/in/keonikaku",
+	},
+];
+/* The header's navigation name. The footer's is "Site"; a screen reader
+   lists both landmarks, so the two names must differ. */
+export const HEADER_NAV_LABEL = "Primary";
 
 /* The footer's owner line. The repository is MIT licensed, so the
    copyright line is the year and the name, and nothing more. */
@@ -1154,6 +1175,27 @@ export function renderDetail(root: HTMLElement, content: PageContent): void {
 }
 
 /**
+ * The site header (ST-018), the same on both pages: Home, QA and LinkedIn,
+ * one line, fixed at the top by style.css. A navigation landmark with its
+ * own name, so it is not confused with the footer's.
+ */
+export function renderHeader(header: HTMLElement): void {
+	header.replaceChildren(
+		h(
+			"nav",
+			{ "aria-label": HEADER_NAV_LABEL },
+			h(
+				"ul",
+				{ class: "site-header-links", "data-testid": "header-links" },
+				...HEADER_LINKS.map(({ id, text, href }) =>
+					h("li", {}, h("a", { href, "data-testid": id }, text)),
+				),
+			),
+		),
+	);
+}
+
+/**
  * The site footer (ST-010), the same on both pages but for its first link:
  * the detail page from the landing page, the way back from the detail page.
  * Then the repository, the runbook and the releases; then the owner, the
@@ -1256,6 +1298,13 @@ if (root?.dataset.page === "detail") {
 	});
 } else if (root) {
 	renderLanding(root);
+}
+const header =
+	typeof document === "undefined"
+		? null
+		: document.querySelector<HTMLElement>("#site-header");
+if (root && header) {
+	renderHeader(header);
 }
 const footer =
 	typeof document === "undefined"

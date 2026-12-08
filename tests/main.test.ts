@@ -19,6 +19,8 @@ import {
 	flowLines,
 	GATES,
 	type Gate,
+	HEADER_LINKS,
+	HEADER_NAV_LABEL,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LEAD,
@@ -30,6 +32,7 @@ import {
 	releaseCountLine,
 	renderDetail,
 	renderFooter,
+	renderHeader,
 	renderLanding,
 	SECTIONS,
 	shortCommit,
@@ -632,11 +635,13 @@ describe("renderDetail", () => {
 			renderFooter(footer, name, { ...page, year: 2026 });
 			return footer;
 		});
+		const header = document.createElement("header");
+		renderHeader(header);
 
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const page of [landing, root, ...footers]) {
+		for (const page of [landing, root, header, ...footers]) {
 			const text = page.textContent ?? "";
 			const hrefs = [...page.querySelectorAll("a")]
 				.map((anchor) => anchor.getAttribute("href") ?? "")
@@ -647,6 +652,71 @@ describe("renderDetail", () => {
 				expect(haystack).not.toMatch(board);
 			}
 		}
+	});
+});
+
+describe("renderHeader", () => {
+	let header: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		header = document.createElement("header");
+		document.body.append(header);
+	});
+
+	it("links Home, QA and LinkedIn, in that order, in the same tab", () => {
+		renderHeader(header);
+
+		const links = [...header.querySelectorAll("nav a")];
+		expect(
+			links.map((a) => ({
+				id: a.getAttribute("data-testid"),
+				text: a.textContent,
+				href: a.getAttribute("href"),
+			})),
+		).toEqual([
+			{
+				id: "header-home-link",
+				text: "Home",
+				href: "https://keonikaku.github.io/",
+			},
+			{
+				id: "header-qa-link",
+				text: "QA",
+				href: "https://keonikaku.github.io/",
+			},
+			{
+				id: "header-linkedin-link",
+				text: "LinkedIn",
+				href: "https://www.linkedin.com/in/keonikaku",
+			},
+		]);
+		for (const link of links) {
+			expect(link.hasAttribute("target")).toBe(false);
+		}
+		expect(HEADER_LINKS).toHaveLength(3);
+	});
+
+	it("names its navigation differently from the footer's", () => {
+		renderHeader(header);
+		const footer = document.createElement("footer");
+		renderFooter(footer, "landing", { ...page, year: 2026 });
+
+		const name = header.querySelector("nav")?.getAttribute("aria-label");
+		expect(name).toBe(HEADER_NAV_LABEL);
+		expect(name).toBeTruthy();
+		expect(name).not.toBe(
+			footer.querySelector("nav")?.getAttribute("aria-label"),
+		);
+	});
+
+	it("has no tracker link and replaces previous content", () => {
+		renderHeader(header);
+		renderHeader(header);
+
+		expect(header.querySelectorAll("nav")).toHaveLength(1);
+		expect(header.querySelectorAll("a")).toHaveLength(3);
+		expect(header.textContent).not.toMatch(/tracker/i);
 	});
 });
 
