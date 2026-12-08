@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/keonikaku/release-pipeline/compare/v0.8.0...v0.9.0) (2026-12-08)
+
+
+### Features
+
+* add a fixed site header and one link color ([#39](https://github.com/keonikaku/release-pipeline/issues/39)) ([312ed32](https://github.com/keonikaku/release-pipeline/commit/312ed32466af6cc8080e7900172aa0956c5a0c70))
+
 ## [0.8.0](https://github.com/keonikaku/release-pipeline/compare/v0.7.0...v0.8.0) (2026-12-06)
 
 
