@@ -36,6 +36,7 @@ than observed, because no non-admin account exists.
 | Dependency audit | `.github/workflows/ci.yml`, job `audit` | the workflow, `npm audit --audit-level=high` | yes, by the ruleset. Never yet observed red |
 | Build | `.github/workflows/ci.yml`, job `build` | the workflow; uploads `dist` as the run's artifact | yes, by the ruleset. Never yet observed red |
 | Browser tests against the built artifact | `.github/workflows/ci.yml`, job `e2e` | the workflow; `needs: build`, and the artifact is downloaded rather than rebuilt | yes, by the ruleset. Never yet observed red |
+| Design rule: the link colour is for links only ([`docs/design-rules.md`](design-rules.md#link-colour)) | `e2e/gates.spec.ts`, spec "keeps the link colour for links on every built page", with `src/design-rules.ts` | the `e2e` job, so on every pull request, every push to `main` and every release (`release.yml` runs the same gates) | yes, as part of `e2e`. Observed failing locally on a deliberate breakage (ST-020, recorded in its pull request); not yet observed red in CI |
 | Pull request title is a conventional commit | `.github/workflows/ci.yml`, job `pr-title` | the workflow, on pull requests only | yes. Observed: pull request 2 is `BLOCKED` with this check red |
 | Pull request required, no direct push to `main` | `.github/rulesets/main.json` | GitHub, ruleset `27090299`, active | for a non-admin, yes: inferred from the ruleset configuration; not observed, because no non-admin account exists. **No** for an admin: observed bypassed, commit `ee163c6` |
 | One approving review | `.github/rulesets/main.json` | GitHub, ruleset `27090299`, active | required, yes. Observed: pull request 1 still reported `reviewDecision: REVIEW_REQUIRED` when it was merged. Satisfied twice, on release pull requests: 11, authored by the release App, approved by `keonikaku`, merged as `c1e5fe3`, rule-suites result `pass` (observed); and 19, the same way, merged as `7e868e9` (observed). Never satisfied on a change pull request: pull request 1 and pull request 16 (`6074278`) were merged by admin bypass |
@@ -92,6 +93,17 @@ own copy, then two builds exist: the one that was tested and the one that could
 be shipped, and no evidence connects them. Downloading the artifact makes the
 thing tested and the thing shipped the same bytes. The cost is one more job and
 an artifact round trip. It is worth it.
+
+The `e2e` suite also enforces the design rules in
+[`docs/design-rules.md`](design-rules.md). Today that is one rule, the link
+colour (ST-020): `#4fd1ff` on links and nothing else. Its spec, "keeps the
+link colour for links on every built page", reads the build output for the
+colour outside link selectors and reads the computed style of every
+element on every built page, at rest and with hover, focus and active
+forced. It finds the pages itself, so a new page is covered without
+editing it. A failure lists every element or rule that used the colour and
+the property it used it in. It is not `@smoke`: it reads the build, and
+this gate is where the build is checked before it can ship.
 
 A subset of the suite is tagged `@smoke`. The same specs, filtered by tag, are
 what phase 3 will run against the deployed site after a deploy. A separate smoke
