@@ -10,6 +10,8 @@ import {
 	FLOWCHART,
 	FOOTER_LINKS,
 	GATES,
+	HEADER_LINKS,
+	HEADER_NAV_LABEL,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LEAD,
@@ -112,6 +114,21 @@ const expectFlowchart =
 	expectSiteFooter && process.env.EXPECT_FLOWCHART !== "0";
 const flowchartSkipReason =
 	"the deployed build predates the flowchart (EXPECT_FLOWCHART=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-018): 0 when that build predates the fixed site header and
+   the single link color (v0.8.0 and earlier). Its marker is <meta
+   name="release-pipeline:feature" content="site-header" />, in both
+   index.html and detail.html. Unset in the e2e gate, and unset means
+   expect the header. A build without the flowchart cannot have it, so
+   EXPECT_FLOWCHART=0 implies it. */
+const expectSiteHeader =
+	expectFlowchart && process.env.EXPECT_SITE_HEADER !== "0";
+const siteHeaderSkipReason =
+	"the deployed build predates the site header (EXPECT_SITE_HEADER=0, read from the stored build)";
+
+/* The one link color (ST-018), as getComputedStyle reports it. */
+const LINK_RGB = "rgb(79, 209, 255)";
 
 const linkText = (id: string, text: string): string =>
 	!expectSiteFooter && id === "release-doc-link" ? "docs/RELEASE.md" : text;
@@ -666,6 +683,289 @@ test.describe("the gate set page", () => {
 		expect(layout.smallest).toBeGreaterThanOrEqual(14);
 	});
 
+	/* ST-018: the site header on both pages. Home at the left edge, QA,
+	   LinkedIn at the right edge, each to its address in the same tab; no
+	   tracker link. A navigation landmark named differently from the
+	   footer's. The hrefs are checked rather than followed, so the gate
+	   does not depend on another site. */
+	test("links Home, QA and LinkedIn in the site header on both pages @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		for (const path of ["./", DETAIL_HREF]) {
+			await page.goto(path);
+			const header = page.getByRole("banner");
+			await expect(header).toBeVisible();
+			const nav = header.getByRole("navigation", {
+				name: HEADER_NAV_LABEL,
+				exact: true,
+			});
+			const links = nav.getByRole("link");
+			await expect(links).toHaveText(HEADER_LINKS.map(({ text }) => text));
+			for (const { id, href } of HEADER_LINKS) {
+				const link = nav.getByTestId(id);
+				await expect(link).toHaveAttribute("href", href);
+				await expect(link).not.toHaveAttribute("target", /.*/);
+			}
+			await expect(header).not.toContainText(/tracker/i);
+
+			/* Two navigation landmarks, two different names. */
+			const names = await page
+				.locator("nav")
+				.evaluateAll((navs) =>
+					navs.map((nav) => nav.getAttribute("aria-label") ?? ""),
+				);
+			expect(names).toHaveLength(2);
+			expect(new Set(names).size).toBe(2);
+
+			/* Left edge, middle, right edge, in that order. */
+			const boxes = await links.evaluateAll((anchors) =>
+				anchors.map((anchor) => anchor.getBoundingClientRect().left),
+			);
+			expect(boxes).toEqual([...boxes].sort((a, b) => a - b));
+		}
+	});
+
+	/* ST-018: one link color. Every link on both pages, header, body and
+	   footer, computes to #4fd1ff; nothing that is not a link (or inside
+	   one) uses it for its text, background, border, outline, fill or
+	   stroke, pseudo-elements and the highlight included. Hover keeps the
+	   color and underlines; keyboard focus draws an outline with at least
+	   3:1 against the page. Not @smoke: it depends only on the build. */
+	test("uses one color for every link and for nothing else", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		for (const path of ["./", DETAIL_HREF]) {
+			await page.goto(path);
+			await expect(page.getByTestId("footer-commit")).toBeAttached();
+
+			const report = await page.evaluate((linkRgb) => {
+				const links = [...document.querySelectorAll("a")];
+				const linkColors = links.map((a) => getComputedStyle(a).color);
+				const props = [
+					"color",
+					"backgroundColor",
+					"backgroundImage",
+					"borderTopColor",
+					"borderRightColor",
+					"borderBottomColor",
+					"borderLeftColor",
+					"outlineColor",
+					"fill",
+					"stroke",
+					"textDecorationColor",
+				] as const;
+				const misuse: string[] = [];
+				for (const node of document.querySelectorAll("*")) {
+					if (node.closest("a")) {
+						continue;
+					}
+					for (const pseudo of [
+						null,
+						"::before",
+						"::after",
+						"::marker",
+						"::selection",
+					]) {
+						const style = getComputedStyle(node, pseudo);
+						for (const prop of props) {
+							const value = String(style[prop] ?? "");
+							if (value.includes(linkRgb) || /4fd1ff/i.test(value)) {
+								misuse.push(
+									`${node.tagName.toLowerCase()}.${node.className}${pseudo ?? ""} ${prop}`,
+								);
+							}
+						}
+					}
+				}
+				return { count: links.length, linkColors, misuse };
+			}, LINK_RGB);
+			expect(report.count).toBeGreaterThan(3);
+			expect(new Set(report.linkColors)).toEqual(new Set([LINK_RGB]));
+			expect(report.misuse).toEqual([]);
+
+			/* A 1px underline at rest, 2px on hover, the color unchanged:
+			   a header link and a footer link alike. */
+			const underline = (id: string) =>
+				page.getByTestId(id).evaluate((a) => {
+					const style = getComputedStyle(a);
+					return [
+						style.color,
+						style.textDecorationLine,
+						style.textDecorationThickness,
+					];
+				});
+			for (const id of ["header-home-link", "repo-link"]) {
+				await page.mouse.move(0, 400);
+				expect(await underline(id)).toEqual([LINK_RGB, "underline", "1px"]);
+				await page.getByTestId(id).hover();
+				expect(await underline(id)).toEqual([LINK_RGB, "underline", "2px"]);
+			}
+		}
+
+		/* Keyboard focus: the first Tab lands on Home, and its outline is
+		   drawn and clears 3:1 against the page background. */
+		await page.goto("./");
+		await page.mouse.move(0, 0);
+		await page.keyboard.press("Tab");
+		const focused = page.getByTestId("header-home-link");
+		await expect(focused).toBeFocused();
+		const outline = await focused.evaluate((a) => {
+			const rgb = (value: string) =>
+				(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+			const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+				const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((c) => {
+					const s = c / 255;
+					return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+			};
+			const style = getComputedStyle(a);
+			const bg = getComputedStyle(document.documentElement).backgroundColor;
+			const [hi, lo] = [
+				luminance(rgb(style.outlineColor)),
+				luminance(rgb(bg)),
+			].sort((x, y) => y - x);
+			return {
+				style: style.outlineStyle,
+				width: Number.parseFloat(style.outlineWidth),
+				contrast: ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05),
+			};
+		});
+		expect(outline.style).toBe("solid");
+		expect(outline.width).toBeGreaterThanOrEqual(2);
+		expect(outline.contrast).toBeGreaterThanOrEqual(3);
+	});
+
+	/* ST-018: the header stays at the top while the page scrolls, opaque,
+	   with a 1px #1a2434 line under it, and nothing hides under it: not the
+	   h1 at the top, not a section reached by an anchor jump. Not @smoke:
+	   it depends only on the build. */
+	test("keeps the header fixed at the top without hiding content", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		await page.setViewportSize({ width: 1280, height: 800 });
+		for (const path of ["./", DETAIL_HREF]) {
+			await page.goto(path);
+			const header = page.getByRole("banner");
+			await expect(header).toBeVisible();
+
+			const style = await header.evaluate((node) => {
+				const s = getComputedStyle(node);
+				return {
+					position: s.position,
+					background: s.backgroundColor,
+					borderWidth: s.borderBottomWidth,
+					borderStyle: s.borderBottomStyle,
+					borderColor: s.borderBottomColor,
+				};
+			});
+			expect(style).toEqual({
+				position: "fixed",
+				background: "rgb(10, 14, 20)",
+				borderWidth: "1px",
+				borderStyle: "solid",
+				borderColor: "rgb(26, 36, 52)",
+			});
+
+			const bottom = async () => (await header.boundingBox())?.y ?? -1;
+			const headerBox = await header.boundingBox();
+			expect(headerBox?.y).toBe(0);
+			const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+			expect(h1?.y ?? 0).toBeGreaterThanOrEqual(
+				(headerBox?.y ?? 0) + (headerBox?.height ?? 0),
+			);
+
+			await page.mouse.wheel(0, 900);
+			await expect
+				.poll(() => page.evaluate(() => window.scrollY))
+				.toBeGreaterThan(0);
+			expect(await bottom()).toBe(0);
+			await expect(page.getByTestId("header-home-link")).toBeInViewport();
+
+			/* What is under the header's middle is the header. */
+			const covered = await page.evaluate(() => {
+				const box = document
+					.querySelector("#site-header")
+					?.getBoundingClientRect();
+				if (!box) {
+					return false;
+				}
+				const hit = document.elementFromPoint(
+					box.left + 4,
+					box.top + box.height / 2,
+				);
+				return !!hit?.closest("#site-header");
+			});
+			expect(covered).toBe(true);
+		}
+
+		/* Anchor jumps stop below the header. */
+		for (const id of ["flow", "releases", "now-live"]) {
+			await page.goto(`${DETAIL_HREF}#${id}`);
+			const target = page.locator(`#${id}`);
+			await expect(target).toBeVisible();
+			await expect
+				.poll(() => page.evaluate(() => window.scrollY))
+				.toBeGreaterThan(0);
+			const header = await page.getByRole("banner").boundingBox();
+			const box = await target.boundingBox();
+			expect(box?.y ?? 0).toBeGreaterThanOrEqual(
+				(header?.y ?? 0) + (header?.height ?? 0),
+			);
+		}
+	});
+
+	/* ST-018 at 360px: the header is one line, with no menu button, no
+	   sideways scroll, and every link a tap target of at least 24 by 24
+	   px. Not @smoke: it depends only on the build. */
+	test("fits the header on one line at 360px with 24px tap targets", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		await page.setViewportSize({ width: 360, height: 780 });
+		for (const path of ["./", DETAIL_HREF]) {
+			await page.goto(path);
+			const header = page.getByRole("banner");
+			await expect(header.getByRole("link")).toHaveCount(HEADER_LINKS.length);
+			await expect(header.getByRole("button")).toHaveCount(0);
+
+			const layout = await page.evaluate(() => {
+				const width = document.documentElement.clientWidth;
+				const links = [...document.querySelectorAll("#site-header a")].map(
+					(a) => a.getBoundingClientRect(),
+				);
+				const header = document
+					.querySelector("#site-header")
+					?.getBoundingClientRect();
+				return {
+					overflow: document.documentElement.scrollWidth - width,
+					width,
+					tops: links.map((box) => Math.round(box.top)),
+					sizes: links.map((box) => [box.width, box.height]),
+					lefts: links.map((box) => box.left),
+					rights: links.map((box) => box.right),
+					headerHeight: header?.height ?? 0,
+				};
+			});
+			expect(layout.overflow).toBe(0);
+			expect(new Set(layout.tops).size).toBe(1);
+			expect(layout.headerHeight).toBeLessThan(60);
+			for (const [w, h] of layout.sizes) {
+				expect(w).toBeGreaterThanOrEqual(24);
+				expect(h).toBeGreaterThanOrEqual(24);
+			}
+			expect(Math.min(...layout.lefts)).toBeGreaterThanOrEqual(0);
+			expect(Math.max(...layout.rights)).toBeLessThanOrEqual(layout.width);
+		}
+	});
+
 	/* The commit hash belongs to the live check, on the detail page. The
 	   landing page shows no full hash; since ST-010 its footer has the
 	   seven-character short commit, which this does not match. */
@@ -706,10 +1006,14 @@ test.describe("the gate set page", () => {
 		expect(await landing.text()).toContain(
 			'<meta name="release-pipeline:feature" content="flowchart" />',
 		);
-		/* ST-010: on both pages; deploy.yml greps both. */
+		/* ST-010 and ST-018: on both pages; deploy.yml greps both. */
 		for (const served of [landing, detailPage]) {
-			expect(await served.text()).toContain(
+			const html = await served.text();
+			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="site-footer" />',
+			);
+			expect(html).toContain(
+				'<meta name="release-pipeline:feature" content="site-header" />',
 			);
 		}
 	});

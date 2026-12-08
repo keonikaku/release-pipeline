@@ -3,7 +3,13 @@
    but nothing is fetched from another origin. The page's claim is that
    what is served is what was tested, and a font from a font host is
    outside that check. --muted-dim fails body-text contrast (3.3 to 3.6
-   against these backgrounds): borders and decoration only. */
+   against these backgrounds): borders and decoration only.
+
+   One link color (ST-018): --link is for links and nothing else, so a
+   reader can trust that anything in it can be clicked. Decoration that
+   used to share it (the intro bar, the flowchart outlines, the tag
+   border, the button hover, the old flow list's numbers) uses --decor;
+   focus outlines use --focus, on links and controls alike. */
 :root {
 	color-scheme: dark;
 	--bg: #0a0e14;
@@ -14,8 +20,13 @@
 	--txt: #eef2f7;
 	--muted: #8b9bb0;
 	--muted-dim: #5c6c81;
-	--accent: #4fd1ff;
-	--grad: linear-gradient(120deg, #4fd1ff 0%, #7c9cff 55%, #34d399 100%);
+	--link: #4fd1ff;
+	--decor: #7c9cff;
+	--focus: var(--txt);
+	--grad: linear-gradient(120deg, #7c9cff 0%, #34d399 100%);
+	/* The fixed site header's height (ST-018), border included. The body
+	   is padded by it and anchor jumps stop under it. */
+	--header-h: 2.75rem;
 	--radius: 16px;
 	--shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.55);
 	--sans:
@@ -31,6 +42,7 @@
 }
 html {
 	background: var(--bg);
+	scroll-padding-top: calc(var(--header-h) + 1rem);
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 }
@@ -42,37 +54,41 @@ body {
 	line-height: 1.6;
 	margin: 0 auto;
 	max-width: 46rem;
-	padding: 3.5rem 1.25rem 3rem;
+	padding: calc(var(--header-h) + 3.5rem) 1.25rem 3rem;
 }
 code {
 	font-family: var(--mono);
 	font-size: 0.9em;
 }
 
-/* Links: underlined, so they read as links without relying on color. */
+/* Links: underlined, so they read as links without relying on color. One
+   color, at rest, hovered and visited alike (ST-018). */
 a {
-	color: var(--accent);
+	color: var(--link);
 	text-decoration: underline;
 	text-decoration-thickness: 1px;
 	text-underline-offset: 0.2em;
 	overflow-wrap: anywhere;
 }
 a:hover {
+	color: var(--link);
+	text-decoration-line: underline;
 	text-decoration-thickness: 2px;
 }
+/* Near-white: 17:1 against --bg, and distinct from the link color. */
 :focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--focus);
 	outline-offset: 3px;
 	border-radius: 4px;
 }
 
 /* Intro. The gradient is a thin bar above the h1, decoration only, with
-   a solid accent fallback; the heading itself stays solid --txt. */
+   a solid --decor fallback; the heading itself stays solid --txt. */
 .intro {
 	margin-bottom: 3rem;
 }
 .intro::before {
-	background-color: var(--accent);
+	background-color: var(--decor);
 	background-image: var(--grad);
 	border-radius: 2px;
 	content: "";
@@ -171,7 +187,7 @@ p {
 	padding: 0.45rem 1rem;
 }
 .build button:hover {
-	border-color: var(--accent);
+	border-color: var(--decor);
 }
 .build button[aria-disabled="true"] {
 	cursor: progress;
@@ -196,7 +212,7 @@ p {
 	padding: 0.35rem 0 0.35rem 0.25rem;
 }
 .flow li::marker {
-	color: var(--accent);
+	color: var(--decor);
 	font-family: var(--mono);
 }
 .flow span {
@@ -269,7 +285,7 @@ p {
 /* The tag is text first. The border style repeats it for a quick scan:
    solid for observed, dashed for inferred. */
 .tag {
-	border: 1px solid var(--accent);
+	border: 1px solid var(--decor);
 	border-radius: 999px;
 	color: var(--txt);
 	font-family: var(--mono);
@@ -283,6 +299,46 @@ p {
 	border-color: var(--muted);
 	border-style: dashed;
 	color: var(--muted);
+}
+
+/* The site header (ST-018). Fixed at the top, full width, opaque, with a
+   1px line under it; its links sit on the same 46rem column as the page.
+   One line at every width: three short words. Each link is padded to a
+   tap target well over 24px square, and the list's padding is the page's
+   1.25rem less the links' own, so Home's text lines up with the content.
+   Underlined like every other link: 1px at rest, 2px on hover. */
+.site-header {
+	background: var(--bg);
+	border-bottom: 1px solid var(--line-soft);
+	height: var(--header-h);
+	left: 0;
+	position: fixed;
+	right: 0;
+	top: 0;
+	z-index: 10;
+}
+.site-header-links {
+	align-items: center;
+	display: flex;
+	height: 100%;
+	justify-content: space-between;
+	list-style: none;
+	margin: 0 auto;
+	max-width: 46rem;
+	padding: 0 0.75rem;
+}
+.site-header-links a {
+	display: block;
+	font-size: 0.95rem;
+	font-weight: 600;
+	line-height: 1.5;
+	min-width: 24px;
+	padding: 0.5rem;
+	text-align: center;
+	white-space: nowrap;
+}
+.site-header-links a:focus-visible {
+	outline-offset: -2px;
 }
 
 /* The site footer (ST-010). The links, then a quieter line: the owner,
@@ -313,19 +369,19 @@ p {
 	font-size: 0.8rem;
 }
 /* Black on the dark background: there for a reader who highlights it, out
-   of sight otherwise. Black stays the text color when highlighted, on the
-   accent, which reads clearly. aria-hidden in the markup. */
+   of sight otherwise. Black stays the text color when highlighted, on
+   --txt, which reads clearly. aria-hidden in the markup. */
 .colophon .commit {
 	color: #000;
 }
 .colophon .commit::selection {
-	background: var(--accent);
+	background: var(--txt);
 	color: #000;
 }
 
 @media (max-width: 30rem) {
 	body {
-		padding-top: 2.5rem;
+		padding-top: calc(var(--header-h) + 2.5rem);
 	}
 	.gates li {
 		grid-template-columns: minmax(0, 1fr);
@@ -353,7 +409,7 @@ p {
 /* The release flowchart (ST-009), ISO 5807 symbols. Two columns: the main
    path down the left, each No branch on the right. Every item is placed in
    its row and column by src/main.ts; the list keeps reading order. Lines
-   are --muted, shapes are outlined in --accent, both over 3:1 against the
+   are --muted, shapes are outlined in --decor, both over 3:1 against the
    background. Every line is solid and ends in an arrowhead; nothing here
    is dashed, because a dashed border means "inferred" elsewhere on the
    site. Rows have no gap: a line is drawn from the bottom of one shape to
@@ -365,7 +421,7 @@ p {
 	--head: 5px;
 	--head-length: 8px;
 	--line: var(--muted);
-	--edge: var(--accent);
+	--edge: var(--decor);
 	/* Widths resolve against the column, so the lines can find the shapes:
 	   the two columns are the same width. */
 	--box-w: min(100% - 1.25rem, 12rem);

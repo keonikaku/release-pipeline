@@ -1054,6 +1054,39 @@ against the stored `v0.7.0` build with `EXPECT_FLOWCHART=0` gave 13 passed and
 and the diagram spec). Not yet observed: a real deploy run, or a rollback to
 `v0.7.0` on the live site.
 
+**The same skip for the site header, `EXPECT_SITE_HEADER`. Built, not yet
+observed in a deploy run.** Added for ST-018: a header fixed at the top of
+both pages (Home, QA, LinkedIn) and one link color, `#4fd1ff` on every link
+and on nothing else. `v0.8.0` has every earlier marker but no header, so
+`main`'s `@smoke` header spec ("links Home, QA and LinkedIn in the site
+header on both pages") would fail on a rollback to it. Its own marker is a
+meta tag in both `index.html` and `detail.html`:
+`<meta name="release-pipeline:feature" content="site-header" />`. The same
+step in `smoke` greps the stored build's two pages for it, and both must
+have it. Found: `EXPECT_SITE_HEADER=1`, the header specs run. Not found:
+`EXPECT_SITE_HEADER=0`, a `::notice::` ("This build predates the site
+header; its smoke spec is skipped."), and the header specs skip with the
+reason "the deployed build predates the site header (EXPECT_SITE_HEADER=0,
+read from the stored build)". Three of the four header specs (one link
+color, the fixed header, 360px) are not `@smoke`, because they depend only
+on the build; they skip the same way. A build without the flowchart is
+treated as having no header either. Unset (the pull request `e2e` gate)
+means expect the header, and "carries the markers the rollback smoke reads"
+fails the pull request if either page lacks the marker. Renaming it skips
+the header specs with the notice on every deploy, which is the sign it was
+renamed; change both pages, the grep and the spec together, and keep the
+old string in the grep while older releases are rollback targets.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_site_header=0` and the notice on the stored `v0.8.0` build (fetched
+with `scripts/verify-release-build.sh v0.8.0`) and `expect_site_header=1`
+on the header build, every other output 1 on both. `main`'s `@smoke` specs
+against the stored `v0.8.0` build with `EXPECT_SITE_HEADER=0` gave 14
+passed and 1 skipped; the control, unset, gave 14 passed and 1 failed (the
+header spec). Not yet observed: a real deploy run, or a rollback to
+`v0.8.0` on the live site.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production
