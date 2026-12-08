@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/keonikaku/release-pipeline/compare/v0.10.0...v0.11.0) (2026-12-08)
+
+
+### Features
+
+* add an unfinished release history section (ST-021) ([#43](https://github.com/keonikaku/release-pipeline/issues/43)) ([621fe8a](https://github.com/keonikaku/release-pipeline/commit/621fe8a1adc0ee7965d4f10b69d0fccde05f73d9))
+
 ## [0.10.0](https://github.com/keonikaku/release-pipeline/compare/v0.9.0...v0.10.0) (2026-12-08)
 
 
