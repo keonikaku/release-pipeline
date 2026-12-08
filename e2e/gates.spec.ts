@@ -23,7 +23,10 @@ import {
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LEAD,
+	NOT_READY_TEXT,
 	OWNER,
+	RELEASE_HISTORY_BODY,
+	RELEASE_HISTORY_TITLE,
 	SECTIONS,
 	summarise,
 	summaryLine,
@@ -1129,6 +1132,93 @@ test.describe("the gate set page", () => {
 				(header?.y ?? 0) + (header?.height ?? 0),
 			);
 		}
+	});
+
+	/* ST-021: the not-ready strip, thin and full width directly under the
+	   header, grey on the panel colour, then the empty Release history
+	   heading with only TODO under it. Landing page only. Not @smoke, on
+	   purpose: the story's rollback smoke runs main's @smoke specs against
+	   the previous release, which does not have the strip, and the roll
+	   forward removes this spec with the section. */
+	test("shows the not-ready strip under the header on the landing page", async ({
+		page,
+	}) => {
+		/* Directly under the header, not under it, at a phone width too,
+		   where the body's top gap is smaller. */
+		await page.setViewportSize({ width: 360, height: 780 });
+		await page.goto("./");
+		const phoneHeader = await page.getByRole("banner").boundingBox();
+		const phoneStrip = await page.getByTestId("not-ready-strip").boundingBox();
+		expect(phoneStrip?.y).toBe(
+			(phoneHeader?.y ?? 0) + (phoneHeader?.height ?? 0),
+		);
+
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("./");
+
+		const strip = page.getByTestId("not-ready-strip");
+		await expect(strip).toHaveText(NOT_READY_TEXT);
+		const style = await strip.evaluate((node) => {
+			const s = getComputedStyle(node);
+			return { color: s.color, background: s.backgroundColor };
+		});
+		expect(style).toEqual({
+			color: "rgb(139, 155, 176)",
+			background: "rgb(17, 24, 38)",
+		});
+
+		const header = await page.getByRole("banner").boundingBox();
+		const box = await strip.boundingBox();
+		expect(box?.y).toBe((header?.y ?? 0) + (header?.height ?? 0));
+		expect(box?.height ?? 99).toBeLessThan(48);
+
+		/* Full width: the strip's own row of the rendered page is the panel
+		   colour at both edges of the viewport, read from a screenshot, and
+		   the page does not scroll sideways. */
+		const y = Math.round((box?.y ?? 0) + (box?.height ?? 0) / 2);
+		const shot = await page.screenshot();
+		const edges = await page.evaluate(
+			async ([png, row]) => {
+				const image = new Image();
+				image.src = `data:image/png;base64,${png}`;
+				await image.decode();
+				const canvas = document.createElement("canvas");
+				canvas.width = image.width;
+				canvas.height = image.height;
+				const context = canvas.getContext("2d");
+				context?.drawImage(image, 0, 0);
+				const pixel = (x: number) =>
+					[...(context?.getImageData(x, row, 1, 1).data ?? [])].slice(0, 3);
+				return {
+					left: pixel(1),
+					right: pixel(image.width - 2),
+					overflow:
+						document.documentElement.scrollWidth -
+						document.documentElement.clientWidth,
+				};
+			},
+			[shot.toString("base64"), y] as const,
+		);
+		expect(edges).toEqual({
+			left: [17, 24, 38],
+			right: [17, 24, 38],
+			overflow: 0,
+		});
+
+		const section = page.getByTestId("release-history");
+		await expect(
+			section.getByRole("heading", { name: RELEASE_HISTORY_TITLE }),
+		).toBeVisible();
+		await expect(section.locator("p")).toHaveText([RELEASE_HISTORY_BODY]);
+		await expect(section.getByRole("link")).toHaveCount(0);
+		await expect(strip.getByRole("link")).toHaveCount(0);
+
+		await page.goto(DETAIL_HREF);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			DETAIL_TITLE,
+		);
+		await expect(page.getByTestId("not-ready-strip")).toHaveCount(0);
+		await expect(page.getByTestId("release-history")).toHaveCount(0);
 	});
 
 	/* ST-018 at 360px: the header is one line, with no menu button, no
