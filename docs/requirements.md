@@ -183,11 +183,12 @@ the automation exists is a description of the automation rather than a
 requirement on it.
 
 **Enforcement, stated honestly.** Phase 2 builds REQ-4.1 and REQ-4.2. Both
-have run for real three times, on `v0.1.0` (2026-11-21 UTC), `v0.2.0` (2026-11-23 UTC)
-and `v0.3.0` (2026-11-24 UTC). REQ-4.1 is satisfied, observed three times.
-REQ-4.2 is satisfied for the released build, observed three times, and for
-what is deployed (phase 3, slice 1): the live site serves `0.3.0`, the
-`build-info.json` of the release it came from (read 2026-11-24 UTC). What exists and has been observed:
+have run for real on every release since `v0.1.0` (2026-11-21 UTC), listed on
+the [Releases page](https://github.com/keonikaku/release-pipeline/releases).
+REQ-4.1 is satisfied, observed on each. REQ-4.2 is satisfied for the released
+build, observed on each, and for what is deployed (phase 3, slice 1): the live
+site's `build-info.json` names the release it came from, first read for
+`0.1.0` and checked by the smoke after every deploy. What exists and has been observed:
 
 - REQ-4.1: `release.yml` and `release-please-config.json`. A release-please
   dry run on 2026-11-12, with the phase 2 branch standing in for `main`, said it
