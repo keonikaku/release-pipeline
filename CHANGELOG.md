@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/keonikaku/release-pipeline/compare/v0.11.0...v0.11.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* remove the unfinished release history section (ST-021, RP-001) ([#45](https://github.com/keonikaku/release-pipeline/issues/45)) ([668a56c](https://github.com/keonikaku/release-pipeline/commit/668a56c9092b73edd38de7e72949402557dfd597))
+
 ## [0.11.0](https://github.com/keonikaku/release-pipeline/compare/v0.10.0...v0.11.0) (2026-12-08)
 
 
