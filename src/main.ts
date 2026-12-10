@@ -304,14 +304,6 @@ export const LEAD =
 export const BYLINE =
 	"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.";
 
-/* ST-021: a section that is deliberately not finished, shipped in its own
-   release so the release manager can judge it not ready and roll it back.
-   Landing page only; the roll forward removes it. */
-export const NOT_READY_TEXT =
-	"Release history: coming soon. This section is not finished yet.";
-export const RELEASE_HISTORY_TITLE = "Release history";
-export const RELEASE_HISTORY_BODY = "TODO";
-
 /** The detail page's h2s, in page order. The landing page has none. */
 export const SECTIONS = [
 	"The flow",
@@ -1165,33 +1157,6 @@ export function renderLanding(root: HTMLElement): void {
 	);
 }
 
-/**
- * The not-ready section (ST-021), landing page only: a thin full-width
- * strip under the site header, then an empty "Release history" heading
- * with only "TODO" under it. No link. Rendered into its own element
- * between the site header and <main>, so the landing page's content is
- * untouched. An h3: the landing page has no h2, and its specs say so.
- */
-export function renderNotReady(container: HTMLElement): void {
-	container.replaceChildren(
-		h(
-			"p",
-			{ class: "not-ready-strip", "data-testid": "not-ready-strip" },
-			NOT_READY_TEXT,
-		),
-		h(
-			"section",
-			{
-				class: "release-history",
-				"aria-labelledby": "release-history-title",
-				"data-testid": "release-history",
-			},
-			h("h3", { id: "release-history-title" }, RELEASE_HISTORY_TITLE),
-			h("p", {}, RELEASE_HISTORY_BODY),
-		),
-	);
-}
-
 /** The detail page: the seven sections, words unchanged, Now live last.
     The way back to the landing page is in the footer (ST-010). */
 export function renderDetail(root: HTMLElement, content: PageContent): void {
@@ -1340,14 +1305,6 @@ const header =
 		: document.querySelector<HTMLElement>("#site-header");
 if (root && header) {
 	renderHeader(header);
-}
-/* ST-021: index.html has the container; detail.html does not. */
-const notReady =
-	typeof document === "undefined"
-		? null
-		: document.querySelector<HTMLElement>("#not-ready");
-if (root && root.dataset.page !== "detail" && notReady) {
-	renderNotReady(notReady);
 }
 const footer =
 	typeof document === "undefined"

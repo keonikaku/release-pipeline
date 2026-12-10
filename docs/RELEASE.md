@@ -223,6 +223,53 @@ forward. Every fact below was observed by Keoni in the GitHub web interface
   known gaps. Nor is the CDN wait path shown to have run (see "Deploying a
   release, or rolling back to one", step 4).
 
+### The ST-021 rollback, observed
+
+Run on 2026-12-08 (UTC). Planned: an unfinished "Release history" section
+(a strip under the header, then a heading with only "TODO") was shipped on
+purpose in its own release. Unlike the drill above, nothing here was a
+rehearsal of a good release: every check passed and the release manager
+decided the live section was not ready. Rolling back was a release decision,
+not a failed check. Times are from the GitHub run pages and the API unless
+marked inferred or not captured.
+
+- **Shipped.** Pull request #43 passed every check (lint, typecheck, test,
+  audit, build, e2e, pr-title) and merged at 07:18:35Z. Release run
+  `48012865856` published `v0.11.0` (07:43:16Z); its `deploy` job finished
+  at 07:44:18Z and `smoke` passed at 07:45:02Z.
+- **Detected and decided.** Keoni, as release manager, judged the live
+  section not ready and decided to roll back to `v0.10.0`. The detect time,
+  the decision time and the decision wording were **not captured**, and no
+  screenshot is in the repo. The reason is in bug
+  [RP-001](bugs/RP-001.pdf): an unfinished section should not ship to
+  production.
+- **First rollback attempt refused.** Deploy run `48013620111`, by hand at
+  07:47:04Z, was stopped by the `prepare` job: the tag input was typed as
+  `rollback`, not a release tag of the form `vMAJOR.MINOR.PATCH`. `deploy`,
+  `smoke` and `record` were skipped, so nothing was deployed. The input check
+  did its job.
+- **Rollback.** Deploy run `48015198061`, by hand from `main` with tag
+  `v0.10.0`, created 07:58:05Z, approved by `keonikaku` at the `github-pages`
+  gate. Jobs: `prepare` 8s, then about 57s before `deploy` started (the
+  approval wait, inferred from job times), `deploy` 11s, `smoke` 54s (15 of
+  15 passed, 0 failed, 0 skipped), `record` 3s; run finished 08:00:28Z. The
+  backout record: `v0.10.0` (`ffa56de`) deployed over `v0.11.0` (`4ed1966`),
+  approver `keonikaku`, live bytes match the stored build (6 of 6 files),
+  2m 14s from the run's creation to smoke green (08:00:19Z). The live
+  `build-info.json` then read version `0.10.0`, commit `ffa56de`.
+- **Timing.** From `v0.11.0` going live (07:44:18Z) to smoke green on
+  `v0.10.0` (08:00:19Z): 16m 01s. That is time live, not detected to
+  restored. Detected to restored, the 15 minute target, cannot be stated
+  because the detect time was not captured.
+- **Roll forward.** The fix removes the strip, the section and its specs by
+  pull request through the normal gates and ships as the next release, the
+  fixed-in version on RP-001. No other release was cut between the rollback
+  and the roll forward (`v0.11.0` was still the latest release when the fix
+  was opened). `v0.11.0` is not to be deployed again.
+- **Gaps against the story.** RP-001 was filed with the roll forward, not
+  before the rollback run, so its first evidence is not a decision recorded
+  at the time.
+
 ### Deploying a release, or rolling back to one
 
 The deploy is phase 3, slice 1, first observed in run `44885617089`. The smoke

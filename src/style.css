@@ -341,29 +341,6 @@ p {
 	outline-offset: -2px;
 }
 
-/* The not-ready strip (ST-021), landing page only. Thin, directly under
-   the fixed header: the negative top margin takes back the body's 3.5rem
-   gap above the content (2.5rem at 30rem and narrower, below). Full width without widening the page: the text
-   stays on the 46rem column and the panel colour is painted out to the
-   edges by a spread shadow, clipped to the strip's own height, so it adds
-   no sideways scroll. --muted on --panel: 6.3:1. No link colour. */
-.not-ready-strip {
-	background: var(--panel);
-	box-shadow: 0 0 0 100vmax var(--panel);
-	clip-path: inset(0 -100vmax);
-	color: var(--muted);
-	font-size: 0.875rem;
-	line-height: 1.5;
-	margin: -3.5rem 0 0;
-	padding: 0.5rem 0;
-}
-.release-history {
-	margin: 2rem 0 3rem;
-}
-.release-history h3 {
-	margin-top: 0;
-}
-
 /* The site footer (ST-010). The links, then a quieter line: the owner,
    the version, the copyright year and, last, the short commit. Items are
    spaced by the flex gap, not by characters, so nothing extra is copied
@@ -405,10 +382,6 @@ p {
 @media (max-width: 30rem) {
 	body {
 		padding-top: calc(var(--header-h) + 2.5rem);
-	}
-	/* ST-021: the strip takes back the body's smaller gap here. */
-	.not-ready-strip {
-		margin-top: -2.5rem;
 	}
 	.gates li {
 		grid-template-columns: minmax(0, 1fr);
