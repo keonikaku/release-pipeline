@@ -115,8 +115,9 @@ The pull request title has to parse as a conventional commit, because merges are
 squash merges and the pull request title becomes the commit subject on `main`.
 That subject is what release-please, in `.github/workflows/release.yml`, reads to
 decide whether the next version is a patch, a minor or a major, and which
-changelog section the change appears under (`release-please-config.json`,
-`changelog-sections`). So this gate is not a style preference. It is the input
+changelog section the change appears under, if any (`release-please-config.json`,
+`changelog-sections`; hidden types such as `docs` appear under none and do not
+open a release pull request on their own). So this gate is not a style preference. It is the input
 to versioning, validated at the only moment it can still be corrected cheaply.
 
 One caveat, open: "the title becomes the commit subject" holds for a pull

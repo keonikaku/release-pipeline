@@ -121,7 +121,10 @@ since is on the
 [Releases page](https://github.com/keonikaku/release-pipeline/releases). On
 every push to `main`,
 `.github/workflows/release.yml` runs release-please, which keeps one release
-pull request open and updates it as changes land. Merging that pull request is
+pull request open and updates it as changes land. Changes typed `docs`,
+`refactor`, `test`, `build` or `chore` are hidden from the changelog and do not
+open a release pull request on their own (`release-please-config.json`; this
+follows release-please's source and has not yet been observed here). Merging that pull request is
 the decision to cut a release. When that happens:
 
 1. release-please tags the merge commit `v<version>` and creates the release as
