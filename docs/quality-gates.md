@@ -43,7 +43,7 @@ than observed, because no non-admin account exists.
 | Code owner review on pipeline files | `.github/CODEOWNERS` with the ruleset | GitHub, ruleset `27090299`, active | yes, by the ruleset's `require_code_owner_review`. Not independently observed, because the sole code owner is also the sole admin. Release pull request 11 changed `.release-please-manifest.json`, which `.github/CODEOWNERS` assigns to `@keonikaku`, and the owner approved it. The rule-suite reports `pull_request: pass` without itemizing code-owner review, so attributing the pass to code-owner review is inferred. No workflow or ruleset change has been through code-owner review. |
 | Linear history, squash merge only | `.github/rulesets/main.json` and repository settings | GitHub, ruleset `27090299`, plus repository settings | yes. Observed: `allow_merge_commit` and `allow_rebase_merge` are both `false`, `allow_squash_merge` is `true` |
 | Release impact and rollback plan stated | `.github/pull_request_template.md` | the person opening the pull request | no, by convention |
-| Dependencies stay current | `.github/dependabot.yml` | Dependabot, weekly, npm and actions | not applicable |
+| Dependencies stay current | `.github/dependabot.yml` | Dependabot, weekly, npm and actions; version-update pull requests paused (`open-pull-requests-limit: 0`), see the file for how to resume | not applicable |
 
 ---
 
@@ -115,8 +115,9 @@ The pull request title has to parse as a conventional commit, because merges are
 squash merges and the pull request title becomes the commit subject on `main`.
 That subject is what release-please, in `.github/workflows/release.yml`, reads to
 decide whether the next version is a patch, a minor or a major, and which
-changelog section the change appears under (`release-please-config.json`,
-`changelog-sections`). So this gate is not a style preference. It is the input
+changelog section the change appears under, if any (`release-please-config.json`,
+`changelog-sections`; hidden types such as `docs` appear under none and do not
+open a release pull request on their own). So this gate is not a style preference. It is the input
 to versioning, validated at the only moment it can still be corrected cheaply.
 
 One caveat, open: "the title becomes the commit subject" holds for a pull
