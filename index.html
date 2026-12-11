@@ -25,7 +25,9 @@
     <!-- Contract with deploy.yml (ST-009): the rollback smoke greps the
          stored build's index.html for this exact tag to decide whether to
          expect the flowchart that replaced the six-step flow diagram.
-         v0.7.0 and earlier have the flow-diagram tag but not this one. Do
+         v0.7.0 and earlier have the flow-diagram tag but not this one. The
+         flowchart moved to flowchart.html in ST-023; this tag, like the
+         flow-diagram tag above, stays here, where deploy.yml greps it. Do
          not rename it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="flowchart" />
     <!-- Contract with deploy.yml (ST-018): the rollback smoke greps the
@@ -34,11 +36,17 @@
          color. v0.8.0 and earlier have neither. Do not rename it or reorder
          its attributes. -->
     <meta name="release-pipeline:feature" content="site-header" />
+    <!-- Contract with deploy.yml (ST-023): the rollback smoke greps the
+         stored build's index.html, detail.html and flowchart.html for this
+         exact tag to decide whether to expect the four-link header (Home,
+         QA, Flowchart, LinkedIn). v0.11.1 and earlier have the site-header
+         tag and three links. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="header-flowchart-link" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- Rendered by src/main.ts (ST-018): Home, QA and LinkedIn, fixed at
-         the top of the page. -->
+    <!-- Rendered by src/main.ts (ST-018, ST-023): Home, QA, Flowchart and
+         LinkedIn, fixed at the top of the page. -->
     <header id="site-header" class="site-header"></header>
     <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
          what the script produced and not on markup shipped alongside it. -->

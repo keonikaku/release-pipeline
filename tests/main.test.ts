@@ -11,12 +11,16 @@ import {
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
+	FLOW_BYPASS_TEXT,
 	FLOW_KEY,
 	FLOW_STEPS,
 	FLOWCHART,
+	FLOWCHART_HREF,
+	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	type FooterBuild,
 	flowLines,
+	flowProblems,
 	GATES,
 	type Gate,
 	HEADER_LINKS,
@@ -31,6 +35,7 @@ import {
 	readServerBuild,
 	releaseCountLine,
 	renderDetail,
+	renderFlowchartPage,
 	renderFooter,
 	renderHeader,
 	renderLanding,
@@ -176,14 +181,15 @@ describe("renderLanding", () => {
 		);
 	});
 
-	/* ST-010: the links moved to the footer. The diagram's link to the
-	   flow text (ST-004) is the only link left in the page body. */
-	it("leaves its links to the footer, but for the diagram's", () => {
+	/* ST-010: the links moved to the footer. ST-023: the flowchart, and
+	   with it the diagram's link to the flow text, moved to its own page,
+	   so the landing page body has no links at all. */
+	it("leaves its links to the footer and the flowchart to its own page", () => {
 		renderLanding(root);
 
-		expect(
-			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
-		).toEqual(["detail.html#flow"]);
+		expect(root.querySelectorAll("a")).toHaveLength(0);
+		expect(root.querySelector("[data-testid='flow-diagram']")).toBeNull();
+		expect(root.querySelector("figure")).toBeNull();
 		expect(root.querySelector("[data-testid='detail-link']")).toBeNull();
 		expect(root.querySelector("[data-testid='landing-links']")).toBeNull();
 	});
@@ -202,11 +208,45 @@ describe("renderLanding", () => {
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
 	});
 
-	/* ST-009: the six-step list is gone, replaced by an ISO 5807 flowchart:
-	   an ordered list in reading order, one item per node, each with its
-	   shape, and the diagram's link to the flow section kept. */
-	it("replaces the six-step list with the flowchart, linked to the full text", () => {
+	it("shows no commit hash and no live check", () => {
 		renderLanding(root);
+
+		expect(root.textContent).not.toMatch(/[0-9a-f]{40}/);
+		expect(root.querySelector("[data-testid='live-check']")).toBeNull();
+		expect(root.querySelector("[data-testid='page-build']")).toBeNull();
+	});
+});
+
+describe("renderFlowchartPage", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	const node = (id: string) => FLOWCHART.find((entry) => entry.id === id);
+
+	/* ST-023: its own h1, then the chart, the key and the link to each
+	   step in full, as the landing page had them. */
+	it("renders its h1 and the flowchart, and nothing else", () => {
+		renderFlowchartPage(root);
+
+		expect(
+			[...root.querySelectorAll("h1")].map((h1) => h1.textContent),
+		).toEqual([FLOWCHART_TITLE]);
+		expect(root.querySelectorAll("h2")).toHaveLength(0);
+		expect(root.querySelectorAll("section")).toHaveLength(0);
+		expect(root.querySelectorAll("figure")).toHaveLength(1);
+		expect(root.querySelector("[data-testid='lead']")).toBeNull();
+		expect(FLOWCHART_HREF).toBe("flowchart.html");
+	});
+
+	/* ST-009: an ordered list in reading order, one item per node, each
+	   with its shape, and the diagram's link to the flow section kept. */
+	it("draws the flowchart, linked to the full text", () => {
+		renderFlowchartPage(root);
 
 		const list = root.querySelector("[data-testid='flow-diagram']");
 		expect(list?.tagName).toBe("OL");
@@ -215,11 +255,8 @@ describe("renderLanding", () => {
 		const labels = items.map(
 			(li) => li.querySelector(".fc-label")?.textContent,
 		);
-		expect(labels).toEqual(FLOWCHART.map((node) => node.label));
+		expect(labels).toEqual(FLOWCHART.map((entry) => entry.label));
 		expect(labels).not.toEqual([...FLOW_STEPS]);
-		for (const step of ["Change", "Gates", "Human approval"]) {
-			expect(labels).not.toContain(step);
-		}
 		expect(
 			root
 				.querySelector("[data-testid='flow-detail-link']")
@@ -227,8 +264,10 @@ describe("renderLanding", () => {
 		).toBe("detail.html#flow");
 	});
 
-	it("draws every item of the approved flow, in reading order", () => {
-		renderLanding(root);
+	/* ST-022, page 2: every node, in order, with every exit said in words.
+	   Nothing else is drawn. */
+	it("reads every node of the corrected flow, in reading order", () => {
+		renderFlowchartPage(root);
 
 		const read = [
 			...root.querySelectorAll("[data-testid='flow-diagram'] > li"),
@@ -239,45 +278,160 @@ describe("renderLanding", () => {
 			"Decision: Checks pass? Yes: Merge to main. No: Back to author to fix.",
 			"Back to author to fix Then: Pull request.",
 			"Merge to main",
-			"Release pull request",
-			"Decision: Release approved? Yes: Release run: tag a draft release. No: End: nothing releases.",
-			"End: nothing releases",
+			"Release pull request: gathers merged changes, same checks",
+			"Decision: Release approved? Yes: Release run: tag a draft release. No: Not merged: release pull request stays open, gathers later changes.",
+			"Not merged: release pull request stays open, gathers later changes Then: Release pull request: gathers merged changes, same checks.",
 			"Release run: tag a draft release",
-			"Decision: Release checks pass? Yes: Deploy approved? No: End: release left as draft.",
-			"End: release left as draft",
-			"Decision: Deploy approved? Yes: Deploy stored build to live site. No: End: nothing deploys.",
-			"End: nothing deploys",
+			"Decision: Release checks pass? Yes: Publish release. No: Draft kept: the fix is a new change.",
+			"Draft kept: the fix is a new change Then: Start: change ready.",
+			"Publish release",
+			"Decision: Deploy approved? Yes: Deploy stored build to live site. No: End: release published, previous release still live.",
+			"End: release published, previous release still live",
 			"Deploy stored build to live site",
-			"Decision: Live checks pass? Yes: Backout record. No: Roll back to last good release.",
+			"Decision: Live checks pass? Yes: Backout record. No: Backout record: live site not verified.",
 			"Backout record",
-			"End: release live",
-			"Manual step: Roll back to last good release",
+			"Decision: Release manager keeps it live? Yes: End: release stays live. No: Roll back: deploy the last good release by hand.",
+			"End: release stays live",
+			"Backout record: live site not verified",
+			"Manual step: Roll back: deploy the last good release by hand",
+			"Approval and live checks, as a deploy",
 			"Backout record",
-			"End: previous release restored",
+			"Previous release restored: the fix is a new change Then: Start: change ready.",
+		]);
+	});
+
+	/* ST-022 AC 2 and 3: nothing that does not exist today, and no dead
+	   end where work really goes on. */
+	it("draws nothing the pipeline does not do today", () => {
+		const labels = FLOWCHART.map((entry) => entry.label).join(" | ");
+		expect(labels).not.toMatch(
+			/nothing releases|stakeholder|second approver|routing|freeze|emergency|fix forward|automatic/i,
+		);
+		expect(node("release-approved")?.no).toBe("not-merged");
+		expect(node("not-merged")?.next).toBe("release-pr");
+		expect(node("checks")?.no).toBe("fix");
+		expect(node("fix")?.next).toBe("pull-request");
+	});
+
+	/* ST-022 AC 4 to 9: publish before the deploy decision; a rejected
+	   deploy ends; failed live checks go through their own record to the
+	   rollback; the release manager's decision after the record; the
+	   rollback's success path loops to the start. */
+	it("publishes, then decides, then keeps the release or rolls it back", () => {
+		expect(node("release-checks")).toMatchObject({
+			yes: "publish",
+			no: "draft-kept",
+		});
+		expect(node("draft-kept")?.next).toBe("start");
+		expect(node("publish")?.next).toBe("deploy-approved");
+		expect(node("deploy-approved")?.no).toBe("end-published");
+		expect(node("end-published")?.shape).toBe("terminator");
+		expect(node("live-checks")).toMatchObject({
+			yes: "record-live",
+			no: "not-verified",
+		});
+		expect(node("not-verified")?.next).toBe("roll-back");
+		expect(node("record-live")?.next).toBe("keeps-live");
+		expect(node("keeps-live")).toMatchObject({
+			shape: "decision",
+			yes: "end-live",
+			no: "roll-back",
+		});
+		expect(node("roll-back")?.shape).toBe("manual");
+		const path: string[] = [];
+		for (let at = node("roll-back"); at; at = node(at.next ?? "")) {
+			path.push(at.id);
+			if (at.id === "start") {
+				break;
+			}
+		}
+		expect(path).toEqual([
+			"roll-back",
+			"rollback-checks",
+			"record-restored",
+			"restored",
+			"start",
+		]);
+	});
+
+	/* ST-022 AC 13: a node the start cannot reach, or one that is not an
+	   end and has no way out, fails the unit gate. */
+	it("has every node reachable from the start, and a way out of every node but an end", () => {
+		expect(flowProblems(FLOWCHART)).toEqual([]);
+
+		const sound = FLOWCHART.map((entry) => ({ ...entry }));
+		const orphan = [
+			...sound,
+			{
+				id: "orphan",
+				shape: "process" as const,
+				label: "Orphan",
+				column: "side" as const,
+				row: 30,
+				next: "start",
+			},
+		];
+		expect(flowProblems(orphan)).toEqual([
+			"orphan cannot be reached from the start",
+		]);
+
+		const stuck = sound.map((entry) => {
+			if (entry.id !== "publish") {
+				return entry;
+			}
+			const { next: _next, ...rest } = entry;
+			return rest;
+		});
+		expect(flowProblems(stuck)).toContain(
+			"publish is not an end and has no way out",
+		);
+		expect(flowProblems(stuck)).toContain(
+			"deploy-approved cannot be reached from the start",
+		);
+
+		expect(
+			flowProblems([
+				{
+					id: "a",
+					shape: "decision",
+					label: "A?",
+					column: "main",
+					row: 1,
+					yes: "b",
+				},
+				{
+					id: "b",
+					shape: "terminator",
+					label: "End: b",
+					column: "main",
+					row: 2,
+					next: "z",
+				},
+			]),
+		).toEqual([
+			"b goes to z, which is not in the chart",
+			"a is a decision without a Yes and a No exit",
+			"b is an end with a way out",
 		]);
 	});
 
 	it("uses each shape for what ISO 5807 says it is for", () => {
-		renderLanding(root);
-		const shapeOf = (label: string) =>
-			[
-				...root.querySelectorAll<HTMLElement>(
-					"[data-testid='flow-diagram'] > li",
-				),
-			]
-				.filter((li) => li.querySelector(".fc-label")?.textContent === label)
-				.map((li) => li.dataset.shape);
+		renderFlowchartPage(root);
+		const shapeOf = (id: string) =>
+			root.querySelector<HTMLElement>(
+				`[data-testid='flow-diagram'] > li[data-node='${id}']`,
+			)?.dataset.shape;
 
-		for (const node of FLOWCHART) {
-			const expected = /^(Start|End):/.test(node.label)
+		for (const entry of FLOWCHART) {
+			const expected = /^(Start|End):/.test(entry.label)
 				? "terminator"
-				: node.label.endsWith("?")
+				: entry.label.endsWith("?")
 					? "decision"
-					: node.id === "roll-back"
+					: entry.id === "roll-back"
 						? "manual"
 						: "process";
-			expect(node.shape).toBe(expected);
-			expect(shapeOf(node.label)).toContain(expected);
+			expect(entry.shape).toBe(expected);
+			expect(shapeOf(entry.id)).toBe(expected);
 		}
 		/* No connector circles, no parallelograms, and no img. */
 		expect(
@@ -291,7 +445,7 @@ describe("renderLanding", () => {
 	});
 
 	it("gives every decision a Yes and a No exit, and every line a head", () => {
-		renderLanding(root);
+		renderFlowchartPage(root);
 
 		for (const li of root.querySelectorAll<HTMLElement>(
 			"[data-testid='flow-diagram'] > li[data-shape='decision']",
@@ -300,8 +454,8 @@ describe("renderLanding", () => {
 				[...li.querySelectorAll(".fc-exit-word")].map((n) => n.textContent),
 			).toEqual(["Yes", "No"]);
 		}
-		/* One drawn line per flow line: a stem down or an arrow across, each
-		   with its arrowhead in style.css, none dashed. */
+		/* One drawn line per flow line: a stem down or an arrow across. The
+		   loops share one arrowhead, into the start. */
 		const lines = flowLines(FLOWCHART);
 		expect(root.querySelectorAll(".fc-stem, .fc-arrow")).toHaveLength(
 			lines.length,
@@ -311,44 +465,103 @@ describe("renderLanding", () => {
 			{ from: "fix", to: "pull-request", kind: "left" },
 			{
 				from: "release-approved",
-				to: "end-no-release",
-				kind: "right",
+				to: "not-merged",
+				kind: "right-up",
 				exit: "No",
 			},
+			{ from: "not-merged", to: "release-pr", kind: "left" },
 			{
 				from: "release-checks",
-				to: "end-release-draft",
+				to: "draft-kept",
 				kind: "right",
 				exit: "No",
 			},
+			{ from: "draft-kept", to: "start", kind: "loop" },
 			{
 				from: "deploy-approved",
-				to: "end-no-deploy",
+				to: "end-published",
 				kind: "right",
 				exit: "No",
 			},
-			{ from: "live-checks", to: "roll-back", kind: "right", exit: "No" },
+			{ from: "live-checks", to: "not-verified", kind: "right", exit: "No" },
+			{ from: "keeps-live", to: "roll-back", kind: "right", exit: "No" },
+			{ from: "restored", to: "start", kind: "loop" },
 		]);
 	});
 
-	/* release.yml: the release is tagged as a draft, the gates run again on
-	   the tagged commit, and only then is it published and deployed. If
-	   anything in that run fails, the release stays a draft. */
-	it("checks the release run before the deploy, or leaves it a draft", () => {
-		const node = (id: string) => FLOWCHART.find((entry) => entry.id === id);
-		const run = node("release-run");
-		expect(run?.label).not.toMatch(/check/i);
-		const checks = node(run?.next ?? "");
-		expect(checks).toMatchObject({
-			shape: "decision",
-			label: "Release checks pass?",
-			yes: "deploy-approved",
-		});
-		expect(node(checks?.no ?? "")).toMatchObject({
-			shape: "terminator",
-			label: "End: release left as draft",
-		});
-		expect(node(checks?.yes ?? "")?.label).toBe("Deploy approved?");
+	/* ST-022 AC 10, D4: each loop to the start leaves from the box that
+	   says why, as one side line in the gutter: across from each source,
+	   one upright piece per row between, up from the lowest, and into the
+	   start with the line's only arrowhead. */
+	it("draws the loops to the start as one side line", () => {
+		renderFlowchartPage(root);
+		const li = (id: string) =>
+			root.querySelector(
+				`[data-testid='flow-diagram'] > li[data-node='${id}']`,
+			);
+
+		for (const id of ["draft-kept", "restored"]) {
+			expect(li(id)?.querySelector(".fc-slot .fc-arrow--loop")).not.toBeNull();
+			expect(li(id)?.textContent).toContain("Then: Start: change ready.");
+		}
+		expect(li("restored")?.querySelector(".fc-gutter--up")).not.toBeNull();
+		expect(li("draft-kept")?.querySelector(".fc-gutter")).toBeNull();
+		expect(li("start")?.querySelector(".fc-slot .fc-loop-in")).not.toBeNull();
+		expect(li("start")?.querySelector(".fc-gutter--down")).not.toBeNull();
+		expect(li("start")?.querySelector(".fc-stem .fc-gutter")).not.toBeNull();
+		expect(root.querySelectorAll(".fc-loop-in")).toHaveLength(1);
+
+		/* Rows 2 to 16: one piece each, drawn by the first node in the
+		   row. */
+		const pieces = [
+			...root.querySelectorAll<HTMLElement>(
+				"[data-testid='flow-diagram'] > li > .fc-gutter",
+			),
+		].map((piece) => piece.parentElement?.dataset.node);
+		const rows = pieces.map((id) => node(id ?? "")?.row);
+		expect(rows).toEqual(Array.from({ length: 15 }, (_, i) => i + 2));
+		expect(pieces.at(-1)).toBe("record-restored");
+	});
+
+	/* ST-022: a down line passes empty rows, and the branch it reaches is
+	   also beside a decision, so it starts at the top of its row. */
+	it("lets a line down pass an empty row into a branch beside a decision", () => {
+		renderFlowchartPage(root);
+		const li = (id: string) =>
+			root.querySelector<HTMLElement>(
+				`[data-testid='flow-diagram'] > li[data-node='${id}']`,
+			);
+
+		expect(li("not-verified")?.style.gridRow).toBe("12 / span 2");
+		expect(li("start")?.style.gridRow).toBe("1");
+		expect(li("roll-back")?.querySelector(".fc-slot")?.className).toBe(
+			"fc-slot fc-slot--beside fc-slot--top",
+		);
+		expect(li("draft-kept")?.querySelector(".fc-slot")?.className).toBe(
+			"fc-slot fc-slot--beside",
+		);
+	});
+
+	/* ST-022 AC 11: the admin bypass is one line under the chart, with a
+	   link to the detail page's Honest limits, and no box or exit. */
+	it("says under the chart that the admin can merge past the checks", () => {
+		renderFlowchartPage(root);
+
+		const bypass = root.querySelector("[data-testid='flowchart-bypass']");
+		expect(bypass?.textContent).toBe(
+			"The admin can merge past a red check or a missing review. See Honest limits.",
+		);
+		expect(bypass?.previousElementSibling?.tagName).toBe("OL");
+		expect(bypass?.querySelector("a")?.getAttribute("href")).toBe(
+			"detail.html#limits",
+		);
+		expect(FLOW_BYPASS_TEXT).toContain("admin");
+		expect(FLOWCHART.some((entry) => /admin|bypass/i.test(entry.label))).toBe(
+			false,
+		);
+		expect(
+			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+		).toEqual(["detail.html#limits", "detail.html#flow"]);
 	});
 
 	it("says in the key that a process step is any step, not only the pipeline's", () => {
@@ -357,26 +570,9 @@ describe("renderLanding", () => {
 		);
 	});
 
-	it("rolls back by hand, then the backout record, then previous release restored", () => {
-		const next = (id: string) => FLOWCHART.find((node) => node.id === id);
-		const rollBack = next(next("live-checks")?.no ?? "");
-		expect(rollBack?.shape).toBe("manual");
-		const record = next(rollBack?.next ?? "");
-		expect(record?.label).toBe("Backout record");
-		const end = next(record?.next ?? "");
-		expect(end).toMatchObject({
-			shape: "terminator",
-			label: "End: previous release restored",
-		});
-		const live = next(next(next("live-checks")?.yes ?? "")?.next ?? "");
-		expect(live).toMatchObject({
-			shape: "terminator",
-			label: "End: release live",
-		});
-	});
-
-	it("shows a key with each shape used, including the trapezoid", () => {
-		renderLanding(root);
+	/* ST-022 AC 14: the key lists every shape used, and no other. */
+	it("shows a key with each shape used and no other", () => {
+		renderFlowchartPage(root);
 
 		const key = root.querySelector("[data-testid='flowchart-key']");
 		const shapes = [...(key?.querySelectorAll("dl > div") ?? [])].map((div) =>
@@ -389,7 +585,7 @@ describe("renderLanding", () => {
 			"manual",
 			"line",
 		]);
-		expect(new Set(FLOWCHART.map((node) => node.shape))).toEqual(
+		expect(new Set(FLOWCHART.map((entry) => entry.shape))).toEqual(
 			new Set(shapes.filter((shape) => shape !== "line")),
 		);
 		expect(
@@ -406,11 +602,32 @@ describe("renderLanding", () => {
 					label: "A",
 					column: "main",
 					row: 1,
-					next: "b",
+					next: "c",
 				},
-				{ id: "b", shape: "process", label: "B", column: "main", row: 3 },
+				{ id: "b", shape: "process", label: "B", column: "main", row: 2 },
+				{ id: "c", shape: "process", label: "C", column: "main", row: 3 },
 			]),
-		).toThrow("no way to draw a to b");
+		).toThrow("no way to draw a to c");
+		expect(() =>
+			flowLines([
+				{
+					id: "a",
+					shape: "process",
+					label: "A",
+					column: "main",
+					row: 1,
+				},
+				{
+					id: "b",
+					shape: "process",
+					label: "B",
+					column: "side",
+					row: 3,
+					next: "c",
+				},
+				{ id: "c", shape: "process", label: "C", column: "main", row: 2 },
+			]),
+		).toThrow("no way to draw b to c");
 		expect(() =>
 			flowLines([
 				{
@@ -423,14 +640,6 @@ describe("renderLanding", () => {
 				},
 			]),
 		).toThrow("not in the chart");
-	});
-
-	it("shows no commit hash and no live check", () => {
-		renderLanding(root);
-
-		expect(root.textContent).not.toMatch(/[0-9a-f]{40}/);
-		expect(root.querySelector("[data-testid='live-check']")).toBeNull();
-		expect(root.querySelector("[data-testid='page-build']")).toBeNull();
 	});
 });
 
@@ -626,22 +835,26 @@ describe("renderDetail", () => {
 	   assembled rather than written, so this file does not contain it either.
 	   Employer names: the list is Nova's to supply, and is kept out of the
 	   repository for the same reason. */
-	it("renders no forbidden word and no home path, on either page", () => {
+	it("renders no forbidden word and no home path, on any page", () => {
 		const landing = document.createElement("main");
 		renderLanding(landing);
+		const chart = document.createElement("main");
+		renderFlowchartPage(chart);
 		renderDetail(root, content());
-		const footers = (["landing", "detail"] as const).map((name) => {
-			const footer = document.createElement("footer");
-			renderFooter(footer, name, { ...page, year: 2026 });
-			return footer;
-		});
+		const footers = (["landing", "detail", "flowchart"] as const).map(
+			(name) => {
+				const footer = document.createElement("footer");
+				renderFooter(footer, name, { ...page, year: 2026 });
+				return footer;
+			},
+		);
 		const header = document.createElement("header");
 		renderHeader(header);
 
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const page of [landing, root, header, ...footers]) {
+		for (const page of [landing, chart, root, header, ...footers]) {
 			const text = page.textContent ?? "";
 			const hrefs = [...page.querySelectorAll("a")]
 				.map((anchor) => anchor.getAttribute("href") ?? "")
@@ -664,7 +877,7 @@ describe("renderHeader", () => {
 		document.body.append(header);
 	});
 
-	it("links Home, QA and LinkedIn, in that order, in the same tab", () => {
+	it("links Home, QA, Flowchart and LinkedIn, in that order, in the same tab", () => {
 		renderHeader(header);
 
 		const links = [...header.querySelectorAll("nav a")];
@@ -686,6 +899,11 @@ describe("renderHeader", () => {
 				href: "https://keonikaku.github.io/",
 			},
 			{
+				id: "header-flowchart-link",
+				text: "Flowchart",
+				href: "flowchart.html",
+			},
+			{
 				id: "header-linkedin-link",
 				text: "LinkedIn",
 				href: "https://www.linkedin.com/in/keonikaku",
@@ -694,7 +912,24 @@ describe("renderHeader", () => {
 		for (const link of links) {
 			expect(link.hasAttribute("target")).toBe(false);
 		}
-		expect(HEADER_LINKS).toHaveLength(3);
+		expect(HEADER_LINKS).toHaveLength(4);
+	});
+
+	/* ST-023 AC 6: on its own page the Flowchart link is the current page;
+	   on the others no header link is. */
+	it("marks the Flowchart link current on the flowchart page only", () => {
+		const current = () =>
+			[...header.querySelectorAll("a[aria-current]")].map((a) => [
+				a.getAttribute("data-testid"),
+				a.getAttribute("aria-current"),
+			]);
+
+		renderHeader(header, "flowchart");
+		expect(current()).toEqual([["header-flowchart-link", "page"]]);
+		for (const page of ["landing", "detail", undefined] as const) {
+			renderHeader(header, page);
+			expect(current()).toEqual([]);
+		}
 	});
 
 	it("names its navigation differently from the footer's", () => {
@@ -715,7 +950,7 @@ describe("renderHeader", () => {
 		renderHeader(header);
 
 		expect(header.querySelectorAll("nav")).toHaveLength(1);
-		expect(header.querySelectorAll("a")).toHaveLength(3);
+		expect(header.querySelectorAll("a")).toHaveLength(4);
 		expect(header.textContent).not.toMatch(/tracker/i);
 	});
 });
@@ -773,6 +1008,17 @@ describe("renderFooter", () => {
 		expect(links().slice(1)).toEqual(
 			FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
 		);
+	});
+
+	/* ST-023 AC 9: the flowchart page's footer starts with the way back,
+	   as the detail page's does. */
+	it("links back to the summary first on the flowchart page", () => {
+		renderFooter(footer, "flowchart", build);
+
+		expect(links()).toEqual([
+			{ id: "landing-link", text: "Back to summary", href: "./" },
+			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+		]);
 	});
 
 	it("names the owner, the version and the year from the build", () => {

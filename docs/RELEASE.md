@@ -1125,7 +1125,9 @@ build without the flowchart is treated as having no header either. Unset
 fails the pull request if either page lacks the marker. Renaming it skips
 the header specs with the notice on every deploy, which is the sign it was
 renamed; change both pages, the grep and the spec together, and keep the
-old string in the grep while older releases are rollback targets.
+old string in the grep while older releases are rollback targets. Since
+ST-023 the header has a fourth link, Flowchart; the site-header marker is
+unchanged and the fourth link has its own skip, next.
 
 What is observed, and where. Locally only, recorded in the pull request's
 description: the step's shell, copied out of `deploy.yml`, gave
@@ -1136,6 +1138,45 @@ against the stored `v0.8.0` build with `EXPECT_SITE_HEADER=0` gave 14
 passed and 1 skipped; the control, unset, gave 14 passed and 1 failed (the
 header spec). Not yet observed: a real deploy run, or a rollback to
 `v0.8.0` on the live site.
+
+**The same skip for the corrected flowchart, its page and the Flowchart
+header link: `EXPECT_FLOWCHART_LOOPS`, `EXPECT_FLOWCHART_PAGE` and
+`EXPECT_HEADER_FLOWCHART_LINK`. Built, not yet observed in a deploy run.**
+Added for ST-022 (the flowchart shows only what happens today: the publish
+step, the loops back, the release manager's keep-or-roll-back decision) and
+ST-023 (the flowchart moves from the landing page to `flowchart.html`, and
+the header gains a fourth link to it). `v0.11.1` has every marker above,
+`flowchart` and `site-header` included, but draws ST-009's chart on the
+landing page under a three-link header, so `main`'s `@smoke` specs would
+fail on a rollback to it. Three new meta tags, none of the old ones
+renamed: in `flowchart.html`,
+`<meta name="release-pipeline:feature" content="flowchart-loops" />` and
+`<meta name="release-pipeline:page" content="flowchart" />`; in
+`index.html`, `detail.html` and `flowchart.html`, all three,
+`<meta name="release-pipeline:feature" content="header-flowchart-link" />`.
+The `flowchart` and `flow-diagram` tags stay in `index.html`, where they
+are grepped, though the chart is no longer there. The same step in `smoke`
+greps for each. Found: the value is 1 and the specs expect the corrected
+chart, on its own page, and four header links. Not found: 0, a
+`::notice::` naming what is checked instead, and the specs expect ST-009's
+chart (its labels kept in `e2e/st009-flowchart.ts`), on the landing page,
+and three header links; the one spec that needs the new page ("moves the
+flowchart to its own page, linked from the header") skips with the reason.
+Each implies the one before: a build without the site header is treated as
+having none of the three, and so on in that order. Unset (the pull request
+`e2e` gate) means expect all three, and "carries the markers the rollback
+smoke reads" fails the pull request if any page lacks its marker. Renaming
+one makes a new build look like `v0.11.1`, so smoke fails on every deploy
+of a build that has it.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave the three
+new outputs 0, with their notices, on the stored `v0.11.1` build (fetched
+with `scripts/verify-release-build.sh v0.11.1`) and 1 on this change's
+build, every other output 1 on both. `main`'s `@smoke` specs against the
+stored `v0.11.1` build with those outputs gave 15 passed and 1 skipped; the
+control, the three left unset, gave 10 passed and 6 failed. Not yet
+observed: a real deploy run, or a rollback to `v0.11.1` on the live site.
 
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next

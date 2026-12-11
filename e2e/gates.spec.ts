@@ -13,9 +13,13 @@ import {
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
+	FLOW_BYPASS_LINK,
+	FLOW_BYPASS_TEXT,
 	FLOW_DETAIL_LINK_TEXT,
 	FLOW_KEY,
 	FLOWCHART,
+	FLOWCHART_HREF,
+	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	GATES,
 	HEADER_LINKS,
@@ -29,6 +33,7 @@ import {
 	summaryLine,
 	TITLE,
 } from "../src/main";
+import { ST009_FLOWCHART } from "./st009-flowchart";
 
 /*
  * In the `e2e` gate these run against `dist` as built by the build job and
@@ -134,6 +139,62 @@ const expectSiteHeader =
 	expectFlowchart && process.env.EXPECT_SITE_HEADER !== "0";
 const siteHeaderSkipReason =
 	"the deployed build predates the site header (EXPECT_SITE_HEADER=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-022): 0 when that build predates the corrected flowchart
+   (v0.11.1 and earlier draw ST-009's chart). Its marker is <meta
+   name="release-pipeline:feature" content="flowchart-loops" /> in
+   flowchart.html. Unset in the e2e gate, and unset means expect the
+   corrected chart. A build without the site header cannot have it, so
+   EXPECT_SITE_HEADER=0 implies it. Without it the flowchart specs expect
+   ST-009's chart, kept in e2e/st009-flowchart.ts. */
+const expectFlowchartLoops =
+	expectSiteHeader && process.env.EXPECT_FLOWCHART_LOOPS !== "0";
+const flowchartLoopsSkipReason =
+	"the deployed build predates the corrected flowchart (EXPECT_FLOWCHART_LOOPS=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-023): 0 when that build has no flowchart page, and so draws
+   the flowchart on the landing page (v0.11.1 and earlier). Its marker is
+   <meta name="release-pipeline:page" content="flowchart" /> in
+   flowchart.html. Unset in the e2e gate, and unset means expect the page.
+   EXPECT_FLOWCHART_LOOPS=0 implies it: both came in the same release. */
+const expectFlowchartPage =
+	expectFlowchartLoops && process.env.EXPECT_FLOWCHART_PAGE !== "0";
+const flowchartPageSkipReason =
+	"the deployed build predates the flowchart page (EXPECT_FLOWCHART_PAGE=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-023): 0 when that build's header has three links, Home, QA
+   and LinkedIn (v0.11.1 and earlier). Its marker is <meta
+   name="release-pipeline:feature" content="header-flowchart-link" /> in
+   index.html, detail.html and flowchart.html. The site-header marker is
+   unchanged, so without this one the header specs expect three links.
+   Unset in the e2e gate, and unset means expect four.
+   EXPECT_FLOWCHART_PAGE=0 implies it: there is no page to link to. */
+const expectHeaderFlowchartLink =
+	expectFlowchartPage && process.env.EXPECT_HEADER_FLOWCHART_LINK !== "0";
+const headerFlowchartLinkSkipReason =
+	"the deployed build predates the Flowchart header link (EXPECT_HEADER_FLOWCHART_LINK=0, read from the stored build)";
+
+/* What the build under test draws, where, and what its header links. */
+const chart: readonly {
+	readonly id: string;
+	readonly shape: string;
+	readonly label: string;
+	readonly yes?: string;
+	readonly no?: string;
+}[] = expectFlowchartLoops ? FLOWCHART : ST009_FLOWCHART;
+const chartPath = expectFlowchartPage ? FLOWCHART_HREF : "./";
+const headerLinks = expectHeaderFlowchartLink
+	? HEADER_LINKS
+	: HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link");
+/* Every page the build has that carries the header and the footer. */
+const sitePages = [
+	"./",
+	DETAIL_HREF,
+	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
+];
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -533,12 +594,16 @@ test.describe("the gate set page", () => {
 				);
 		const moved = FOOTER_LINKS.map(({ href }) => href);
 
+		const back = {
+			id: "landing-link",
+			text: LANDING_LINK_TEXT,
+			href: LANDING_HREF,
+		};
 		for (const [path, first] of [
 			["./", { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }],
-			[
-				DETAIL_HREF,
-				{ id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF },
-			],
+			[DETAIL_HREF, back],
+			/* ST-023: the flowchart page's footer starts with the way back. */
+			...(expectFlowchartPage ? [[FLOWCHART_HREF, back] as const] : []),
 		] as const) {
 			await page.goto(path);
 			const footer = page.getByRole("contentinfo");
@@ -556,7 +621,12 @@ test.describe("the gate set page", () => {
 			const body = await bodyHrefs();
 			expect(body).not.toContain(first.href);
 			if (path === "./") {
-				expect(body).toEqual([`${DETAIL_HREF}#flow`]);
+				/* ST-023: the diagram's link moved with the chart. */
+				expect(body).toEqual(
+					expectFlowchartPage ? [] : [`${DETAIL_HREF}#flow`],
+				);
+			} else if (path === FLOWCHART_HREF) {
+				expect(body).toEqual([FLOW_BYPASS_LINK.href, `${DETAIL_HREF}#flow`]);
 			} else {
 				for (const href of moved.filter((h) => !h.endsWith("RELEASE.md"))) {
 					expect(body).not.toContain(href);
@@ -564,7 +634,8 @@ test.describe("the gate set page", () => {
 			}
 		}
 
-		/* The detail page's "Back to summary" opens the landing page. */
+		/* "Back to summary" opens the landing page. */
+		await page.goto(DETAIL_HREF);
 		await page.getByRole("contentinfo").getByTestId("landing-link").click();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
 		await page.getByRole("contentinfo").getByTestId("detail-link").click();
@@ -692,7 +763,7 @@ test.describe("the gate set page", () => {
 		test.skip(!expectNewLayout, newLayoutSkipReason);
 		test.skip(!expectFlowDiagram, flowDiagramSkipReason);
 
-		await page.goto("./");
+		await page.goto(expectFlowchart ? chartPath : "./");
 
 		const diagram = page.getByRole("figure", {
 			name: /How a change reaches production/,
@@ -706,7 +777,7 @@ test.describe("the gate set page", () => {
 			"Backout record",
 		];
 		if (expectFlowchart) {
-			await expect(diagram.getByRole("listitem")).toHaveCount(FLOWCHART.length);
+			await expect(diagram.getByRole("listitem")).toHaveCount(chart.length);
 			for (const step of sixSteps.slice(0, 5)) {
 				await expect(
 					diagram
@@ -726,28 +797,31 @@ test.describe("the gate set page", () => {
 	/* ST-009: the ISO 5807 flowchart. Every label, in the order a screen
 	   reader reads it, each with its shape; every decision with a Yes and a
 	   No exit that say where they go; and the key, with every shape used.
-	   The labels are imported from the source that renders them. */
+	   The labels are imported from the source that renders them: ST-022's
+	   corrected chart, or ST-009's on a build without its marker (see
+	   chart). Since ST-022, also the loops back to the start, said in
+	   words, and the admin bypass line under the chart. */
 	test("draws the release flowchart with every label, shape and exit @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectFlowchart, flowchartSkipReason);
 
-		await page.goto("./");
+		await page.goto(chartPath);
 
 		const diagram = page.getByRole("figure", {
 			name: /How a change reaches production/,
 		});
 		const items = diagram.getByTestId("flow-diagram").getByRole("listitem");
-		await expect(items).toHaveCount(FLOWCHART.length);
+		await expect(items).toHaveCount(chart.length);
 		await expect(diagram.getByTestId("flowchart-label")).toHaveText(
-			FLOWCHART.map(({ label }) => label),
+			chart.map(({ label }) => label),
 		);
 
 		const labelOf = (id: string | undefined) => {
-			const label = FLOWCHART.find((node) => node.id === id)?.label ?? "";
+			const label = chart.find((node) => node.id === id)?.label ?? "";
 			return /[.?!]$/.test(label) ? label : `${label}.`;
 		};
-		for (const [index, node] of FLOWCHART.entries()) {
+		for (const [index, node] of chart.entries()) {
 			const item = items.nth(index);
 			await expect(item).toHaveAttribute("data-shape", node.shape);
 			await expect(item).toBeVisible();
@@ -758,10 +832,31 @@ test.describe("the gate set page", () => {
 			}
 		}
 		await expect(items.first()).toHaveText("Start: change ready");
-		await expect(items.last()).toHaveText("End: previous release restored");
+		await expect(items.last().getByTestId("flowchart-label")).toHaveText(
+			chart.at(-1)?.label ?? "",
+		);
 		await expect(
 			diagram.locator("li[data-shape='manual']").getByTestId("flowchart-label"),
-		).toHaveText(["Roll back to last good release"]);
+		).toHaveText(
+			chart.filter(({ shape }) => shape === "manual").map(({ label }) => label),
+		);
+
+		/* ST-022: each loop to the start says so, and the admin bypass is
+		   one line under the chart, linked to Honest limits. */
+		if (expectFlowchartLoops) {
+			for (const id of ["draft-kept", "restored"]) {
+				await expect(diagram.locator(`li[data-node='${id}']`)).toContainText(
+					"Then: Start: change ready.",
+				);
+			}
+			const bypass = diagram.getByTestId("flowchart-bypass");
+			await expect(bypass).toHaveText(
+				`${FLOW_BYPASS_TEXT} ${FLOW_BYPASS_LINK.text}.`,
+			);
+			await expect(
+				bypass.getByRole("link", { name: FLOW_BYPASS_LINK.text }),
+			).toHaveAttribute("href", FLOW_BYPASS_LINK.href);
+		}
 
 		const key = diagram.getByTestId("flowchart-key");
 		await expect(key.locator("dt")).toHaveText(
@@ -782,14 +877,14 @@ test.describe("the gate set page", () => {
 		test.skip(!expectFlowchart, flowchartSkipReason);
 
 		await page.setViewportSize({ width: 360, height: 780 });
-		await page.goto("./");
+		await page.goto(chartPath);
 		await expect(page.getByTestId("flow-diagram")).toBeVisible();
 
 		const layout = await page.evaluate(() => {
 			const width = document.documentElement.clientWidth;
 			const drawn = [
 				...document.querySelectorAll(
-					".flowchart .fc-shape, .flowchart .fc-arrow, .flowchart .fc-stem, .flowchart .fc-exit-word, .fc-key dt, .fc-key dd",
+					".flowchart .fc-shape, .flowchart .fc-arrow, .flowchart .fc-stem, .flowchart .fc-loop-in, .flowchart .fc-gutter, .flowchart .fc-exit-word, .fc-key dt, .fc-key dd, .fc-bypass",
 				),
 			];
 			const text = [
@@ -824,21 +919,162 @@ test.describe("the gate set page", () => {
 		expect(layout.overflow).toBe(0);
 		expect(layout.outside).toBe(0);
 		expect(layout.sideGap).toBeGreaterThan(layout.padding);
-		expect(layout.texts).toBeGreaterThan(FLOWCHART.length);
+		expect(layout.texts).toBeGreaterThan(chart.length);
 		expect(layout.smallest).toBeGreaterThanOrEqual(14);
 	});
 
-	/* ST-018: the site header on both pages. Home at the left edge, QA,
-	   LinkedIn at the right edge, each to its address in the same tab; no
-	   tracker link. A navigation landmark named differently from the
-	   footer's. The hrefs are checked rather than followed, so the gate
-	   does not depend on another site. */
-	test("links Home, QA and LinkedIn in the site header on both pages @smoke", async ({
+	/* ST-023: the flowchart on a page of its own, one click from the
+	   header on every page. The landing page keeps its title, lead and
+	   byline and no longer shows the chart; the new page has its own title
+	   and h1, the chart, its key and the link to each step in full.
+	   Followed by clicking, so a broken href fails here. */
+	test("moves the flowchart to its own page, linked from the header @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectFlowchartPage, flowchartPageSkipReason);
+		test.skip(!expectHeaderFlowchartLink, headerFlowchartLinkSkipReason);
+
+		await page.goto("./");
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+		await expect(page.getByTestId("lead")).toHaveText(LEAD);
+		await expect(page.getByTestId("byline")).toHaveText(BYLINE);
+		await expect(page.getByTestId("flow-diagram")).toHaveCount(0);
+		await expect(page.getByRole("figure")).toHaveCount(0);
+
+		for (const from of ["./", DETAIL_HREF]) {
+			await page.goto(from);
+			await page
+				.getByRole("banner")
+				.getByRole("link", { name: "Flowchart", exact: true })
+				.click();
+			await expect(page).toHaveURL(/\/flowchart\.html$/);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				FLOWCHART_TITLE,
+			);
+		}
+		expect(page.context().pages()).toHaveLength(1);
+		await expect(page).toHaveTitle(`${FLOWCHART_TITLE} | release-pipeline`);
+		const diagram = page.getByRole("figure", {
+			name: /How a change reaches production/,
+		});
+		await expect(diagram.getByTestId("flow-diagram")).toBeVisible();
+		await expect(diagram.getByTestId("flowchart-key")).toBeVisible();
+		await expect(
+			page.getByRole("banner").getByTestId("header-flowchart-link"),
+		).toHaveAttribute("aria-current", "page");
+
+		await diagram.getByRole("link", { name: FLOW_DETAIL_LINK_TEXT }).click();
+		await expect(page).toHaveURL(/\/detail\.html#flow$/);
+	});
+
+	/* ST-022, D4: each loop to the start is one thin line up a gutter at
+	   the right, no wider than about 0.75rem, past every branch, with its
+	   only arrowhead at the start's side. Measured in the browser at the
+	   narrowest and a desktop width: the upright pieces share one x and
+	   join with no gap from the start's middle to the lowest loop's
+	   middle; each loop's line across meets it; the line into the start
+	   ends at the start's right edge, at its middle. And the line down
+	   past an empty row ends on the rollback's top edge. Not @smoke: it
+	   depends only on the build. */
+	test("draws each loop to the start as one side line in the gutter", async ({
+		page,
+	}) => {
+		test.skip(!expectFlowchartLoops, flowchartLoopsSkipReason);
+
+		for (const width of [360, 1280]) {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto(chartPath);
+			await expect(page.getByTestId("flow-diagram")).toBeVisible();
+
+			const geometry = await page.evaluate(() => {
+				const box = (node: Element | null) => {
+					const b = node?.getBoundingClientRect();
+					return b
+						? { l: b.left, r: b.right, t: b.top, b: b.bottom }
+						: { l: 0, r: 0, t: 0, b: 0 };
+				};
+				const li = (id: string) =>
+					document.querySelector(`.flowchart > li[data-node='${id}']`);
+				const shape = (id: string) =>
+					box(li(id)?.querySelector(".fc-shape") ?? null);
+				return {
+					list: box(document.querySelector(".flowchart")),
+					listPadding: Number.parseFloat(
+						getComputedStyle(document.querySelector(".flowchart") as Element)
+							.paddingRight,
+					),
+					pieces: [...document.querySelectorAll(".flowchart .fc-gutter")]
+						.map(box)
+						.sort((a, b) => a.t - b.t),
+					into: box(document.querySelector(".fc-loop-in")),
+					loops: [...document.querySelectorAll(".fc-arrow--loop")].map(box),
+					start: shape("start"),
+					sources: ["draft-kept", "restored"].map(shape),
+					sides: [...document.querySelectorAll(".fc-node--side .fc-shape")].map(
+						box,
+					),
+					notVerifiedStem: box(
+						li("not-verified")?.querySelector(".fc-stem") ?? null,
+					),
+					rollBack: shape("roll-back"),
+				};
+			});
+			const near = (a: number, b: number, by = 1) =>
+				expect(Math.abs(a - b)).toBeLessThanOrEqual(by);
+			const { pieces, into, start } = geometry;
+
+			/* One upright line: the same x, end to end, no gaps. */
+			expect(pieces.length).toBeGreaterThan(10);
+			const x = pieces[0]?.l ?? 0;
+			for (const [i, piece] of pieces.entries()) {
+				near(piece.l, x, 0.01);
+				if (i > 0) {
+					near(piece.t, pieces[i - 1]?.b ?? 0);
+				}
+			}
+			/* In the gutter: past every branch, inside the list's padding,
+			   which is about 0.75rem. */
+			expect(geometry.listPadding).toBeLessThanOrEqual(12);
+			expect(x).toBeGreaterThan(geometry.list.r - geometry.listPadding);
+			expect(x).toBeLessThan(geometry.list.r);
+			for (const side of geometry.sides) {
+				expect(x).toBeGreaterThan(side.r);
+			}
+			/* From the start's middle to the lowest loop's middle. */
+			const middle = (b: { t: number; b: number }) => (b.t + b.b) / 2;
+			near(pieces[0]?.t ?? 0, middle(start), 1.5);
+			near(pieces.at(-1)?.b ?? 0, middle(geometry.sources[1] ?? start), 1.5);
+			/* Into the start's right edge at its middle, the gutter's top. */
+			near(into.l, start.r);
+			near(into.t, pieces[0]?.t ?? 0);
+			expect(into.r).toBeGreaterThanOrEqual(x);
+			/* Each loop leaves its box's right edge at the middle and meets the
+			   line. */
+			for (const [i, loop] of geometry.loops.entries()) {
+				const source = geometry.sources[i] ?? start;
+				near(loop.l, source.r);
+				near(loop.t, middle(source) - 0.75, 1.5);
+				expect(loop.r).toBeGreaterThanOrEqual(x);
+			}
+			/* The line down from "live site not verified" passes the empty row
+			   and ends on the rollback's top edge. */
+			near(geometry.notVerifiedStem.b, geometry.rollBack.t);
+		}
+	});
+
+	/* ST-018: the site header on every page. Home at the left edge, QA,
+	   Flowchart (ST-023), LinkedIn at the right edge, each to its address
+	   in the same tab; no tracker link. A navigation landmark named
+	   differently from the footer's. The hrefs are checked rather than
+	   followed, so the gate does not depend on another site; Flowchart is
+	   followed in the flowchart page spec. On a build without the
+	   header-flowchart-link marker, three links (see headerLinks). */
+	test("links Home, QA, Flowchart and LinkedIn in the site header on every page @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
-		for (const path of ["./", DETAIL_HREF]) {
+		for (const path of sitePages) {
 			await page.goto(path);
 			const header = page.getByRole("banner");
 			await expect(header).toBeVisible();
@@ -847,12 +1083,16 @@ test.describe("the gate set page", () => {
 				exact: true,
 			});
 			const links = nav.getByRole("link");
-			await expect(links).toHaveText(HEADER_LINKS.map(({ text }) => text));
-			for (const { id, href } of HEADER_LINKS) {
+			await expect(links).toHaveText(headerLinks.map(({ text }) => text));
+			for (const { id, href } of headerLinks) {
 				const link = nav.getByTestId(id);
 				await expect(link).toHaveAttribute("href", href);
 				await expect(link).not.toHaveAttribute("target", /.*/);
 			}
+			/* ST-023: the current page, on the flowchart page only. */
+			await expect(nav.locator("a[aria-current]")).toHaveCount(
+				path === FLOWCHART_HREF ? 1 : 0,
+			);
 			await expect(header).not.toContainText(/tracker/i);
 
 			/* Two navigation landmarks, two different names. */
@@ -883,7 +1123,7 @@ test.describe("the gate set page", () => {
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
-		for (const path of ["./", DETAIL_HREF]) {
+		for (const path of sitePages) {
 			await page.goto(path);
 			await expect(page.getByTestId("footer-commit")).toBeAttached();
 
@@ -914,13 +1154,16 @@ test.describe("the gate set page", () => {
 			}
 		}
 
-		/* Keyboard focus: the first Tab lands on Home, and its outline is
-		   drawn and clears 3:1 against the page background. */
-		await page.goto("./");
-		await page.mouse.move(0, 0);
-		await page.keyboard.press("Tab");
+		/* Keyboard focus: on every page the first Tab lands on Home
+		   (ST-023 AC 8), and its outline is drawn and clears 3:1 against the
+		   page background. */
+		for (const path of sitePages) {
+			await page.goto(path);
+			await page.mouse.move(0, 0);
+			await page.keyboard.press("Tab");
+			await expect(page.getByTestId("header-home-link")).toBeFocused();
+		}
 		const focused = page.getByTestId("header-home-link");
-		await expect(focused).toBeFocused();
 		const outline = await focused.evaluate((a) => {
 			const rgb = (value: string) =>
 				(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
@@ -1060,7 +1303,7 @@ test.describe("the gate set page", () => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
 		await page.setViewportSize({ width: 1280, height: 800 });
-		for (const path of ["./", DETAIL_HREF]) {
+		for (const path of sitePages) {
 			await page.goto(path);
 			const header = page.getByRole("banner");
 			await expect(header).toBeVisible();
@@ -1091,10 +1334,19 @@ test.describe("the gate set page", () => {
 				(headerBox?.y ?? 0) + (headerBox?.height ?? 0),
 			);
 
-			await page.mouse.wheel(0, 900);
-			await expect
-				.poll(() => page.evaluate(() => window.scrollY))
-				.toBeGreaterThan(0);
+			/* Scrolled, where the page is long enough to scroll: since
+			   ST-023 the landing page is the intro alone and fits in the
+			   window at this size. The detail and flowchart pages scroll. */
+			const scrolls = await page.evaluate(
+				() => document.documentElement.scrollHeight > window.innerHeight,
+			);
+			expect(scrolls).toBe(path !== "./");
+			if (scrolls) {
+				await page.mouse.wheel(0, 900);
+				await expect
+					.poll(() => page.evaluate(() => window.scrollY))
+					.toBeGreaterThan(0);
+			}
 			expect(await bottom()).toBe(0);
 			await expect(page.getByTestId("header-home-link")).toBeInViewport();
 
@@ -1131,19 +1383,20 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-018 at 360px: the header is one line, with no menu button, no
-	   sideways scroll, and every link a tap target of at least 24 by 24
-	   px. Not @smoke: it depends only on the build. */
+	/* ST-018 at 360px, four links since ST-023 (AC 7): the header is one
+	   line on every page, with no menu button, no sideways scroll, and
+	   every link a tap target of at least 24 by 24 px. Not @smoke: it
+	   depends only on the build. */
 	test("fits the header on one line at 360px with 24px tap targets", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
 		await page.setViewportSize({ width: 360, height: 780 });
-		for (const path of ["./", DETAIL_HREF]) {
+		for (const path of sitePages) {
 			await page.goto(path);
 			const header = page.getByRole("banner");
-			await expect(header.getByRole("link")).toHaveCount(HEADER_LINKS.length);
+			await expect(header.getByRole("link")).toHaveCount(headerLinks.length);
 			await expect(header.getByRole("button")).toHaveCount(0);
 
 			const layout = await page.evaluate(() => {
@@ -1216,14 +1469,29 @@ test.describe("the gate set page", () => {
 		expect(await landing.text()).toContain(
 			'<meta name="release-pipeline:feature" content="flowchart" />',
 		);
-		/* ST-010 and ST-018: on both pages; deploy.yml greps both. */
-		for (const served of [landing, detailPage]) {
+		/* ST-023 and ST-022: the flowchart page and its chart, in
+		   flowchart.html; deploy.yml greps them there. */
+		const chartPage = await request.get(FLOWCHART_HREF);
+		expect(chartPage.status()).toBe(200);
+		expect(await chartPage.text()).toContain(
+			'<meta name="release-pipeline:page" content="flowchart" />',
+		);
+		expect(await chartPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="flowchart-loops" />',
+		);
+		/* ST-010 and ST-018: on both older pages; deploy.yml greps both.
+		   The flowchart page carries them too. ST-023: the four-link
+		   header, on all three; deploy.yml greps all three. */
+		for (const served of [landing, detailPage, chartPage]) {
 			const html = await served.text();
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="site-footer" />',
 			);
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="site-header" />',
+			);
+			expect(html).toContain(
+				'<meta name="release-pipeline:feature" content="header-flowchart-link" />',
 			);
 		}
 	});
@@ -1233,6 +1501,7 @@ test.describe("the gate set page", () => {
 	for (const [name, path] of [
 		["landing", "./"],
 		["detail", DETAIL_HREF],
+		["flowchart", FLOWCHART_HREF],
 	] as const) {
 		test(`the ${name} page does not scroll sideways at 360px`, async ({
 			page,
@@ -1241,6 +1510,9 @@ test.describe("the gate set page", () => {
 			await page.goto(path);
 			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 			if (name === "landing") {
+				await expect(page.getByTestId("lead")).toBeVisible();
+			}
+			if (name === "flowchart") {
 				await expect(page.getByTestId("flow-diagram")).toBeVisible();
 			}
 			if (name === "detail") {
@@ -1304,6 +1576,7 @@ test.describe("the gate set page", () => {
 		page.on("request", (request) => requested.push(request.url()));
 
 		await page.goto("./", { waitUntil: "networkidle" });
+		await page.goto(FLOWCHART_HREF, { waitUntil: "networkidle" });
 		await page.goto(DETAIL_HREF, { waitUntil: "networkidle" });
 		await page
 			.getByRole("button", { name: "Check what the server is serving now" })
@@ -1331,6 +1604,10 @@ test.describe("the gate set page", () => {
 		if (expectLanding) {
 			await page.goto("./");
 			await expect(page.getByTestId("lead")).toBeVisible();
+		}
+		if (expectFlowchartPage) {
+			await page.goto(FLOWCHART_HREF);
+			await expect(page.getByTestId("flow-diagram")).toBeVisible();
 		}
 		await page.goto(detail);
 		await expect(page.getByTestId("gates").locator("li").first()).toBeVisible();
