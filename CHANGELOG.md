@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/keonikaku/release-pipeline/compare/v0.11.1...v0.12.0) (2026-12-11)
+
+
+### Features
+
+* correct the release flowchart and move it to its own page (ST-022, ST-023) ([#48](https://github.com/keonikaku/release-pipeline/issues/48)) ([80309be](https://github.com/keonikaku/release-pipeline/commit/80309be0da64fea173fb6e20e61c42b0cbcdd7be))
+
 ## [0.11.1](https://github.com/keonikaku/release-pipeline/compare/v0.11.0...v0.11.1) (2026-12-10)
 
 
