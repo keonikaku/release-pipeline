@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The release flowchart | release-pipeline</title>
+    <meta
+      name="description"
+      content="How a change reaches production, step by step: every check, approval and way back, drawn as an ISO 5807 flowchart."
+    />
+    <!-- Contract with deploy.yml (ST-023): the rollback smoke greps the
+         stored build's flowchart.html for this exact tag to decide whether
+         to expect the flowchart on this page rather than on the landing
+         page. v0.11.1 and earlier have no such page. Do not rename it or
+         reorder its attributes. -->
+    <meta name="release-pipeline:page" content="flowchart" />
+    <!-- Contract with deploy.yml (ST-022): the rollback smoke greps the
+         stored build's flowchart.html for this exact tag to decide whether
+         to expect the corrected flowchart (the publish step, the loops back
+         and the release manager's keep-or-roll-back decision) rather than
+         the ST-009 chart. v0.11.1 and earlier have the flowchart tag in
+         index.html but not this one. Do not rename it or reorder its
+         attributes. -->
+    <meta name="release-pipeline:feature" content="flowchart-loops" />
+    <!-- The site footer (ST-010) and the site header (ST-018), as on the
+         other pages. deploy.yml greps these two in index.html and
+         detail.html; they are here so the page says what it has. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
+    <meta name="release-pipeline:feature" content="site-header" />
+    <!-- Contract with deploy.yml (ST-023): the rollback smoke greps the
+         stored build's index.html, detail.html and flowchart.html for this
+         exact tag to decide whether to expect the four-link header (Home,
+         QA, Flowchart, LinkedIn). v0.11.1 and earlier have the site-header
+         tag and three links. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="header-flowchart-link" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Rendered by src/main.ts (ST-018, ST-023): Home, QA, Flowchart and
+         LinkedIn, fixed at the top of the page. -->
+    <header id="site-header" class="site-header"></header>
+    <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
+         what the script produced and not on markup shipped alongside it. -->
+    <main id="app" data-page="flowchart"></main>
+    <!-- Rendered by src/main.ts (ST-010): the links, the version, the
+         year and the commit, all set at build time. -->
+    <footer id="site-footer" class="site-footer"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -430,9 +430,11 @@ review and have not yet run in a real deploy or release. Each stays marked
 only with that run's ID.
 
 - **The landing page.** Merged, pull request 26 (`73ea5ee`). Since ST-001
-  the root page is the short version (the title, the intro and, since
-  ST-004, the flow diagram, an ISO 5807 flowchart with a key since ST-009; since ST-010 its links are in a footer on both
-  pages, with the version, the copyright year and the short commit, all set
+  the root page is the short version (the title and the intro; from
+  ST-004 to ST-023 also the flow diagram, an ISO 5807 flowchart with a key since ST-009, which since ST-023 is on its own
+  page, `flowchart.html`, linked from the header, and since ST-022 shows the publish step, the loops back and the
+  release manager's keep-or-roll-back decision; since ST-010 its links are in a footer on every
+  page, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest
   limits and, last, now live. The detail page's gate list and release list are generated at build; the hand-written

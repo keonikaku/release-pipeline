@@ -3,7 +3,8 @@
 A deliberately small web application, and the path a change to it has to take to
 reach production.
 
-The application is two small pages: a short landing page and a detail page.
+The application is three small pages: a short landing page, a detail page
+and the release flowchart.
 That is on purpose. What this repository is about is the gate set in front of
 `main`, the release procedure written down before the automation that
 performs it, and the branch rules kept as configuration in the

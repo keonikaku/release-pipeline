@@ -300,6 +300,20 @@ jobs:
       # index.html and detail.html, and both must have it. Without it the
       # header specs skip with a notice. Renaming it skips them with the
       # notice on every deploy, which is the sign it was renamed.
+      #
+      # The same again for the corrected flowchart (ST-022), its own page
+      # (ST-023) and the header's fourth link to it (ST-023). v0.11.1 has
+      # every marker above, flowchart and site-header included, but draws
+      # ST-009's chart on the landing page under a three-link header, so
+      # each has its own new tag; none of the tags above changes. In the
+      # stored build's flowchart.html: <meta name="release-pipeline:feature"
+      # content="flowchart-loops" /> and <meta name="release-pipeline:page"
+      # content="flowchart" />; in index.html, detail.html and
+      # flowchart.html, all three: <meta name="release-pipeline:feature"
+      # content="header-flowchart-link" />. Without them the specs expect
+      # ST-009's chart, on the landing page, and three header links.
+      # Renaming one makes a new build look like v0.11.1, so smoke fails on
+      # every deploy of a build that has it, with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -347,6 +361,26 @@ jobs:
             echo "expect_site_header=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the site header; its smoke spec is skipped."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="flowchart-loops"' stored-site/flowchart.html 2>/dev/null; then
+            echo "expect_flowchart_loops=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_flowchart_loops=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the corrected flowchart; the ST-009 flowchart is checked instead."
+          fi
+          if grep -qF 'name="release-pipeline:page" content="flowchart"' stored-site/flowchart.html 2>/dev/null; then
+            echo "expect_flowchart_page=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_flowchart_page=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the flowchart page; the flowchart is checked on the landing page instead."
+          fi
+          if grep -qF 'name="release-pipeline:feature" content="header-flowchart-link"' stored-site/index.html 2>/dev/null &&
+            grep -qF 'name="release-pipeline:feature" content="header-flowchart-link"' stored-site/detail.html 2>/dev/null &&
+            grep -qF 'name="release-pipeline:feature" content="header-flowchart-link"' stored-site/flowchart.html 2>/dev/null; then
+            echo "expect_header_flowchart_link=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_header_flowchart_link=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the Flowchart header link; three header links are checked instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -385,6 +419,9 @@ jobs:
           EXPECT_SITE_FOOTER: ${{ steps.features.outputs.expect_site_footer }}
           EXPECT_FLOWCHART: ${{ steps.features.outputs.expect_flowchart }}
           EXPECT_SITE_HEADER: ${{ steps.features.outputs.expect_site_header }}
+          EXPECT_FLOWCHART_LOOPS: ${{ steps.features.outputs.expect_flowchart_loops }}
+          EXPECT_FLOWCHART_PAGE: ${{ steps.features.outputs.expect_flowchart_page }}
+          EXPECT_HEADER_FLOWCHART_LINK: ${{ steps.features.outputs.expect_header_flowchart_link }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.

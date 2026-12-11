@@ -2,12 +2,14 @@
  * The whole application, small on purpose (this file and evidence.ts): see
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
- * It renders two pages (ST-001), the header both share (ST-018: Home, QA
- * and LinkedIn) and the footer both share (ST-010: the links, the version
- * and the build). The landing page is the short version:
- * the title, the intro (ST-003: the lead and the byline) and the flow
- * diagram (ST-004), drawn as an ISO 5807 flowchart since ST-009. The detail
- * page has
+ * It renders three pages: the landing page and the detail page (ST-001)
+ * and, since ST-023, the release flowchart on a page of its own. All three
+ * share the header (ST-018: Home, QA, Flowchart and LinkedIn) and the
+ * footer (ST-010: the links, the version and the build). The landing page
+ * is the short version: the title and the intro (ST-003: the lead and the
+ * byline). The flowchart page has the release flow drawn as an ISO 5807
+ * flowchart (ST-009, corrected by ST-022), which was on the landing page
+ * until ST-023 moved it. The detail page has
  * the release flow, the gate set this repository's own pull requests have to
  * pass, the rollbacks, the proof, the releases, the limits and, last, the
  * live check. The gate data below is the single source of truth for what the
@@ -315,13 +317,16 @@ export const SECTIONS = [
 	"Now live",
 ] as const;
 
-/* The two pages and the links between them. Relative, like everything else
-   the page fetches or links to on its own site, so both work from a domain
+/* The pages and the links between them. Relative, like everything else
+   the page fetches or links to on its own site, so each works from a domain
    root or from the project subpath. "./" rather than "index.html" so the
    way back lands on the address a reader would share. */
 export const DETAIL_HREF = "detail.html";
 export const LANDING_HREF = "./";
 export const DETAIL_TITLE = "The detail";
+/* The flowchart's own page (ST-023), next to the detail page. */
+export const FLOWCHART_HREF = "flowchart.html";
+export const FLOWCHART_TITLE = "The release flowchart";
 /* The footer's way between the pages (ST-010): to the detail page on the
    landing page, back to the landing page on the detail page. */
 export const DETAIL_LINK_TEXT = "The detail";
@@ -343,15 +348,18 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 ];
 
 /* The site header's links (ST-018), left to right: Home at the left edge,
-   QA, LinkedIn at the right edge. Absolute, and none of them on this site.
-   QA goes to the portfolio home too until it has a page of its own. Same
-   tab: no target attribute. */
+   QA, Flowchart (ST-023), LinkedIn at the right edge. Flowchart is the one
+   link to a page on this site, so it is relative like the footer's way
+   between the pages; the others are absolute. QA goes to the portfolio
+   home too until it has a page of its own. Same tab: no target
+   attribute. */
 export const PORTFOLIO_URL = "https://keonikaku.github.io/";
 export const HEADER_LINKS: readonly (EvidenceLink & {
 	readonly id: string;
 })[] = [
 	{ id: "header-home-link", text: "Home", href: PORTFOLIO_URL },
 	{ id: "header-qa-link", text: "QA", href: PORTFOLIO_URL },
+	{ id: "header-flowchart-link", text: "Flowchart", href: FLOWCHART_HREF },
 	{
 		id: "header-linkedin-link",
 		text: "LinkedIn",
@@ -373,7 +381,7 @@ export interface FooterBuild extends BuildId {
 	readonly year: number;
 }
 
-export type PageName = "landing" | "detail";
+export type PageName = "landing" | "detail" | "flowchart";
 
 /** "v0.6.0" for "0.6.0". */
 export function versionLabel(version: string): string {
@@ -429,11 +437,22 @@ export const FLOW_DETAIL_HREF = `${DETAIL_HREF}#flow`;
 export const FLOW_DETAIL_LINK_TEXT = "Read each step in full";
 
 /*
- * The release flowchart (ST-009), drawn with ISO 5807 symbols: a rounded
- * terminator for the start and each end, a rectangle for a process step, a
- * diamond for a decision with a Yes and a No exit, a trapezoid for a manual
- * step, and flow lines with arrowheads. No connector circles are needed, so
- * none are drawn. No flow line is dashed.
+ * The release flowchart (ST-009, corrected by ST-022), drawn with ISO 5807
+ * symbols: a rounded terminator for the start and each end, a rectangle for
+ * a process step, a diamond for a decision with a Yes and a No exit, a
+ * trapezoid for a manual step, and flow lines with arrowheads. No connector
+ * circles: a loop back to the start is drawn as one thin line up the right
+ * side, in a gutter of its own. No flow line is dashed.
+ *
+ * ST-022: only what the pipeline does today, each node traced to the
+ * workflow, the ruleset or docs/RELEASE.md line it comes from (listed in
+ * the story and its pull request). Work that goes back goes where it really
+ * goes: a fix to the same pull request, an unmerged release pull request
+ * back to itself, and a fix after failed release checks or a rollback back
+ * to the start, as a new change. A rollback after failed live checks, or
+ * when the release manager does not keep a live release, is shown on its
+ * success path only. The admin's way past the merge rules is a line of text
+ * under the chart (FLOW_BYPASS), not a box.
  *
  * The nodes are listed in reading order, which is the order a screen reader
  * reads them: the main path, each No branch right after the decision it
@@ -502,7 +521,7 @@ export const FLOWCHART: readonly FlowNode[] = [
 	{
 		id: "release-pr",
 		shape: "process",
-		label: "Release pull request",
+		label: "Release pull request: gathers merged changes, same checks",
 		column: "main",
 		row: 5,
 		next: "release-approved",
@@ -514,14 +533,15 @@ export const FLOWCHART: readonly FlowNode[] = [
 		column: "main",
 		row: 6,
 		yes: "release-run",
-		no: "end-no-release",
+		no: "not-merged",
 	},
 	{
-		id: "end-no-release",
-		shape: "terminator",
-		label: "End: nothing releases",
+		id: "not-merged",
+		shape: "process",
+		label: "Not merged: release pull request stays open, gathers later changes",
 		column: "side",
-		row: 6,
+		row: 5,
+		next: "release-pr",
 	},
 	{
 		id: "release-run",
@@ -537,38 +557,47 @@ export const FLOWCHART: readonly FlowNode[] = [
 		label: "Release checks pass?",
 		column: "main",
 		row: 8,
-		yes: "deploy-approved",
-		no: "end-release-draft",
+		yes: "publish",
+		no: "draft-kept",
 	},
 	{
-		id: "end-release-draft",
-		shape: "terminator",
-		label: "End: release left as draft",
+		id: "draft-kept",
+		shape: "process",
+		label: "Draft kept: the fix is a new change",
 		column: "side",
 		row: 8,
+		next: "start",
+	},
+	{
+		id: "publish",
+		shape: "process",
+		label: "Publish release",
+		column: "main",
+		row: 9,
+		next: "deploy-approved",
 	},
 	{
 		id: "deploy-approved",
 		shape: "decision",
 		label: "Deploy approved?",
 		column: "main",
-		row: 9,
+		row: 10,
 		yes: "deploy",
-		no: "end-no-deploy",
+		no: "end-published",
 	},
 	{
-		id: "end-no-deploy",
+		id: "end-published",
 		shape: "terminator",
-		label: "End: nothing deploys",
+		label: "End: release published, previous release still live",
 		column: "side",
-		row: 9,
+		row: 10,
 	},
 	{
 		id: "deploy",
 		shape: "process",
 		label: "Deploy stored build to live site",
 		column: "main",
-		row: 10,
+		row: 11,
 		next: "live-checks",
 	},
 	{
@@ -576,31 +605,56 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "decision",
 		label: "Live checks pass?",
 		column: "main",
-		row: 11,
+		row: 12,
 		yes: "record-live",
-		no: "roll-back",
+		no: "not-verified",
 	},
 	{
 		id: "record-live",
 		shape: "process",
 		label: "Backout record",
 		column: "main",
-		row: 12,
-		next: "end-live",
+		row: 13,
+		next: "keeps-live",
+	},
+	{
+		id: "keeps-live",
+		shape: "decision",
+		label: "Release manager keeps it live?",
+		column: "main",
+		row: 14,
+		yes: "end-live",
+		no: "roll-back",
 	},
 	{
 		id: "end-live",
 		shape: "terminator",
-		label: "End: release live",
+		label: "End: release stays live",
 		column: "main",
-		row: 13,
+		row: 15,
+	},
+	{
+		id: "not-verified",
+		shape: "process",
+		label: "Backout record: live site not verified",
+		column: "side",
+		row: 12,
+		next: "roll-back",
 	},
 	{
 		id: "roll-back",
 		shape: "manual",
-		label: "Roll back to last good release",
+		label: "Roll back: deploy the last good release by hand",
 		column: "side",
-		row: 11,
+		row: 14,
+		next: "rollback-checks",
+	},
+	{
+		id: "rollback-checks",
+		shape: "process",
+		label: "Approval and live checks, as a deploy",
+		column: "side",
+		row: 15,
 		next: "record-restored",
 	},
 	{
@@ -608,23 +662,35 @@ export const FLOWCHART: readonly FlowNode[] = [
 		shape: "process",
 		label: "Backout record",
 		column: "side",
-		row: 12,
-		next: "end-restored",
+		row: 16,
+		next: "restored",
 	},
 	{
-		id: "end-restored",
-		shape: "terminator",
-		label: "End: previous release restored",
+		id: "restored",
+		shape: "process",
+		label: "Previous release restored: the fix is a new change",
 		column: "side",
-		row: 13,
+		row: 17,
+		next: "start",
 	},
 ];
 
-/** How a flow line is drawn: straight down to the next row, right from a
-    decision to the branch beside it, right then up to a branch above, or
-    left from a branch back to the main path. Each is drawn with an
-    arrowhead at its end. */
-export type FlowLineKind = "down" | "right" | "right-up" | "left";
+/* The line under the chart (ST-022): the admin's way past the merge rules,
+   as text, not a box or an exit. "Honest limits" links to the detail
+   page's section that sets it out. */
+export const FLOW_BYPASS_TEXT =
+	"The admin can merge past a red check or a missing review. See";
+export const FLOW_BYPASS_LINK = {
+	text: "Honest limits",
+	href: `${DETAIL_HREF}#limits`,
+} as const satisfies EvidenceLink;
+
+/** How a flow line is drawn: down the same column (past empty rows, if
+    any), right from a decision to the branch beside it, right then up to a
+    branch above, left from a branch back to the main path, or, from a
+    branch, up the side gutter to the start (a loop: the work starts again
+    as a new change). Each is drawn with an arrowhead at its end. */
+export type FlowLineKind = "down" | "right" | "right-up" | "left" | "loop";
 
 export interface FlowLine {
 	readonly from: string;
@@ -639,8 +705,19 @@ export interface FlowLine {
     throws on any it cannot, rather than drawing it wrong. */
 export function flowLines(nodes: readonly FlowNode[]): FlowLine[] {
 	const byId = new Map(nodes.map((node) => [node.id, node]));
+	const first = nodes[0];
 	const kind = (from: FlowNode, to: FlowNode): FlowLineKind => {
-		if (to.column === from.column && to.row === from.row + 1) {
+		/* Down the same column, through rows that column leaves empty. */
+		if (
+			to.column === from.column &&
+			to.row > from.row &&
+			!nodes.some(
+				(other) =>
+					other.column === from.column &&
+					other.row > from.row &&
+					other.row < to.row,
+			)
+		) {
 			return "down";
 		}
 		if (from.column === "main" && to.column === "side") {
@@ -651,8 +728,15 @@ export function flowLines(nodes: readonly FlowNode[]): FlowLine[] {
 				return "right-up";
 			}
 		}
-		if (from.column === "side" && to.column === "main" && to.row === from.row) {
-			return "left";
+		if (from.column === "side" && to.column === "main") {
+			if (to.row === from.row) {
+				return "left";
+			}
+			/* Only the start is reached by the side gutter, and only from
+			   below: the line runs up past everything else. */
+			if (to === first && to.row < from.row) {
+				return "loop";
+			}
 		}
 		throw new Error(`no way to draw ${from.id} to ${to.id}`);
 	};
@@ -671,6 +755,54 @@ export function flowLines(nodes: readonly FlowNode[]): FlowLine[] {
 				? [line(node, node.next)]
 				: [],
 	);
+}
+
+/** What is wrong with a chart as a flow (ST-022): a node the start cannot
+    reach, a node that is not an end but has no way out, an end with a way
+    out, or a decision without both exits. Empty for a sound chart. Pure,
+    so the unit gate holds FLOWCHART to it. The first node is the start. */
+export function flowProblems(nodes: readonly FlowNode[]): string[] {
+	const problems: string[] = [];
+	const byId = new Map(nodes.map((node) => [node.id, node]));
+	const exits = (node: FlowNode): string[] =>
+		[node.next, node.yes, node.no].filter(
+			(id): id is string => id !== undefined,
+		);
+	const isEnd = (node: FlowNode) =>
+		node.shape === "terminator" && node.label.startsWith("End:");
+
+	const reached = new Set<string>();
+	const queue = nodes.slice(0, 1);
+	while (queue.length > 0) {
+		const node = queue.shift();
+		if (!node || reached.has(node.id)) {
+			continue;
+		}
+		reached.add(node.id);
+		for (const id of exits(node)) {
+			const to = byId.get(id);
+			if (to) {
+				queue.push(to);
+			} else {
+				problems.push(`${node.id} goes to ${id}, which is not in the chart`);
+			}
+		}
+	}
+	for (const node of nodes) {
+		if (!reached.has(node.id)) {
+			problems.push(`${node.id} cannot be reached from the start`);
+		}
+		if (node.shape === "decision" && !(node.yes && node.no)) {
+			problems.push(`${node.id} is a decision without a Yes and a No exit`);
+		}
+		if (isEnd(node) && exits(node).length > 0) {
+			problems.push(`${node.id} is an end with a way out`);
+		}
+		if (!isEnd(node) && exits(node).length === 0) {
+			problems.push(`${node.id} is not an end and has no way out`);
+		}
+	}
+	return problems;
 }
 
 /** The key's entries: each shape the chart uses, and what it means. */
@@ -977,13 +1109,88 @@ function visuallyHidden(text: string): HTMLSpanElement {
 	return h("span", { class: "visually-hidden" }, text);
 }
 
+/* Where each node sits and which lines it draws, worked out once for the
+   whole chart from its lines. */
+interface FlowLayout {
+	readonly lines: readonly FlowLine[];
+	readonly byId: ReadonlyMap<string, FlowNode>;
+	/* Branches a decision's right line goes into: centred on the
+	   decision's middle. */
+	readonly beside: ReadonlySet<string>;
+	/* Of those, the ones a down line also goes into: their shape starts at
+	   the top of the row, where the down line ends, and is at least as tall
+	   as a decision, so the right line still meets its middle. */
+	readonly besideFromAbove: ReadonlySet<string>;
+	/* How many rows each node's item spans: more than one when its down
+	   line passes empty rows. */
+	readonly span: ReadonlyMap<string, number>;
+	/* The loops to the start (ST-022): the start, the lowest loop's
+	   source, which turns the line up the gutter, and one node per row in
+	   between, which draws that row's piece of the gutter line. */
+	readonly loopTarget?: string;
+	readonly lowestLoop?: string;
+	readonly gutter: ReadonlySet<string>;
+}
+
+function flowLayout(nodes: readonly FlowNode[]): FlowLayout {
+	const lines = flowLines(nodes);
+	const byId = new Map(nodes.map((node) => [node.id, node]));
+	const into = (kind: FlowLineKind) =>
+		new Set(lines.filter((line) => line.kind === kind).map((line) => line.to));
+	const beside = into("right");
+	const fromAbove = into("down");
+	const span = new Map(
+		lines
+			.filter((line) => line.kind === "down")
+			.map((line) => [
+				line.from,
+				(byId.get(line.to)?.row ?? 0) - (byId.get(line.from)?.row ?? 0),
+			]),
+	);
+
+	const loops = lines.filter((line) => line.kind === "loop");
+	const target = byId.get(loops[0]?.to ?? "");
+	const lowest = loops
+		.map((line) => byId.get(line.from))
+		.reduce<FlowNode | undefined>(
+			(low, node) => (node && (!low || node.row > low.row) ? node : low),
+			undefined,
+		);
+	const gutter = new Set<string>();
+	if (target && lowest) {
+		for (let row = target.row + 1; row < lowest.row; row++) {
+			const drawer =
+				nodes.find((node) => node.row === row) ??
+				nodes.find(
+					(node) => node.row < row && node.row + (span.get(node.id) ?? 1) > row,
+				);
+			if (drawer && !gutter.has(drawer.id)) {
+				gutter.add(drawer.id);
+			}
+		}
+	}
+	return {
+		lines,
+		byId,
+		beside,
+		besideFromAbove: new Set([...beside].filter((id) => fromAbove.has(id))),
+		span,
+		...(target ? { loopTarget: target.id } : {}),
+		...(lowest ? { lowestLoop: lowest.id } : {}),
+		gutter,
+	};
+}
+
+function decoration(className: string): HTMLSpanElement {
+	return h("span", { class: className, "aria-hidden": "true" });
+}
+
 function renderFlowNode(
 	node: FlowNode,
 	following: FlowNode | undefined,
-	lines: readonly FlowLine[],
-	byId: ReadonlyMap<string, FlowNode>,
-	besideDecision: boolean,
+	layout: FlowLayout,
 ): HTMLLIElement {
+	const { lines, byId } = layout;
 	const labelOf = (id: string) => byId.get(id)?.label ?? id;
 	/* A sentence's end, unless the label already has one ("Deploy
 	   approved?"), so a screen reader never reads "?." */
@@ -1006,6 +1213,12 @@ function renderFlowNode(
 		),
 	);
 
+	const slotClass = [
+		"fc-slot",
+		...(layout.beside.has(node.id) ? ["fc-slot--beside"] : []),
+		...(layout.besideFromAbove.has(node.id) ? ["fc-slot--top"] : []),
+	].join(" ");
+	const slot = h("span", { class: slotClass }, shape);
 	const item = h(
 		"li",
 		{
@@ -1013,25 +1226,28 @@ function renderFlowNode(
 			"data-node": node.id,
 			"data-shape": node.shape,
 		},
-		h(
-			"span",
-			{ class: `fc-slot${besideDecision ? " fc-slot--beside" : ""}` },
-			shape,
-		),
+		slot,
 	);
-	item.style.gridRow = String(node.row);
+	const rows = layout.span.get(node.id) ?? 1;
+	item.style.gridRow =
+		rows > 1 ? `${node.row} / span ${rows}` : String(node.row);
 	item.style.gridColumn = node.column === "main" ? "1" : "2";
 
 	for (const line of own) {
 		/* The line itself, decoration. A down line is a stem under the shape
-		   that fills the rest of the row; the others are drawn across. */
-		item.append(
-			h("span", {
-				class:
-					line.kind === "down" ? "fc-stem" : `fc-arrow fc-arrow--${line.kind}`,
-				"aria-hidden": "true",
-			}),
-		);
+		   that fills the rest of its rows; a loop leaves the shape's side at
+		   its middle, so it is drawn in the slot; the others are drawn
+		   across the item. */
+		if (line.kind === "down") {
+			item.append(decoration("fc-stem"));
+		} else if (line.kind === "loop") {
+			slot.append(decoration("fc-arrow fc-arrow--loop"));
+			if (node.id === layout.lowestLoop) {
+				slot.append(decoration("fc-gutter fc-gutter--up"));
+			}
+		} else {
+			item.append(decoration(`fc-arrow fc-arrow--${line.kind}`));
+		}
 		/* A line into a trapezoid reaches a little further: its slanted
 		   side starts inside its box. */
 		if (line.kind === "right" && byId.get(line.to)?.shape === "manual") {
@@ -1045,6 +1261,19 @@ function renderFlowNode(
 	   row, so the line meets its bottom whatever the row's height. */
 	if (lines.some((line) => line.kind === "right-up" && line.to === node.id)) {
 		item.classList.add("fc-node--fill");
+	}
+	/* The side line to the start: its arrowhead into the start's side,
+	   then down the gutter to the bottom of the start's row (in the stem),
+	   one piece per row below it, and up from the lowest loop. */
+	if (node.id === layout.loopTarget) {
+		slot.append(
+			decoration("fc-loop-in"),
+			decoration("fc-gutter fc-gutter--down"),
+		);
+		item.querySelector(".fc-stem")?.append(decoration("fc-gutter"));
+	}
+	if (layout.gutter.has(node.id)) {
+		item.append(decoration("fc-gutter"));
 	}
 
 	/* The exits, in words. A decision's Yes and No are shown on its lines;
@@ -1072,17 +1301,14 @@ function renderFlowNode(
 	return item;
 }
 
-/* The flow as an ISO 5807 flowchart (ST-009), replacing ST-004's six-step
-   list. An ordered list in reading order, so each label and each exit is
-   text a screen reader reads in flow order; style.css places each item in
-   its row and column and draws the shapes and the lines. A figure, not a
-   section, because the landing page has no h2. */
+/* The flow as an ISO 5807 flowchart (ST-009, corrected by ST-022). An
+   ordered list in reading order, so each label and each exit is text a
+   screen reader reads in flow order; style.css places each item in its row
+   and column and draws the shapes and the lines. Under it, the admin
+   bypass line, the key and the caption. A figure, not a section: the
+   flowchart page (ST-023) has its h1 and no h2. */
 function renderFlowDiagram(): HTMLElement {
-	const lines = flowLines(FLOWCHART);
-	const byId = new Map(FLOWCHART.map((node) => [node.id, node]));
-	const beside = new Set(
-		lines.filter((line) => line.kind === "right").map((line) => line.to),
-	);
+	const layout = flowLayout(FLOWCHART);
 	return h(
 		"figure",
 		{ class: "flow-diagram", "aria-labelledby": "flow-diagram-caption" },
@@ -1090,14 +1316,19 @@ function renderFlowDiagram(): HTMLElement {
 			"ol",
 			{ class: "flowchart", "data-testid": "flow-diagram" },
 			...FLOWCHART.map((node, index) =>
-				renderFlowNode(
-					node,
-					FLOWCHART[index + 1],
-					lines,
-					byId,
-					beside.has(node.id),
-				),
+				renderFlowNode(node, FLOWCHART[index + 1], layout),
 			),
+		),
+		h(
+			"p",
+			{ class: "fc-bypass", "data-testid": "flowchart-bypass" },
+			`${FLOW_BYPASS_TEXT} `,
+			h(
+				"a",
+				{ href: FLOW_BYPASS_LINK.href, "data-testid": "flowchart-bypass-link" },
+				FLOW_BYPASS_LINK.text,
+			),
+			".",
 		),
 		h(
 			"div",
@@ -1141,9 +1372,10 @@ function renderFlowDiagram(): HTMLElement {
 	);
 }
 
-/** The landing page: the intro and the flowchart (ST-009). The links
-    are in the footer (ST-010). No full commit hash: the build line lives
-    with the live check, and the footer shows only the short commit. */
+/** The landing page: the intro, and nothing else since the flowchart
+    moved to its own page (ST-023), linked from the header. The links are
+    in the footer (ST-010). No full commit hash: the build line lives with
+    the live check, and the footer shows only the short commit. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
 		h(
@@ -1153,6 +1385,15 @@ export function renderLanding(root: HTMLElement): void {
 			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
 		),
+	);
+}
+
+/** The flowchart page (ST-023): its h1, then the flowchart, its key and
+    the link to each step in full, as they were on the landing page. The
+    way back to the landing page is in the footer, as on the detail page. */
+export function renderFlowchartPage(root: HTMLElement): void {
+	root.replaceChildren(
+		h("header", { class: "intro" }, h("h1", {}, FLOWCHART_TITLE)),
 		renderFlowDiagram(),
 	);
 }
@@ -1175,11 +1416,13 @@ export function renderDetail(root: HTMLElement, content: PageContent): void {
 }
 
 /**
- * The site header (ST-018), the same on both pages: Home, QA and LinkedIn,
- * one line, fixed at the top by style.css. A navigation landmark with its
- * own name, so it is not confused with the footer's.
+ * The site header (ST-018), the same on every page: Home, QA, Flowchart
+ * (ST-023) and LinkedIn, one line, fixed at the top by style.css. A
+ * navigation landmark with its own name, so it is not confused with the
+ * footer's. On the flowchart page its own link says so with
+ * aria-current="page"; nothing changes how it looks.
  */
-export function renderHeader(header: HTMLElement): void {
+export function renderHeader(header: HTMLElement, page?: PageName): void {
 	header.replaceChildren(
 		h(
 			"nav",
@@ -1188,7 +1431,21 @@ export function renderHeader(header: HTMLElement): void {
 				"ul",
 				{ class: "site-header-links", "data-testid": "header-links" },
 				...HEADER_LINKS.map(({ id, text, href }) =>
-					h("li", {}, h("a", { href, "data-testid": id }, text)),
+					h(
+						"li",
+						{},
+						h(
+							"a",
+							{
+								href,
+								"data-testid": id,
+								...(page === "flowchart" && href === FLOWCHART_HREF
+									? { "aria-current": "page" }
+									: {}),
+							},
+							text,
+						),
+					),
 				),
 			),
 		),
@@ -1196,8 +1453,9 @@ export function renderHeader(header: HTMLElement): void {
 }
 
 /**
- * The site footer (ST-010), the same on both pages but for its first link:
- * the detail page from the landing page, the way back from the detail page.
+ * The site footer (ST-010), the same on every page but for its first link:
+ * the detail page from the landing page, the way back from the detail page
+ * and the flowchart page (ST-023).
  * Then the repository, the runbook and the releases; then the owner, the
  * version and the copyright line; last, the short commit.
  *
@@ -1285,8 +1543,15 @@ const root =
 	typeof document === "undefined"
 		? null
 		: document.querySelector<HTMLElement>("#app");
-/* One script for both pages; detail.html marks its root. */
-if (root?.dataset.page === "detail") {
+/* One script for every page; detail.html and flowchart.html mark their
+   root. */
+const pageName: PageName =
+	root?.dataset.page === "detail"
+		? "detail"
+		: root?.dataset.page === "flowchart"
+			? "flowchart"
+			: "landing";
+if (root && pageName === "detail") {
 	renderDetail(root, {
 		gates: GATES,
 		releases: __RELEASES__,
@@ -1296,6 +1561,8 @@ if (root?.dataset.page === "detail") {
 			read: () => readServerBuild(fetch.bind(window)),
 		},
 	});
+} else if (root && pageName === "flowchart") {
+	renderFlowchartPage(root);
 } else if (root) {
 	renderLanding(root);
 }
@@ -1304,14 +1571,14 @@ const header =
 		? null
 		: document.querySelector<HTMLElement>("#site-header");
 if (root && header) {
-	renderHeader(header);
+	renderHeader(header, pageName);
 }
 const footer =
 	typeof document === "undefined"
 		? null
 		: document.querySelector<HTMLElement>("#site-footer");
 if (root && footer) {
-	renderFooter(footer, root.dataset.page === "detail" ? "detail" : "landing", {
+	renderFooter(footer, pageName, {
 		...__BUILD__,
 		year: __BUILD_YEAR__,
 	});

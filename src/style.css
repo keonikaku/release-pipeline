@@ -406,14 +406,16 @@ p {
 	width: 1px;
 }
 
-/* The release flowchart (ST-009), ISO 5807 symbols. Two columns: the main
-   path down the left, each No branch on the right. Every item is placed in
-   its row and column by src/main.ts; the list keeps reading order. Lines
-   are --muted, shapes are outlined in --decor, both over 3:1 against the
-   background. Every line is solid and ends in an arrowhead; nothing here
-   is dashed, because a dashed border means "inferred" elsewhere on the
-   site. Rows have no gap: a line is drawn from the bottom of one shape to
-   the bottom of its row, which is the top of the next shape. */
+/* The release flowchart (ST-009, corrected by ST-022), ISO 5807 symbols.
+   Two columns: the main path down the left, each No branch on the right,
+   and past them a narrow gutter for the one line that loops back up to
+   the start. Every item is placed in its row and column by src/main.ts;
+   the list keeps reading order. Lines are --muted, shapes are outlined in
+   --decor, both over 3:1 against the background. Every line is solid and
+   ends in an arrowhead; nothing here is dashed, because a dashed border
+   means "inferred" elsewhere on the site. Rows have no gap: a line is
+   drawn from the bottom of one shape to the bottom of its row, which is
+   the top of the next shape. */
 .flow-diagram {
 	--gap: 1.5rem;
 	--stem: 2.5rem;
@@ -431,7 +433,18 @@ p {
 	/* Half a rem short of its column, so on a narrow screen the right-hand
 	   branches keep a little air on the outside, past the page's padding. */
 	--side-w: min(100% - 0.5rem, 14rem);
+	/* The loop line to the start runs down the middle of this, right of
+	   the branches (ST-022). */
+	--gutter: 0.75rem;
 	margin: 0;
+}
+/* On a narrow screen a decision's label wraps to four lines; a taller
+   diamond keeps its first and last line inside the outline (ST-022, the
+   release manager's decision). */
+@media (max-width: 30rem) {
+	.flow-diagram {
+		--dia-h: 8rem;
+	}
 }
 .flowchart {
 	column-gap: var(--gap);
@@ -439,7 +452,7 @@ p {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 0 var(--gutter) 0 0;
 }
 .fc-node {
 	display: flex;
@@ -470,6 +483,13 @@ p {
 /* The branch a line climbs into fills its row, so the line meets it. */
 .fc-node--fill .fc-slot {
 	flex: 1;
+}
+/* A branch beside a decision that a line also comes down into (ST-022):
+   its shape starts at the top of the row, where that line's arrowhead is,
+   and is at least as tall as the decision, so the line across still meets
+   its middle. */
+.fc-slot--beside.fc-slot--top {
+	align-items: stretch;
 }
 
 /* The shapes. Opaque, and above the lines, so a line can start inside a
@@ -629,6 +649,62 @@ p {
 	top: calc(-1 * var(--head) - var(--stroke) / 2);
 }
 
+/* The loop back to the start (ST-022), one thin line up the gutter. Each
+   branch that loops leaves its shape's side at the middle, across to the
+   gutter; the lowest turns up it. One piece per row between draws the
+   gutter line itself, and at the top it turns into the start's side, the
+   only arrowhead on it. Drawn without a head where lines join. */
+.fc-arrow--loop {
+	border-top: var(--stroke) solid var(--line);
+	left: var(--side-w);
+	right: calc(-1 * (var(--gutter) / 2 + var(--stroke) / 2));
+	top: calc(50% - var(--stroke) / 2);
+}
+.fc-arrow--loop::after {
+	content: none;
+}
+.fc-loop-in,
+.fc-gutter {
+	pointer-events: none;
+	position: absolute;
+}
+.fc-loop-in {
+	border-top: var(--stroke) solid var(--line);
+	left: calc(50% + var(--box-w) / 2);
+	right: calc(-1 * (100% + var(--gap) + var(--gutter) / 2 + var(--stroke) / 2));
+	top: calc(50% - var(--stroke) / 2);
+}
+.fc-loop-in::after {
+	border-bottom: var(--head) solid transparent;
+	border-right: var(--head-length) solid var(--line);
+	border-top: var(--head) solid transparent;
+	content: "";
+	left: 0;
+	position: absolute;
+	top: calc(-1 * var(--head) - var(--stroke) / 2);
+}
+/* Every upright piece of the gutter line is drawn the same way, from the
+   same left edge, so the pieces line up to the pixel. In a row it fills
+   the row; beside the start it runs from the start's middle down, and
+   beside the lowest loop from the top down to its middle. */
+.fc-gutter {
+	border-left: var(--stroke) solid var(--line);
+	bottom: 0;
+	top: 0;
+}
+.fc-gutter--down {
+	top: calc(50% - var(--stroke) / 2);
+}
+.fc-gutter--up {
+	bottom: calc(50% - var(--stroke) / 2);
+}
+.fc-node--main .fc-gutter {
+	left: calc(200% + var(--gap) + var(--gutter) / 2 - var(--stroke) / 2);
+}
+.fc-node--side .fc-gutter {
+	left: calc(100% + var(--gutter) / 2 - var(--stroke) / 2);
+}
+
 /* Yes on the line down, No on the line across. */
 .fc-exit {
 	color: var(--muted);
@@ -645,6 +721,13 @@ p {
 .fc-exit--no {
 	left: calc(50% + var(--dia-w) / 2 + 0.2rem);
 	top: calc(var(--dia-h) / 2 - 1.45rem);
+}
+
+/* The admin bypass, a line of text under the chart (ST-022), not a box. */
+.fc-bypass {
+	color: var(--muted);
+	font-size: 0.95rem;
+	margin: 1.5rem 0 0;
 }
 
 /* The key: each shape the chart uses, and what it means. */
