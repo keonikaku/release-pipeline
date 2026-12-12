@@ -381,6 +381,12 @@ jobs:
             echo "expect_header_flowchart_link=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the Flowchart header link; three header links are checked instead."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="unified-header"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)" -eq 4 ]; then
+            echo "expect_unified_header=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_unified_header=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the unified header (ST-032); its header is checked against the old Home/QA/Flowchart/LinkedIn shape instead."
+          fi
           if [ "$(grep -lF 'name="release-pipeline:feature" content="deployment-rules"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)" -eq 4 ]; then
             echo "expect_deployment_rules=1" >> "$GITHUB_OUTPUT"
           else
@@ -428,6 +434,7 @@ jobs:
           EXPECT_FLOWCHART_LOOPS: ${{ steps.features.outputs.expect_flowchart_loops }}
           EXPECT_FLOWCHART_PAGE: ${{ steps.features.outputs.expect_flowchart_page }}
           EXPECT_HEADER_FLOWCHART_LINK: ${{ steps.features.outputs.expect_header_flowchart_link }}
+          EXPECT_UNIFIED_HEADER: ${{ steps.features.outputs.expect_unified_header }}
           EXPECT_DEPLOYMENT_RULES: ${{ steps.features.outputs.expect_deployment_rules }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never

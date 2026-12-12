@@ -28,6 +28,7 @@ import {
 	GATES,
 	type Gate,
 	HEADER_LINKS,
+	HEADER_NAME_LINK,
 	HEADER_NAV_LABEL,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
@@ -1051,8 +1052,13 @@ describe("renderHeader", () => {
 		document.body.append(header);
 	});
 
-	it("links Home, QA, Flowchart and LinkedIn, in that order, in the same tab", () => {
+	it("names the site, linking home, then LinkedIn, Contact, QA and RM, in that order, in the same tab", () => {
 		renderHeader(header);
+
+		const name = header.querySelector(".site-header-name");
+		expect(name?.getAttribute("data-testid")).toBe(HEADER_NAME_LINK.id);
+		expect(name?.textContent).toBe(HEADER_NAME_LINK.text);
+		expect(name?.getAttribute("href")).toBe("https://keonikaku.github.io/");
 
 		const links = [...header.querySelectorAll("nav a")];
 		expect(
@@ -1063,9 +1069,14 @@ describe("renderHeader", () => {
 			})),
 		).toEqual([
 			{
-				id: "header-home-link",
-				text: "Home",
-				href: "https://keonikaku.github.io/",
+				id: "header-linkedin-link",
+				text: "LinkedIn",
+				href: "https://www.linkedin.com/in/keonikaku",
+			},
+			{
+				id: "header-contact-link",
+				text: "Contact",
+				href: "mailto:keonikaku@gmail.com",
 			},
 			{
 				id: "header-qa-link",
@@ -1073,42 +1084,16 @@ describe("renderHeader", () => {
 				href: "https://keonikaku.github.io/qa/",
 			},
 			{
-				id: "header-flowchart-link",
-				text: "Flowchart",
-				href: "flowchart.html",
-			},
-			{
-				id: "header-linkedin-link",
-				text: "LinkedIn",
-				href: "https://www.linkedin.com/in/keonikaku",
+				id: "header-rm-link",
+				text: "RM",
+				href: "https://keonikaku.github.io/release-pipeline/",
 			},
 		]);
+		expect(name?.hasAttribute("target")).toBe(false);
 		for (const link of links) {
 			expect(link.hasAttribute("target")).toBe(false);
 		}
 		expect(HEADER_LINKS).toHaveLength(4);
-	});
-
-	/* ST-023 AC 6: on its own page the Flowchart link is the current page;
-	   on the others no header link is. */
-	it("marks the Flowchart link current on the flowchart page only", () => {
-		const current = () =>
-			[...header.querySelectorAll("a[aria-current]")].map((a) => [
-				a.getAttribute("data-testid"),
-				a.getAttribute("aria-current"),
-			]);
-
-		renderHeader(header, "flowchart");
-		expect(current()).toEqual([["header-flowchart-link", "page"]]);
-		for (const page of [
-			"landing",
-			"detail",
-			"deployment-rules",
-			undefined,
-		] as const) {
-			renderHeader(header, page);
-			expect(current()).toEqual([]);
-		}
 	});
 
 	it("names its navigation differently from the footer's", () => {
@@ -1129,7 +1114,7 @@ describe("renderHeader", () => {
 		renderHeader(header);
 
 		expect(header.querySelectorAll("nav")).toHaveLength(1);
-		expect(header.querySelectorAll("a")).toHaveLength(4);
+		expect(header.querySelectorAll("a")).toHaveLength(5);
 		expect(header.textContent).not.toMatch(/tracker/i);
 	});
 });
