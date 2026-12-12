@@ -1181,7 +1181,8 @@ observed: a real deploy run, or a rollback to `v0.11.1` on the live site.
 **The same skip for the deployment rules page, `EXPECT_DEPLOYMENT_RULES`.
 Built, not yet observed in a deploy run.** Added for ST-025: a page,
 `deployment-rules.html`, that states the first deploy rule (no production
-deploy 10:00 to 16:00 US Eastern, Monday to Friday) with the status "Rule
+deploy 10:00 to 16:00 US Eastern, Monday to Friday except US holidays,
+which are open) with the status "Rule
 written, not enforced yet", linked from every page's footer and from a short
 note on the landing page. Nothing checks the rule: no workflow, ruleset or
 environment looks at the time, and nothing stops a deploy by the time of
