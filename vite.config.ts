@@ -98,8 +98,9 @@ export default defineConfig({
 		   Source maps are in it so a browser failure in CI points at a line of
 		   source rather than at a column of bundled output. */
 		sourcemap: true,
-		/* Three pages: the landing page and the detail page (ST-001), and
-		   the flowchart page (ST-023). Each is listed, because Vite builds
+		/* Four pages: the landing page and the detail page (ST-001), the
+		   flowchart page (ST-023) and the deployment rules page (ST-025).
+		   Each is listed, because Vite builds
 		   only index.html unless told otherwise. index.html keeps the
 		   landing marker deploy.yml reads. */
 		rolldownOptions: {
@@ -107,6 +108,7 @@ export default defineConfig({
 				index: "index.html",
 				detail: "detail.html",
 				flowchart: "flowchart.html",
+				"deployment-rules": "deployment-rules.html",
 			},
 		},
 	},

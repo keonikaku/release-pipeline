@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVIDENCE, type Evidence, REPO } from "../src/evidence";
 import {
+	BACKLOG_STATUS,
 	type BuildId,
 	BYLINE,
 	builtFromLine,
@@ -8,6 +9,9 @@ import {
 	compareBuild,
 	comparisonLine,
 	copyrightLine,
+	DEPLOYMENT_RULES_HREF,
+	DEPLOYMENT_RULES_LINK,
+	DEPLOYMENT_RULES_TITLE,
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
@@ -30,10 +34,16 @@ import {
 	LEAD,
 	type LiveCheck,
 	type PageContent,
+	PLANNED_STATUS,
 	parseChangelog,
 	type Release,
+	RULE_STATUS,
+	RULES_GATES,
+	RULES_LIMIT,
+	RULES_NOTE,
 	readServerBuild,
 	releaseCountLine,
+	renderDeploymentRulesPage,
 	renderDetail,
 	renderFlowchartPage,
 	renderFooter,
@@ -182,12 +192,14 @@ describe("renderLanding", () => {
 	});
 
 	/* ST-010: the links moved to the footer. ST-023: the flowchart, and
-	   with it the diagram's link to the flow text, moved to its own page,
-	   so the landing page body has no links at all. */
+	   with it the diagram's link to the flow text, moved to its own page.
+	   ST-025: the one link left in the body is the deployment rules note. */
 	it("leaves its links to the footer and the flowchart to its own page", () => {
 		renderLanding(root);
 
-		expect(root.querySelectorAll("a")).toHaveLength(0);
+		expect(
+			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+		).toEqual([DEPLOYMENT_RULES_HREF]);
 		expect(root.querySelector("[data-testid='flow-diagram']")).toBeNull();
 		expect(root.querySelector("figure")).toBeNull();
 		expect(root.querySelector("[data-testid='detail-link']")).toBeNull();
@@ -206,6 +218,24 @@ describe("renderLanding", () => {
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
+	});
+
+	/* ST-025 AC 11: one or two sentences that name "Deployment rules",
+	   carry the status words and link to the page. */
+	it("ends the intro with the deployment rules note, linked", () => {
+		renderLanding(root);
+
+		const note = root.querySelector(".intro [data-testid='rules-note']");
+		expect(note?.textContent).toBe(RULES_NOTE);
+		expect(RULES_NOTE).toBe(
+			"Deployment rules: no production deploys 10:00-16:00 US Eastern on weekdays. Rule written, not enforced yet.",
+		);
+		expect(RULES_NOTE.split(/(?<=\.)\s/)).toHaveLength(2);
+		const link = note?.querySelector("a");
+		expect(link?.textContent).toBe("Deployment rules");
+		expect(link?.getAttribute("href")).toBe("deployment-rules.html");
+		expect(note?.textContent).toContain(RULE_STATUS);
+		expect(root.querySelector(".intro")?.lastElementChild).toBe(note);
 	});
 
 	it("shows no commit hash and no live check", () => {
@@ -840,21 +870,23 @@ describe("renderDetail", () => {
 		renderLanding(landing);
 		const chart = document.createElement("main");
 		renderFlowchartPage(chart);
+		const rules = document.createElement("main");
+		renderDeploymentRulesPage(rules);
 		renderDetail(root, content());
-		const footers = (["landing", "detail", "flowchart"] as const).map(
-			(name) => {
-				const footer = document.createElement("footer");
-				renderFooter(footer, name, { ...page, year: 2026 });
-				return footer;
-			},
-		);
+		const footers = (
+			["landing", "detail", "flowchart", "deployment-rules"] as const
+		).map((name) => {
+			const footer = document.createElement("footer");
+			renderFooter(footer, name, { ...page, year: 2026 });
+			return footer;
+		});
 		const header = document.createElement("header");
 		renderHeader(header);
 
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const page of [landing, chart, root, header, ...footers]) {
+		for (const page of [landing, chart, rules, root, header, ...footers]) {
 			const text = page.textContent ?? "";
 			const hrefs = [...page.querySelectorAll("a")]
 				.map((anchor) => anchor.getAttribute("href") ?? "")
@@ -865,6 +897,166 @@ describe("renderDetail", () => {
 				expect(haystack).not.toMatch(board);
 			}
 		}
+	});
+});
+
+describe("renderDeploymentRulesPage", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	const rows = (): Readonly<Record<string, string>> =>
+		Object.fromEntries(
+			[...root.querySelectorAll("[data-testid='rule-rows'] > div")].map(
+				(row) => [
+					row.querySelector("dt")?.textContent ?? "",
+					row.querySelector("dd")?.textContent ?? "",
+				],
+			),
+		);
+
+	/* AC 1. */
+	it("renders its h1, Deployment rules, once", () => {
+		renderDeploymentRulesPage(root);
+
+		expect(
+			[...root.querySelectorAll("h1")].map((h1) => h1.textContent),
+		).toEqual([DEPLOYMENT_RULES_TITLE]);
+		expect(DEPLOYMENT_RULES_TITLE).toBe("Deployment rules");
+		expect(DEPLOYMENT_RULES_HREF).toBe("deployment-rules.html");
+	});
+
+	/* AC 2, 3, 8: the rule, production, each site's status; the status
+	   next to the rule, exactly. */
+	it("states gate 1 with its status next to it and where it applies", () => {
+		renderDeploymentRulesPage(root);
+
+		const gate = root.querySelector("[data-testid='rules-gate-1']");
+		expect(gate?.querySelector("h2")?.textContent).toBe(
+			"Gate 1: no deploy during US business hours",
+		);
+		expect(gate?.querySelector("h2")?.nextElementSibling?.textContent).toBe(
+			"Rule written, not enforced yet",
+		);
+		expect(RULE_STATUS).toBe("Rule written, not enforced yet");
+
+		const table = rows();
+		expect(table.Rule).toContain(
+			"No release to production 10:00 to 16:00 US Eastern, Monday to Friday.",
+		);
+		expect(table.Rule).toContain("10:00 counts as inside the window");
+		expect(table.Rule).toContain("US holidays count as weekdays");
+		expect(table.Status?.startsWith(RULE_STATUS)).toBe(true);
+		expect(table.Production).toContain("keonikaku.github.io");
+		expect(table["Where it applies: RM site"]).toContain(
+			"keonikaku.github.io/release-pipeline/",
+		);
+		expect(table["Where it applies: RM site"]).toContain(RULE_STATUS);
+		expect(table["Where it applies: QA site"]).toContain(
+			"Rule written; not gated",
+		);
+	});
+
+	/* AC 4, 5, 6. */
+	it("keeps merging open, allows rollback, shows Hawaii and the planned exception", () => {
+		renderDeploymentRulesPage(root);
+
+		const table = rows();
+		expect(table["What it covers"]).toContain(
+			"Merging to main stays open at any time.",
+		);
+		expect(table.Rollback).toContain("Allowed inside the window");
+		expect(table["Hawaii time"]).toContain("05:00-11:00 HST in winter");
+		expect(table["Hawaii time"]).toContain("04:00-10:00 HST in summer");
+		expect(table["Hawaii time"]?.split(/(?<=\.)\s/)).toHaveLength(2);
+		const exception = table["Exception: email sign-off"] ?? "";
+		expect(exception.startsWith(PLANNED_STATUS)).toBe(true);
+		expect(PLANNED_STATUS).toBe("Planned, not built");
+		for (const part of [
+			"what is deploying",
+			"why it must go in business hours",
+			"a short summary of the tickets",
+			"the rollback plan",
+		]) {
+			expect(exception).toContain(part);
+		}
+	});
+
+	/* AC 6, 7: every gate with its status, word for word. */
+	it("lists every gate with its exact status", () => {
+		renderDeploymentRulesPage(root);
+
+		const items = [
+			...root.querySelectorAll("[data-testid='rule-gates'] > li"),
+		].map((li) => [
+			li.querySelector("strong")?.textContent,
+			li.querySelector(".status")?.textContent,
+		]);
+		expect(items).toEqual([
+			["Gate 1: no deploy during US business hours", RULE_STATUS],
+			["Exception: email sign-off", PLANNED_STATUS],
+			["Freeze window", BACKLOG_STATUS],
+			["Release-blocking bugs", BACKLOG_STATUS],
+			["Release scope", BACKLOG_STATUS],
+			["Deploy window", BACKLOG_STATUS],
+			["Rollback ready", BACKLOG_STATUS],
+		]);
+		expect(BACKLOG_STATUS).toBe("Not started / backlog");
+		expect(RULES_GATES).toHaveLength(7);
+	});
+
+	/* AC 8: the single-account limit, linked to the detail page's. */
+	it("states the single-account limit", () => {
+		renderDeploymentRulesPage(root);
+
+		expect(
+			root.querySelector("[data-testid='rules-limit-text']")?.textContent,
+		).toBe(
+			"One account runs this pipeline. A gate can stop a deploy; it is not a second person's sign-off.",
+		);
+		expect(RULES_LIMIT).toContain("One account");
+		const link = [...root.querySelectorAll("a")].map((a) => [
+			a.textContent,
+			a.getAttribute("href"),
+		]);
+		expect(link).toEqual([["Honest limits", "detail.html#limits"]]);
+	});
+
+	/* AC 9: "enforced" appears only in "Rule written, not enforced yet",
+	   on every page and in every footer and header, and nothing says a
+	   deploy is held, refused or checked by the time of day today. */
+	it("never says a rule is enforced, on any page", () => {
+		renderDeploymentRulesPage(root);
+		const landing = document.createElement("main");
+		renderLanding(landing);
+		const chart = document.createElement("main");
+		renderFlowchartPage(chart);
+		const detail = document.createElement("main");
+		renderDetail(detail, content());
+		const header = document.createElement("header");
+		renderHeader(header);
+		const footer = document.createElement("footer");
+		renderFooter(footer, "deployment-rules", { ...page, year: 2026 });
+
+		for (const node of [root, landing, chart, detail, header, footer]) {
+			const text = (node.textContent ?? "").replaceAll(RULE_STATUS, "");
+			expect(text).not.toMatch(/enforc/i);
+		}
+		expect(root.textContent).toContain(
+			"Today nothing stops a deploy because of the time of day.",
+		);
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderDeploymentRulesPage(root);
+		renderDeploymentRulesPage(root);
+
+		expect(root.querySelectorAll("h1")).toHaveLength(1);
+		expect(root.querySelectorAll("section")).toHaveLength(3);
 	});
 });
 
@@ -926,7 +1118,12 @@ describe("renderHeader", () => {
 
 		renderHeader(header, "flowchart");
 		expect(current()).toEqual([["header-flowchart-link", "page"]]);
-		for (const page of ["landing", "detail", undefined] as const) {
+		for (const page of [
+			"landing",
+			"detail",
+			"deployment-rules",
+			undefined,
+		] as const) {
 			renderHeader(header, page);
 			expect(current()).toEqual([]);
 		}
@@ -988,6 +1185,11 @@ describe("renderFooter", () => {
 				href: `${REPO}/blob/main/docs/RELEASE.md`,
 			},
 			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+			{
+				id: "deployment-rules-link",
+				text: "Deployment rules",
+				href: "deployment-rules.html",
+			},
 		]);
 		expect(DETAIL_HREF).toBe("detail.html");
 		expect(footer.querySelector("nav")?.getAttribute("aria-label")).toBe(
@@ -1006,7 +1208,11 @@ describe("renderFooter", () => {
 		expect(LANDING_LINK_TEXT).toBe("Back to summary");
 		expect(LANDING_HREF).toBe("./");
 		expect(links().slice(1)).toEqual(
-			FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+			[...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(({ id, text, href }) => ({
+				id,
+				text,
+				href,
+			})),
 		);
 	});
 
@@ -1017,8 +1223,35 @@ describe("renderFooter", () => {
 
 		expect(links()).toEqual([
 			{ id: "landing-link", text: "Back to summary", href: "./" },
-			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+			...[...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(({ id, text, href }) => ({
+				id,
+				text,
+				href,
+			})),
 		]);
+	});
+
+	/* ST-025 AC 10: every page's footer links the deployment rules page,
+	   and its own footer starts with the way back. */
+	it("links the deployment rules last on every page, back first on its own", () => {
+		for (const name of [
+			"landing",
+			"detail",
+			"flowchart",
+			"deployment-rules",
+		] as const) {
+			renderFooter(footer, name, build);
+			expect(links().at(-1)).toEqual({
+				id: "deployment-rules-link",
+				text: "Deployment rules",
+				href: "deployment-rules.html",
+			});
+		}
+		expect(links()[0]).toEqual({
+			id: "landing-link",
+			text: "Back to summary",
+			href: "./",
+		});
 	});
 
 	it("names the owner, the version and the year from the build", () => {

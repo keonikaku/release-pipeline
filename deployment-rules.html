@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deployment rules | release-pipeline</title>
+    <meta
+      name="description"
+      content="The rules this release process works to, and the status of each: written, planned or in the backlog."
+    />
+    <!-- The page's own marker (ST-025). Not grepped by deploy.yml: the
+         deployment-rules feature tag below is what the rollback smoke
+         reads. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:page" content="deployment-rules" />
+    <!-- The site footer (ST-010), the site header (ST-018) and its
+         Flowchart link (ST-023), as on the other pages. deploy.yml greps
+         these in the older pages; they are here so the page says what it
+         has. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
+    <meta name="release-pipeline:feature" content="site-header" />
+    <meta name="release-pipeline:feature" content="header-flowchart-link" />
+    <!-- Contract with deploy.yml (ST-025): the rollback smoke greps the
+         stored build's index.html, detail.html, flowchart.html and
+         deployment-rules.html for this exact tag to decide whether to
+         expect the deployment rules page, its footer link and the landing
+         page's note. v0.12.0 and earlier have none of them. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="deployment-rules" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Rendered by src/main.ts (ST-018, ST-023): Home, QA, Flowchart and
+         LinkedIn, fixed at the top of the page. -->
+    <header id="site-header" class="site-header"></header>
+    <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
+         what the script produced and not on markup shipped alongside it. -->
+    <main id="app" data-page="deployment-rules"></main>
+    <!-- Rendered by src/main.ts (ST-010): the links, the version, the
+         year and the commit, all set at build time. -->
+    <footer id="site-footer" class="site-footer"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

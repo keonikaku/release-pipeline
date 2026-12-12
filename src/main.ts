@@ -381,7 +381,133 @@ export interface FooterBuild extends BuildId {
 	readonly year: number;
 }
 
-export type PageName = "landing" | "detail" | "flowchart";
+export type PageName = "landing" | "detail" | "flowchart" | "deployment-rules";
+
+/*
+ * The deployment rules page (ST-025): the rules this release process works
+ * to, and the status of each. Gate 1 is written and not enforced yet;
+ * nothing on any page may say or imply that a deploy is stopped by the time
+ * of day today. The status words are exact, and "enforced" appears nowhere
+ * on the site but in RULE_STATUS (tests/main.test.ts checks both).
+ */
+export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
+export const DEPLOYMENT_RULES_TITLE = "Deployment rules";
+/* Linked from every page's footer, after the footer's other links. Kept
+   out of FOOTER_LINKS so the specs can tell a build without the page
+   (v0.12.0 and earlier) from one with it. */
+export const DEPLOYMENT_RULES_LINK = {
+	id: "deployment-rules-link",
+	text: DEPLOYMENT_RULES_TITLE,
+	href: DEPLOYMENT_RULES_HREF,
+} as const;
+
+export const RULE_STATUS = "Rule written, not enforced yet";
+export const PLANNED_STATUS = "Planned, not built";
+export const BACKLOG_STATUS = "Not started / backlog";
+
+/* The landing page's note. Its first two words are the link. */
+export const RULES_NOTE = `${DEPLOYMENT_RULES_TITLE}: no production deploys 10:00-16:00 US Eastern on weekdays. ${RULE_STATUS}.`;
+
+export const RULES_INTRO =
+	"The rules this release process works to, and the status of each. Today nothing stops a deploy because of the time of day.";
+
+export const GATE_ONE_TITLE = "Gate 1: no deploy during US business hours";
+
+/** Gate 1, row by row, as the page states it. */
+export const GATE_ONE_ROWS: readonly (readonly [string, string])[] = [
+	[
+		"Rule",
+		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday. 10:00 counts as inside the window, 16:00 as outside. US holidays count as weekdays: the rule applies.",
+	],
+	[
+		"Status",
+		`${RULE_STATUS}. A time check is planned to come with the email sign-off below.`,
+	],
+	["Production", "The live sites an end user reads on keonikaku.github.io."],
+	[
+		"Where it applies: RM site",
+		`keonikaku.github.io/release-pipeline/ (this repository). ${RULE_STATUS}. It deploys through a workflow with an approval, so a time check can be added there later.`,
+	],
+	[
+		"Where it applies: QA site",
+		"keonikaku.github.io/ (repository keonikaku.github.io). Rule written; not gated, and no time check can be added to it today: it publishes straight from a branch on every push, with no workflow and no approval. A planned split makes it a QA site next to this RM site; extending the rule follows that split.",
+	],
+	[
+		"Why",
+		"Peak traffic. Do not risk downtime or change what hiring managers are reading.",
+	],
+	[
+		"What it covers",
+		"Changing the live site (the deploy). Merging to main stays open at any time.",
+	],
+	[
+		"Rollback",
+		"Allowed inside the window: it puts back a build that was already live.",
+	],
+	[
+		"Hawaii time",
+		"05:00-11:00 HST in winter, 04:00-10:00 HST in summer. The times move because the rule follows the US Eastern clock, the hiring managers' hours, and Hawaii does not change its clocks.",
+	],
+	[
+		"A release ready inside the window",
+		"Under the rule it waits until 16:00, or goes earlier with the email sign-off once that exists.",
+	],
+	[
+		"Exception: email sign-off",
+		`${PLANNED_STATUS}. Keoni's email sign-off. The request will name what is deploying, why it must go in business hours, a short summary of the tickets and the rollback plan; he will reply to sign off.`,
+	],
+];
+
+/** Every gate the page lists, with its status and one line. */
+export const RULES_GATES: readonly {
+	readonly name: string;
+	readonly status: string;
+	readonly line: string;
+}[] = [
+	{
+		name: "Gate 1: no deploy during US business hours",
+		status: RULE_STATUS,
+		line: "The rule above.",
+	},
+	{
+		name: "Exception: email sign-off",
+		status: PLANNED_STATUS,
+		line: "What the request will contain is in the rule above.",
+	},
+	{
+		name: "Freeze window",
+		status: BACKLOG_STATUS,
+		line: "Set dates when no release goes out.",
+	},
+	{
+		name: "Release-blocking bugs",
+		status: BACKLOG_STATUS,
+		line: "An open bug marked release-blocking would stop its release. The bug form has a Release-blocking field; nothing reads it yet.",
+	},
+	{
+		name: "Release scope",
+		status: BACKLOG_STATUS,
+		line: "A release would ship only the changes agreed for it.",
+	},
+	{
+		name: "Deploy window",
+		status: BACKLOG_STATUS,
+		line: "Deploys would go out at set, planned times.",
+	},
+	{
+		name: "Rollback ready",
+		status: BACKLOG_STATUS,
+		line: "A release would need its way back ready before it deploys. Every release's notes already carry a rollback block.",
+	},
+];
+
+/* The single-account limit, always shown, in plain text. */
+export const RULES_LIMIT =
+	"One account runs this pipeline. A gate can stop a deploy; it is not a second person's sign-off.";
+export const RULES_LIMIT_LINK = {
+	text: "Honest limits",
+	href: `${DETAIL_HREF}#limits`,
+} as const;
 
 /** "v0.6.0" for "0.6.0". */
 export function versionLabel(version: string): string {
@@ -1373,8 +1499,9 @@ function renderFlowDiagram(): HTMLElement {
 }
 
 /** The landing page: the intro, and nothing else since the flowchart
-    moved to its own page (ST-023), linked from the header. The links are
-    in the footer (ST-010). No full commit hash: the build line lives with
+    moved to its own page (ST-023), linked from the header; since ST-025
+    the intro ends with a short note linked to the deployment rules page.
+    The other links are in the footer (ST-010). No full commit hash: the build line lives with
     the live check, and the footer shows only the short commit. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
@@ -1384,6 +1511,80 @@ export function renderLanding(root: HTMLElement): void {
 			h("h1", {}, TITLE),
 			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
+			/* ST-025: the note, linked to the deployment rules page. */
+			h(
+				"p",
+				{ class: "rules-note", "data-testid": "rules-note" },
+				h(
+					"a",
+					{ href: DEPLOYMENT_RULES_HREF, "data-testid": "rules-note-link" },
+					DEPLOYMENT_RULES_TITLE,
+				),
+				RULES_NOTE.slice(DEPLOYMENT_RULES_TITLE.length),
+			),
+		),
+	);
+}
+
+/** The deployment rules page (ST-025): its h1 and intro, gate 1 with its
+    status next to it and its rows, every gate with its status, and the
+    single-account limit. The way back to the landing page is in the
+    footer, as on the detail page. A description list rather than a table,
+    so each row stacks at 360px instead of scrolling sideways. */
+export function renderDeploymentRulesPage(root: HTMLElement): void {
+	const status = (text: string, testid?: string): HTMLElement =>
+		h(
+			"span",
+			{ class: "status", ...(testid ? { "data-testid": testid } : {}) },
+			text,
+		);
+
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "intro" },
+			h("h1", {}, DEPLOYMENT_RULES_TITLE),
+			h("p", { class: "lead", "data-testid": "rules-intro" }, RULES_INTRO),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "gate-1", "data-testid": "rules-gate-1" },
+			h("h2", { id: "gate-1" }, GATE_ONE_TITLE),
+			h("p", { class: "rule-status" }, status(RULE_STATUS, "rule-status")),
+			h(
+				"dl",
+				{ class: "rule-rows", "data-testid": "rule-rows" },
+				...GATE_ONE_ROWS.map(([item, says]) =>
+					h("div", { class: "rule-row" }, h("dt", {}, item), h("dd", {}, says)),
+				),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "every-gate" },
+			h("h2", { id: "every-gate" }, "Every gate and its status"),
+			h(
+				"ul",
+				{ class: "rule-gates", "data-testid": "rule-gates" },
+				...RULES_GATES.map(({ name, status: word, line }) =>
+					h(
+						"li",
+						{},
+						h("strong", {}, name),
+						" ",
+						status(word),
+						" ",
+						h("span", { class: "rule-line" }, line),
+					),
+				),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "rules-limit" },
+			h("h2", { id: "rules-limit" }, "Limit"),
+			h("p", { "data-testid": "rules-limit-text" }, RULES_LIMIT),
+			links([RULES_LIMIT_LINK]),
 		),
 	);
 }
@@ -1454,9 +1655,10 @@ export function renderHeader(header: HTMLElement, page?: PageName): void {
 
 /**
  * The site footer (ST-010), the same on every page but for its first link:
- * the detail page from the landing page, the way back from the detail page
- * and the flowchart page (ST-023).
- * Then the repository, the runbook and the releases; then the owner, the
+ * the detail page from the landing page, the way back from the detail page,
+ * the flowchart page (ST-023) and the deployment rules page (ST-025).
+ * Then the repository, the runbook, the releases and the deployment rules
+ * (ST-025); then the owner, the
  * version and the copyright line; last, the short commit.
  *
  * The commit is styled black on the dark background, so it is there for a
@@ -1487,8 +1689,9 @@ export function renderFooter(
 			h(
 				"ul",
 				{ class: "links", "data-testid": "footer-links" },
-				...[between, ...FOOTER_LINKS].map(({ id, text, href }) =>
-					h("li", {}, h("a", { href, "data-testid": id }, text)),
+				...[between, ...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(
+					({ id, text, href }) =>
+						h("li", {}, h("a", { href, "data-testid": id }, text)),
 				),
 			),
 		),
@@ -1543,14 +1746,16 @@ const root =
 	typeof document === "undefined"
 		? null
 		: document.querySelector<HTMLElement>("#app");
-/* One script for every page; detail.html and flowchart.html mark their
-   root. */
+/* One script for every page; detail.html, flowchart.html and
+   deployment-rules.html mark their root. */
 const pageName: PageName =
 	root?.dataset.page === "detail"
 		? "detail"
 		: root?.dataset.page === "flowchart"
 			? "flowchart"
-			: "landing";
+			: root?.dataset.page === "deployment-rules"
+				? "deployment-rules"
+				: "landing";
 if (root && pageName === "detail") {
 	renderDetail(root, {
 		gates: GATES,
@@ -1563,6 +1768,8 @@ if (root && pageName === "detail") {
 	});
 } else if (root && pageName === "flowchart") {
 	renderFlowchartPage(root);
+} else if (root && pageName === "deployment-rules") {
+	renderDeploymentRulesPage(root);
 } else if (root) {
 	renderLanding(root);
 }

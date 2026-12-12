@@ -9,7 +9,11 @@ import {
 } from "../src/design-rules";
 import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
 import {
+	BACKLOG_STATUS,
 	BYLINE,
+	DEPLOYMENT_RULES_HREF,
+	DEPLOYMENT_RULES_LINK,
+	DEPLOYMENT_RULES_TITLE,
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
@@ -28,6 +32,10 @@ import {
 	LANDING_LINK_TEXT,
 	LEAD,
 	OWNER,
+	PLANNED_STATUS,
+	RULE_STATUS,
+	RULES_GATES,
+	RULES_NOTE,
 	SECTIONS,
 	summarise,
 	summaryLine,
@@ -177,6 +185,19 @@ const expectHeaderFlowchartLink =
 const headerFlowchartLinkSkipReason =
 	"the deployed build predates the Flowchart header link (EXPECT_HEADER_FLOWCHART_LINK=0, read from the stored build)";
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-025): 0 when that build has no deployment rules page, so
+   no footer link to it and no note on the landing page (v0.12.0 and
+   earlier). Its marker is <meta name="release-pipeline:feature"
+   content="deployment-rules" /> in index.html, detail.html,
+   flowchart.html and deployment-rules.html, all four. Unset in the e2e
+   gate, and unset means expect the page. EXPECT_HEADER_FLOWCHART_LINK=0
+   implies it: every build with the page has the four-link header. */
+const expectDeploymentRules =
+	expectHeaderFlowchartLink && process.env.EXPECT_DEPLOYMENT_RULES !== "0";
+const deploymentRulesSkipReason =
+	"the deployed build predates the deployment rules page (EXPECT_DEPLOYMENT_RULES=0, read from the stored build)";
+
 /* What the build under test draws, where, and what its header links. */
 const chart: readonly {
 	readonly id: string;
@@ -194,7 +215,12 @@ const sitePages = [
 	"./",
 	DETAIL_HREF,
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
+	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
 ];
+/* The footer's links after its first, per build (ST-025). */
+const footerLinks = expectDeploymentRules
+	? [...FOOTER_LINKS, DEPLOYMENT_RULES_LINK]
+	: FOOTER_LINKS;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -604,13 +630,17 @@ test.describe("the gate set page", () => {
 			[DETAIL_HREF, back],
 			/* ST-023: the flowchart page's footer starts with the way back. */
 			...(expectFlowchartPage ? [[FLOWCHART_HREF, back] as const] : []),
+			/* ST-025: so does the deployment rules page's. */
+			...(expectDeploymentRules
+				? [[DEPLOYMENT_RULES_HREF, back] as const]
+				: []),
 		] as const) {
 			await page.goto(path);
 			const footer = page.getByRole("contentinfo");
 			await expect(footer).toBeVisible();
 
 			const nav = footer.getByRole("navigation", { name: "Site" });
-			const expected = [first, ...FOOTER_LINKS];
+			const expected = [first, ...footerLinks];
 			await expect(nav.getByRole("link")).toHaveText(
 				expected.map(({ text }) => text),
 			);
@@ -621,10 +651,17 @@ test.describe("the gate set page", () => {
 			const body = await bodyHrefs();
 			expect(body).not.toContain(first.href);
 			if (path === "./") {
-				/* ST-023: the diagram's link moved with the chart. */
+				/* ST-023: the diagram's link moved with the chart. ST-025:
+				   the one link left is the deployment rules note's. */
 				expect(body).toEqual(
-					expectFlowchartPage ? [] : [`${DETAIL_HREF}#flow`],
+					expectDeploymentRules
+						? [DEPLOYMENT_RULES_HREF]
+						: expectFlowchartPage
+							? []
+							: [`${DETAIL_HREF}#flow`],
 				);
+			} else if (path === DEPLOYMENT_RULES_HREF) {
+				expect(body).toEqual([`${DETAIL_HREF}#limits`]);
 			} else if (path === FLOWCHART_HREF) {
 				expect(body).toEqual([FLOW_BYPASS_LINK.href, `${DETAIL_HREF}#flow`]);
 			} else {
@@ -1062,6 +1099,62 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-025: the deployment rules page, reached from every footer and
+	   from the landing page's note, both followed by clicking. The rule
+	   with its exact status next to it, the planned exception, every
+	   other gate "Not started / backlog", and "enforced" nowhere but in
+	   the status. The header is unchanged: no link to the page, none
+	   marked current. */
+	test("shows the deployment rules page, linked from every footer and the landing note @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectDeploymentRules, deploymentRulesSkipReason);
+
+		await page.goto("./");
+		const note = page.getByTestId("rules-note");
+		await expect(note).toHaveText(RULES_NOTE);
+		await note.getByRole("link", { name: DEPLOYMENT_RULES_TITLE }).click();
+		await expect(page).toHaveURL(/\/deployment-rules\.html$/);
+
+		for (const from of ["./", DETAIL_HREF, FLOWCHART_HREF]) {
+			await page.goto(from);
+			await page
+				.getByRole("contentinfo")
+				.getByRole("link", { name: DEPLOYMENT_RULES_TITLE, exact: true })
+				.click();
+			await expect(page).toHaveURL(/\/deployment-rules\.html$/);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				DEPLOYMENT_RULES_TITLE,
+			);
+		}
+		expect(page.context().pages()).toHaveLength(1);
+		await expect(page).toHaveTitle(
+			`${DEPLOYMENT_RULES_TITLE} | release-pipeline`,
+		);
+
+		await expect(page.getByTestId("rule-status")).toHaveText(RULE_STATUS);
+		const gates = page.getByTestId("rule-gates").locator("li");
+		await expect(gates.locator("strong")).toHaveText(
+			RULES_GATES.map(({ name }) => name),
+		);
+		await expect(gates.locator(".status")).toHaveText(
+			RULES_GATES.map(({ status }) => status),
+		);
+		expect(RULES_GATES.map(({ status }) => status)).toEqual([
+			RULE_STATUS,
+			PLANNED_STATUS,
+			...Array(5).fill(BACKLOG_STATUS),
+		]);
+		const main = (await page.locator("main").textContent()) ?? "";
+		expect(main).toContain("Merging to main stays open at any time.");
+		expect(main).toContain("05:00-11:00 HST in winter");
+		expect(main.replaceAll(RULE_STATUS, "")).not.toMatch(/enforc/i);
+
+		await expect(
+			page.getByRole("banner").locator("a[aria-current]"),
+		).toHaveCount(0);
+	});
+
 	/* ST-018: the site header on every page. Home at the left edge, QA,
 	   Flowchart (ST-023), LinkedIn at the right edge, each to its address
 	   in the same tab; no tracker link. A navigation landmark named
@@ -1482,7 +1575,19 @@ test.describe("the gate set page", () => {
 		/* ST-010 and ST-018: on both older pages; deploy.yml greps both.
 		   The flowchart page carries them too. ST-023: the four-link
 		   header, on all three; deploy.yml greps all three. */
-		for (const served of [landing, detailPage, chartPage]) {
+		/* ST-025: the deployment rules page and its marker, on all four
+		   pages; deploy.yml greps all four. */
+		const rulesPage = await request.get(DEPLOYMENT_RULES_HREF);
+		expect(rulesPage.status()).toBe(200);
+		expect(await rulesPage.text()).toContain(
+			'<meta name="release-pipeline:page" content="deployment-rules" />',
+		);
+		for (const served of [landing, detailPage, chartPage, rulesPage]) {
+			expect(await served.text()).toContain(
+				'<meta name="release-pipeline:feature" content="deployment-rules" />',
+			);
+		}
+		for (const served of [landing, detailPage, chartPage, rulesPage]) {
 			const html = await served.text();
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="site-footer" />',
@@ -1502,6 +1607,7 @@ test.describe("the gate set page", () => {
 		["landing", "./"],
 		["detail", DETAIL_HREF],
 		["flowchart", FLOWCHART_HREF],
+		["deployment rules", DEPLOYMENT_RULES_HREF],
 	] as const) {
 		test(`the ${name} page does not scroll sideways at 360px`, async ({
 			page,
@@ -1518,6 +1624,9 @@ test.describe("the gate set page", () => {
 			if (name === "detail") {
 				await expect(page.getByTestId("page-build")).toBeVisible();
 			}
+			if (name === "deployment rules") {
+				await expect(page.getByTestId("rule-status")).toBeVisible();
+			}
 			/* ST-010: the footer is rendered by the script too. */
 			await expect(page.getByTestId("footer-commit")).toBeAttached();
 
@@ -1529,6 +1638,39 @@ test.describe("the gate set page", () => {
 			expect(overflow).toBe(0);
 		});
 	}
+
+	/* ST-025 AC 13: at 360px, no text on the deployment rules page or in
+	   the landing page's note is smaller than 14px. The footer is the
+	   site's, unchanged here, and has its own sizes. Not @smoke: it
+	   depends only on the build. */
+	test("keeps the deployment rules text at 14px or more at 360px", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 360, height: 780 });
+		for (const [path, scope] of [
+			[DEPLOYMENT_RULES_HREF, "main"],
+			["./", "[data-testid='rules-note']"],
+		] as const) {
+			await page.goto(path);
+			await expect(page.locator(scope)).toBeVisible();
+			const small = await page.locator(scope).evaluate((root) =>
+				[root, ...root.querySelectorAll("*")]
+					.filter((node) =>
+						[...node.childNodes].some(
+							(child) =>
+								child.nodeType === Node.TEXT_NODE &&
+								(child.textContent ?? "").trim() !== "",
+						),
+					)
+					.map((node) => ({
+						text: (node.textContent ?? "").trim().slice(0, 40),
+						size: Number.parseFloat(getComputedStyle(node).fontSize),
+					}))
+					.filter(({ size }) => size < 14),
+			);
+			expect(small).toEqual([]);
+		}
+	});
 
 	/* Every evidence link the page shows is an absolute link into this
 	   repository, and the page shows exactly the links the evidence file
@@ -1577,6 +1719,7 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./", { waitUntil: "networkidle" });
 		await page.goto(FLOWCHART_HREF, { waitUntil: "networkidle" });
+		await page.goto(DEPLOYMENT_RULES_HREF, { waitUntil: "networkidle" });
 		await page.goto(DETAIL_HREF, { waitUntil: "networkidle" });
 		await page
 			.getByRole("button", { name: "Check what the server is serving now" })
@@ -1608,6 +1751,10 @@ test.describe("the gate set page", () => {
 		if (expectFlowchartPage) {
 			await page.goto(FLOWCHART_HREF);
 			await expect(page.getByTestId("flow-diagram")).toBeVisible();
+		}
+		if (expectDeploymentRules) {
+			await page.goto(DEPLOYMENT_RULES_HREF);
+			await expect(page.getByTestId("rule-status")).toBeVisible();
 		}
 		await page.goto(detail);
 		await expect(page.getByTestId("gates").locator("li").first()).toBeVisible();
