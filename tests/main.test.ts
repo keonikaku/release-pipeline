@@ -1070,7 +1070,7 @@ describe("renderHeader", () => {
 			{
 				id: "header-qa-link",
 				text: "QA",
-				href: "https://keonikaku.github.io/",
+				href: "https://keonikaku.github.io/qa/",
 			},
 			{
 				id: "header-flowchart-link",
