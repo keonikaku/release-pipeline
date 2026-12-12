@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/keonikaku/release-pipeline/compare/v0.13.0...v0.13.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* open the deployment window on US holidays and drop the homepage note (ST-025) ([#52](https://github.com/keonikaku/release-pipeline/issues/52)) ([917f778](https://github.com/keonikaku/release-pipeline/commit/917f7789e62381680d5197d91076cf563ce96a58))
+
 ## [0.13.0](https://github.com/keonikaku/release-pipeline/compare/v0.12.0...v0.13.0) (2026-12-12)
 
 
