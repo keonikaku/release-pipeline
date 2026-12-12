@@ -1183,10 +1183,10 @@ Built, not yet observed in a deploy run.** Added for ST-025: a page,
 `deployment-rules.html`, that states the first deploy rule (no production
 deploy 10:00 to 16:00 US Eastern, Monday to Friday except US holidays,
 which are open) with the status "Rule
-written, not enforced yet", linked from every page's footer and from a short
-note on the landing page. Nothing checks the rule: no workflow, ruleset or
+written, not enforced yet", linked from every page's footer (ST-025's landing
+page note shipped in `v0.13.0` only and was dropped after). Nothing checks the rule: no workflow, ruleset or
 environment looks at the time, and nothing stops a deploy by the time of
-day. `v0.12.0` has every marker above but no such page, link or note, so
+day. `v0.12.0` has every marker above but no such page or link, so
 `main`'s `@smoke` footer spec would fail on a rollback to it. Its own new
 meta tag, in `index.html`, `detail.html`, `flowchart.html` and
 `deployment-rules.html`, all four:
@@ -1194,16 +1194,17 @@ meta tag, in `index.html`, `detail.html`, `flowchart.html` and
 page also carries `<meta name="release-pipeline:page"
 content="deployment-rules" />`, which nothing greps. The same step in
 `smoke` greps the four files with one `grep -l` and expects four names.
-Found: `EXPECT_DEPLOYMENT_RULES=1`, and the specs expect the page, the
-footer link and the note. Not found: 0, a `::notice::` ("This build
+Found: `EXPECT_DEPLOYMENT_RULES=1`, and the specs expect the page and the
+footer link. Not found: 0, a `::notice::` ("This build
 predates the deployment rules page; its smoke spec is skipped and the
 footer and landing page are checked without it."), the footer spec expects
-the older links and an empty landing page body, and the page's own spec
-("shows the deployment rules page, linked from every footer and the
-landing note") skips with the reason. `EXPECT_HEADER_FLOWCHART_LINK=0`
+the older links, and the page's own spec ("shows the deployment rules
+page, linked from every footer") skips with the reason. `EXPECT_HEADER_FLOWCHART_LINK=0`
 implies it. Unset (the pull request `e2e` gate) means expect the page, and
 "carries the markers the rollback smoke reads" fails the pull request if
-any of the four lacks the tag. Renaming it makes a new build look like
+any of the four lacks the tag. The footer spec neither requires nor
+forbids links in the landing page body, so `v0.13.0` (with the note) and
+later builds (without it) both pass. Renaming it makes a new build look like
 `v0.12.0`, so smoke fails on every deploy of a build that has the page.
 
 What is observed, and where. Locally only, recorded in the pull request's

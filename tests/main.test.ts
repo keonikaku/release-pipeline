@@ -40,7 +40,6 @@ import {
 	RULE_STATUS,
 	RULES_GATES,
 	RULES_LIMIT,
-	RULES_NOTE,
 	readServerBuild,
 	releaseCountLine,
 	renderDeploymentRulesPage,
@@ -193,13 +192,13 @@ describe("renderLanding", () => {
 
 	/* ST-010: the links moved to the footer. ST-023: the flowchart, and
 	   with it the diagram's link to the flow text, moved to its own page.
-	   ST-025: the one link left in the body is the deployment rules note. */
+	   Links in the body are neither required nor forbidden here (Keoni:
+	   header, footer and nav checks stay loose); ST-025's note was
+	   dropped. */
 	it("leaves its links to the footer and the flowchart to its own page", () => {
 		renderLanding(root);
 
-		expect(
-			[...root.querySelectorAll("a")].map((a) => a.getAttribute("href")),
-		).toEqual([DEPLOYMENT_RULES_HREF]);
+		expect(root.querySelector("[data-testid='rules-note']")).toBeNull();
 		expect(root.querySelector("[data-testid='flow-diagram']")).toBeNull();
 		expect(root.querySelector("figure")).toBeNull();
 		expect(root.querySelector("[data-testid='detail-link']")).toBeNull();
@@ -218,24 +217,6 @@ describe("renderLanding", () => {
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
-	});
-
-	/* ST-025 AC 11: one or two sentences that name "Deployment rules",
-	   carry the status words and link to the page. */
-	it("ends the intro with the deployment rules note, linked", () => {
-		renderLanding(root);
-
-		const note = root.querySelector(".intro [data-testid='rules-note']");
-		expect(note?.textContent).toBe(RULES_NOTE);
-		expect(RULES_NOTE).toBe(
-			"Deployment rules: no production deploys 10:00-16:00 US Eastern on weekdays. Rule written, not enforced yet.",
-		);
-		expect(RULES_NOTE.split(/(?<=\.)\s/)).toHaveLength(2);
-		const link = note?.querySelector("a");
-		expect(link?.textContent).toBe("Deployment rules");
-		expect(link?.getAttribute("href")).toBe("deployment-rules.html");
-		expect(note?.textContent).toContain(RULE_STATUS);
-		expect(root.querySelector(".intro")?.lastElementChild).toBe(note);
 	});
 
 	it("shows no commit hash and no live check", () => {

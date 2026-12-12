@@ -433,8 +433,8 @@ only with that run's ID.
   the root page is the short version (the title and the intro; from
   ST-004 to ST-023 also the flow diagram, an ISO 5807 flowchart with a key since ST-009, which since ST-023 is on its own
   page, `flowchart.html`, linked from the header, and since ST-022 shows the publish step, the loops back and the
-  release manager's keep-or-roll-back decision; since ST-025 the intro ends with a short note linked to
-  `deployment-rules.html`, also linked from every footer; since ST-010 its links are in a footer on every
+  release manager's keep-or-roll-back decision; since ST-025 every footer links
+  `deployment-rules.html` (the landing page note it added in `v0.13.0` was dropped after); since ST-010 its links are in a footer on every
   page, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest

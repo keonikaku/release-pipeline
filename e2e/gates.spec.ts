@@ -35,7 +35,6 @@ import {
 	PLANNED_STATUS,
 	RULE_STATUS,
 	RULES_GATES,
-	RULES_NOTE,
 	SECTIONS,
 	summarise,
 	summaryLine,
@@ -187,8 +186,7 @@ const headerFlowchartLinkSkipReason =
 
 /* Set by deploy.yml for the live smoke, read from the stored build the
    same way (ST-025): 0 when that build has no deployment rules page, so
-   no footer link to it and no note on the landing page (v0.12.0 and
-   earlier). Its marker is <meta name="release-pipeline:feature"
+   no footer link to it (v0.12.0 and earlier). Its marker is <meta name="release-pipeline:feature"
    content="deployment-rules" /> in index.html, detail.html,
    flowchart.html and deployment-rules.html, all four. Unset in the e2e
    gate, and unset means expect the page. EXPECT_HEADER_FLOWCHART_LINK=0
@@ -649,22 +647,19 @@ test.describe("the gate set page", () => {
 			}
 
 			const body = await bodyHrefs();
-			expect(body).not.toContain(first.href);
 			if (path === "./") {
-				/* ST-023: the diagram's link moved with the chart. ST-025:
-				   the one link left is the deployment rules note's. */
-				expect(body).toEqual(
-					expectDeploymentRules
-						? [DEPLOYMENT_RULES_HREF]
-						: expectFlowchartPage
-							? []
-							: [`${DETAIL_HREF}#flow`],
-				);
+				/* The landing page body: links neither required nor
+				   forbidden (Keoni: header, footer and nav checks stay
+				   loose). v0.13.0 has ST-025's note there, later builds do
+				   not, and both pass. */
 			} else if (path === DEPLOYMENT_RULES_HREF) {
+				expect(body).not.toContain(first.href);
 				expect(body).toEqual([`${DETAIL_HREF}#limits`]);
 			} else if (path === FLOWCHART_HREF) {
+				expect(body).not.toContain(first.href);
 				expect(body).toEqual([FLOW_BYPASS_LINK.href, `${DETAIL_HREF}#flow`]);
 			} else {
+				expect(body).not.toContain(first.href);
 				for (const href of moved.filter((h) => !h.endsWith("RELEASE.md"))) {
 					expect(body).not.toContain(href);
 				}
@@ -1099,22 +1094,16 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-025: the deployment rules page, reached from every footer and
-	   from the landing page's note, both followed by clicking. The rule
+	/* ST-025: the deployment rules page, reached from every footer,
+	   followed by clicking. The rule
 	   with its exact status next to it, the planned exception, every
 	   other gate "Not started / backlog", and "enforced" nowhere but in
 	   the status. The header is unchanged: no link to the page, none
 	   marked current. */
-	test("shows the deployment rules page, linked from every footer and the landing note @smoke", async ({
+	test("shows the deployment rules page, linked from every footer @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectDeploymentRules, deploymentRulesSkipReason);
-
-		await page.goto("./");
-		const note = page.getByTestId("rules-note");
-		await expect(note).toHaveText(RULES_NOTE);
-		await note.getByRole("link", { name: DEPLOYMENT_RULES_TITLE }).click();
-		await expect(page).toHaveURL(/\/deployment-rules\.html$/);
 
 		for (const from of ["./", DETAIL_HREF, FLOWCHART_HREF]) {
 			await page.goto(from);
@@ -1639,18 +1628,15 @@ test.describe("the gate set page", () => {
 		});
 	}
 
-	/* ST-025 AC 13: at 360px, no text on the deployment rules page or in
-	   the landing page's note is smaller than 14px. The footer is the
+	/* ST-025 AC 13: at 360px, no text on the deployment rules page is
+	   smaller than 14px. The footer is the
 	   site's, unchanged here, and has its own sizes. Not @smoke: it
 	   depends only on the build. */
 	test("keeps the deployment rules text at 14px or more at 360px", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 360, height: 780 });
-		for (const [path, scope] of [
-			[DEPLOYMENT_RULES_HREF, "main"],
-			["./", "[data-testid='rules-note']"],
-		] as const) {
+		for (const [path, scope] of [[DEPLOYMENT_RULES_HREF, "main"]] as const) {
 			await page.goto(path);
 			await expect(page.locator(scope)).toBeVisible();
 			const small = await page.locator(scope).evaluate((root) =>
