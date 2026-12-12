@@ -8,7 +8,6 @@ import {
 	checkLive,
 	compareBuild,
 	comparisonLine,
-	copyrightLine,
 	DEPLOYMENT_RULES_HREF,
 	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
@@ -20,6 +19,7 @@ import {
 	FLOW_STEPS,
 	FLOWCHART,
 	FLOWCHART_HREF,
+	FLOWCHART_LINK,
 	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	type FooterBuild,
@@ -859,7 +859,7 @@ describe("renderDetail", () => {
 			["landing", "detail", "flowchart", "deployment-rules"] as const
 		).map((name) => {
 			const footer = document.createElement("footer");
-			renderFooter(footer, name, { ...page, year: 2026 });
+			renderFooter(footer, name, page);
 			return footer;
 		});
 		const header = document.createElement("header");
@@ -1023,7 +1023,7 @@ describe("renderDeploymentRulesPage", () => {
 		const header = document.createElement("header");
 		renderHeader(header);
 		const footer = document.createElement("footer");
-		renderFooter(footer, "deployment-rules", { ...page, year: 2026 });
+		renderFooter(footer, "deployment-rules", page);
 
 		for (const node of [root, landing, chart, detail, header, footer]) {
 			const text = (node.textContent ?? "").replaceAll(RULE_STATUS, "");
@@ -1099,7 +1099,7 @@ describe("renderHeader", () => {
 	it("names its navigation differently from the footer's", () => {
 		renderHeader(header);
 		const footer = document.createElement("footer");
-		renderFooter(footer, "landing", { ...page, year: 2026 });
+		renderFooter(footer, "landing", page);
 
 		const name = header.querySelector("nav")?.getAttribute("aria-label");
 		expect(name).toBe(HEADER_NAV_LABEL);
@@ -1122,8 +1122,7 @@ describe("renderHeader", () => {
 describe("renderFooter", () => {
 	const build: FooterBuild = {
 		version: "1.2.3",
-		commit: "0123456789abcdef0123456789abcdef01234567",
-		year: 2031,
+		commit: "a".repeat(40),
 	};
 	let footer: HTMLElement;
 
@@ -1140,7 +1139,14 @@ describe("renderFooter", () => {
 			href: a.getAttribute("href"),
 		}));
 
-	it("links the detail page, the repository, the runbook and the releases on the landing page", () => {
+	/* ST-036: the flowchart page and the deployment rules page, the two
+	   universal links, after the RM-only repository/runbook/releases
+	   links. */
+	const universalLinks = [FLOWCHART_LINK, DEPLOYMENT_RULES_LINK].map(
+		({ id, text, href }) => ({ id, text, href }),
+	);
+
+	it("links the detail page, the repository, the runbook, the releases, the flowchart page and the deployment rules on the landing page", () => {
 		renderFooter(footer, "landing", build);
 
 		expect(links()).toEqual([
@@ -1152,6 +1158,11 @@ describe("renderFooter", () => {
 				href: `${REPO}/blob/main/docs/RELEASE.md`,
 			},
 			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+			{
+				id: "flowchart-link",
+				text: FLOWCHART_TITLE,
+				href: "flowchart.html",
+			},
 			{
 				id: "deployment-rules-link",
 				text: "Deployment rules",
@@ -1174,13 +1185,10 @@ describe("renderFooter", () => {
 		});
 		expect(LANDING_LINK_TEXT).toBe("Back to summary");
 		expect(LANDING_HREF).toBe("./");
-		expect(links().slice(1)).toEqual(
-			[...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(({ id, text, href }) => ({
-				id,
-				text,
-				href,
-			})),
-		);
+		expect(links().slice(1)).toEqual([
+			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+			...universalLinks,
+		]);
 	});
 
 	/* ST-023 AC 9: the flowchart page's footer starts with the way back,
@@ -1190,16 +1198,14 @@ describe("renderFooter", () => {
 
 		expect(links()).toEqual([
 			{ id: "landing-link", text: "Back to summary", href: "./" },
-			...[...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(({ id, text, href }) => ({
-				id,
-				text,
-				href,
-			})),
+			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+			...universalLinks,
 		]);
 	});
 
-	/* ST-025 AC 10: every page's footer links the deployment rules page,
-	   and its own footer starts with the way back. */
+	/* ST-025 AC 10, ST-036: every page's footer links the deployment
+	   rules page last, the flowchart page just before it, and its own
+	   footer starts with the way back. */
 	it("links the deployment rules last on every page, back first on its own", () => {
 		for (const name of [
 			"landing",
@@ -1213,6 +1219,11 @@ describe("renderFooter", () => {
 				text: "Deployment rules",
 				href: "deployment-rules.html",
 			});
+			expect(links().at(-2)).toEqual({
+				id: "flowchart-link",
+				text: FLOWCHART_TITLE,
+				href: "flowchart.html",
+			});
 		}
 		expect(links()[0]).toEqual({
 			id: "landing-link",
@@ -1221,26 +1232,31 @@ describe("renderFooter", () => {
 		});
 	});
 
-	it("names the owner, the version and the year from the build", () => {
+	/* ST-036: the version and the short commit, as the build indicator. No
+	   owner name and no copyright line, dropped from every footer on both
+	   sites; the commit stays, at Keoni's request. */
+	it("names the version and the commit from the build, nothing else", () => {
 		renderFooter(footer, "landing", build);
 
 		const text = (id: string) =>
 			footer.querySelector(`[data-testid='${id}']`)?.textContent;
-		expect(text("footer-owner")).toBe("Keoni Kakugawa");
 		expect(text("footer-version")).toBe("v1.2.3");
-		expect(text("footer-copyright")).toBe("\u00a9 2031 Keoni Kakugawa");
+		expect(text("footer-commit")).toBe("aaaaaaa");
+		expect(footer.querySelector("[data-testid='footer-owner']")).toBeNull();
+		expect(footer.querySelector("[data-testid='footer-copyright']")).toBeNull();
 		expect(footer.textContent).not.toMatch(/all rights reserved/i);
+		expect(footer.textContent).not.toContain("Keoni Kakugawa");
 		expect(footer.textContent).not.toContain("The application is the fixture");
 	});
 
-	it("shows only the short commit, aria-hidden, with nothing else in its element", () => {
+	it("hides the commit from a screen reader", () => {
 		renderFooter(footer, "landing", build);
 
-		const commit = footer.querySelector("[data-testid='footer-commit']");
-		expect(commit?.textContent).toBe("0123456");
-		expect(commit?.childNodes).toHaveLength(1);
-		expect(commit?.getAttribute("aria-hidden")).toBe("true");
-		expect(footer.textContent).not.toContain(build.commit);
+		expect(
+			footer
+				.querySelector("[data-testid='footer-commit']")
+				?.getAttribute("aria-hidden"),
+		).toBe("true");
 	});
 
 	it("replaces previous content instead of appending to it", () => {
@@ -1251,10 +1267,9 @@ describe("renderFooter", () => {
 		expect(footer.querySelector("[data-testid='detail-link']")).toBeNull();
 	});
 
-	it("formats the build fields without typing any of them", () => {
+	it("formats the version and the commit without typing either", () => {
 		expect(versionLabel("0.6.0")).toBe("v0.6.0");
-		expect(shortCommit("abcdef0123")).toBe("abcdef0");
-		expect(copyrightLine(2027)).toBe("\u00a9 2027 Keoni Kakugawa");
+		expect(shortCommit("a".repeat(40))).toBe("aaaaaaa");
 	});
 });
 
