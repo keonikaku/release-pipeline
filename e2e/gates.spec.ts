@@ -1235,28 +1235,44 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-018: one link color. Every link on both pages, header, body and
-	   footer, computes to #4fd1ff. Hover keeps the color and underlines;
-	   keyboard focus draws an outline with at least 3:1 against the page.
-	   That nothing else uses the color is the link colour rule's check
-	   (ST-020), next, on every built page. Not @smoke: it depends only on
-	   the build. */
-	test("uses one color for every link, underlined, with a visible focus", async ({
+	/* ST-018, scoped by ST-038: one link color for every body-content
+	   link, underlined; keyboard focus draws an outline with at least
+	   3:1 against the page. The link colour rule (docs/design-rules.md)
+	   governs body links - an in-text hyperlink, "something.com" written
+	   in prose - not header or footer navigation, which is app chrome
+	   (an in-app page, a mailto, or an outer link) and may use its own
+	   colour. This build still styles every header and footer link
+	   #4fd1ff by choice (checked below, by id, not by this blanket scan),
+	   so nothing changes today; a future header/footer restyle no longer
+	   needs an exception to this rule. That nothing else uses the color
+	   is the link colour rule's check (ST-020), next, on every built
+	   page - that check is unaffected: it already flags only non-link
+	   elements, header and footer included. Not @smoke: it depends only
+	   on the build. */
+	test("uses one color for every body-content link, underlined, with a visible focus", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
+		let totalBodyLinks = 0;
 		for (const path of sitePages) {
 			await page.goto(path);
 			await expect(page.getByTestId("footer-commit")).toBeAttached();
 
 			const report = await page.evaluate(() => {
-				const links = [...document.querySelectorAll("a")];
+				const links = [...document.querySelectorAll("a")].filter(
+					(a) => !a.closest("#site-header") && !a.closest("#site-footer"),
+				);
 				const linkColors = links.map((a) => getComputedStyle(a).color);
 				return { count: links.length, linkColors };
 			});
-			expect(report.count).toBeGreaterThan(3);
-			expect(new Set(report.linkColors)).toEqual(new Set([LINK_RGB]));
+			/* Not every page has body-content links (the flowchart page is
+			   a diagram); only the uniform-colour claim must hold where
+			   there are some. */
+			totalBodyLinks += report.count;
+			if (report.count > 0) {
+				expect(new Set(report.linkColors)).toEqual(new Set([LINK_RGB]));
+			}
 
 			/* A 1px underline at rest, 2px on hover, the color unchanged:
 			   a header link and a footer link alike. */
@@ -1276,6 +1292,7 @@ test.describe("the gate set page", () => {
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "2px"]);
 			}
 		}
+		expect(totalBodyLinks).toBeGreaterThan(0);
 
 		/* Keyboard focus: on every page the first Tab lands on the header's
 		   first link (the name, ST-032; Home, pre-ST-032 - ST-023 AC 8),
