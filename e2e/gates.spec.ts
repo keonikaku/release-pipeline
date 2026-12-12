@@ -27,6 +27,7 @@ import {
 	FOOTER_LINKS,
 	GATES,
 	HEADER_LINKS,
+	HEADER_NAME_LINK,
 	HEADER_NAV_LABEL,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
@@ -148,6 +149,41 @@ const siteHeaderSkipReason =
 	"the deployed build predates the site header (EXPECT_SITE_HEADER=0, read from the stored build)";
 
 /* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-032): 0 when that build has the ST-018/ST-023 header
+   (Home, QA, [Flowchart], LinkedIn) rather than the unified one (a name
+   link plus LinkedIn, Contact, QA, RM). Its marker is <meta
+   name="release-pipeline:feature" content="unified-header" />, in
+   index.html, detail.html, flowchart.html and deployment-rules.html, all
+   four. Unset in the e2e gate, and unset means expect the unified header.
+   A build without the site header cannot have it, so
+   EXPECT_SITE_HEADER=0 implies it. */
+const expectUnifiedHeader =
+	expectSiteHeader && process.env.EXPECT_UNIFIED_HEADER !== "0";
+
+/* The pre-ST-032 header's shape (Home, QA, [Flowchart], LinkedIn), kept
+   here only so a rollback to an older release can still be checked
+   against what that build actually shows. Not exported from src/main.ts
+   any more: ST-032 replaced it there for good. */
+const LEGACY_HEADER_LINKS: readonly {
+	readonly id: string;
+	readonly text: string;
+	readonly href: string;
+}[] = [
+	{
+		id: "header-home-link",
+		text: "Home",
+		href: "https://keonikaku.github.io/",
+	},
+	{ id: "header-qa-link", text: "QA", href: "https://keonikaku.github.io/qa/" },
+	{ id: "header-flowchart-link", text: "Flowchart", href: FLOWCHART_HREF },
+	{
+		id: "header-linkedin-link",
+		text: "LinkedIn",
+		href: "https://www.linkedin.com/in/keonikaku",
+	},
+];
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
    same way (ST-022): 0 when that build predates the corrected flowchart
    (v0.11.1 and earlier draw ST-009's chart). Its marker is <meta
    name="release-pipeline:feature" content="flowchart-loops" /> in
@@ -181,18 +217,19 @@ const flowchartPageSkipReason =
    EXPECT_FLOWCHART_PAGE=0 implies it: there is no page to link to. */
 const expectHeaderFlowchartLink =
 	expectFlowchartPage && process.env.EXPECT_HEADER_FLOWCHART_LINK !== "0";
-const headerFlowchartLinkSkipReason =
-	"the deployed build predates the Flowchart header link (EXPECT_HEADER_FLOWCHART_LINK=0, read from the stored build)";
 
 /* Set by deploy.yml for the live smoke, read from the stored build the
    same way (ST-025): 0 when that build has no deployment rules page, so
    no footer link to it (v0.12.0 and earlier). Its marker is <meta name="release-pipeline:feature"
    content="deployment-rules" /> in index.html, detail.html,
    flowchart.html and deployment-rules.html, all four. Unset in the e2e
-   gate, and unset means expect the page. EXPECT_HEADER_FLOWCHART_LINK=0
-   implies it: every build with the page has the four-link header. */
+   gate, and unset means expect the page. Chained from expectSiteHeader,
+   not expectHeaderFlowchartLink (ST-032 drops that marker from every
+   future build, which would otherwise wrongly imply no deployment-rules
+   page either): a build needs a header and footer to carry the page's
+   footer link, nothing about Flowchart specifically. */
 const expectDeploymentRules =
-	expectHeaderFlowchartLink && process.env.EXPECT_DEPLOYMENT_RULES !== "0";
+	expectSiteHeader && process.env.EXPECT_DEPLOYMENT_RULES !== "0";
 const deploymentRulesSkipReason =
 	"the deployed build predates the deployment rules page (EXPECT_DEPLOYMENT_RULES=0, read from the stored build)";
 
@@ -205,9 +242,16 @@ const chart: readonly {
 	readonly no?: string;
 }[] = expectFlowchartLoops ? FLOWCHART : ST009_FLOWCHART;
 const chartPath = expectFlowchartPage ? FLOWCHART_HREF : "./";
-const headerLinks = expectHeaderFlowchartLink
+const headerLinks = expectUnifiedHeader
 	? HEADER_LINKS
-	: HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link");
+	: expectHeaderFlowchartLink
+		? LEGACY_HEADER_LINKS
+		: LEGACY_HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link");
+/* The header's first link in reading order and the first Tab stop: the
+   name (ST-032) or Home (pre-ST-032). */
+const firstHeaderLinkId: string = expectUnifiedHeader
+	? HEADER_NAME_LINK.id
+	: (headerLinks[0]?.id ?? "header-home-link");
 /* Every page the build has that carries the header and the footer. */
 const sitePages = [
 	"./",
@@ -960,11 +1004,8 @@ test.describe("the gate set page", () => {
 	   byline and no longer shows the chart; the new page has its own title
 	   and h1, the chart, its key and the link to each step in full.
 	   Followed by clicking, so a broken href fails here. */
-	test("moves the flowchart to its own page, linked from the header @smoke", async ({
-		page,
-	}) => {
+	test("moves the flowchart to its own page @smoke", async ({ page }) => {
 		test.skip(!expectFlowchartPage, flowchartPageSkipReason);
-		test.skip(!expectHeaderFlowchartLink, headerFlowchartLinkSkipReason);
 
 		await page.goto("./");
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
@@ -973,27 +1014,18 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("flow-diagram")).toHaveCount(0);
 		await expect(page.getByRole("figure")).toHaveCount(0);
 
-		for (const from of ["./", DETAIL_HREF]) {
-			await page.goto(from);
-			await page
-				.getByRole("banner")
-				.getByRole("link", { name: "Flowchart", exact: true })
-				.click();
-			await expect(page).toHaveURL(/\/flowchart\.html$/);
-			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-				FLOWCHART_TITLE,
-			);
-		}
-		expect(page.context().pages()).toHaveLength(1);
+		/* ST-032: the header no longer links to the flowchart page, so it
+		   is reached by its own URL, not a header click. */
+		await page.goto(FLOWCHART_HREF);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			FLOWCHART_TITLE,
+		);
 		await expect(page).toHaveTitle(`${FLOWCHART_TITLE} | release-pipeline`);
 		const diagram = page.getByRole("figure", {
 			name: /How a change reaches production/,
 		});
 		await expect(diagram.getByTestId("flow-diagram")).toBeVisible();
 		await expect(diagram.getByTestId("flowchart-key")).toBeVisible();
-		await expect(
-			page.getByRole("banner").getByTestId("header-flowchart-link"),
-		).toHaveAttribute("aria-current", "page");
 
 		await diagram.getByRole("link", { name: FLOW_DETAIL_LINK_TEXT }).click();
 		await expect(page).toHaveURL(/\/detail\.html#flow$/);
@@ -1144,14 +1176,15 @@ test.describe("the gate set page", () => {
 		).toHaveCount(0);
 	});
 
-	/* ST-018: the site header on every page. Home at the left edge, QA,
-	   Flowchart (ST-023), LinkedIn at the right edge, each to its address
-	   in the same tab; no tracker link. A navigation landmark named
-	   differently from the footer's. The hrefs are checked rather than
-	   followed, so the gate does not depend on another site; Flowchart is
-	   followed in the flowchart page spec. On a build without the
-	   header-flowchart-link marker, three links (see headerLinks). */
-	test("links Home, QA, Flowchart and LinkedIn in the site header on every page @smoke", async ({
+	/* ST-032 (was ST-018): the site header on every page. A name link at
+	   the left edge (ST-032) or Home (pre-ST-032, see headerLinks), then
+	   the rest of headerLinks at the right, each to its address in the
+	   same tab; no tracker link. A navigation landmark named differently
+	   from the footer's. The hrefs are checked rather than followed, so
+	   the gate does not depend on another site; Flowchart is followed in
+	   the flowchart page spec, when the build's header still links it
+	   (pre-ST-032 only - see headerLinks). */
+	test("links the name and headerLinks in the site header on every page @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
@@ -1160,6 +1193,12 @@ test.describe("the gate set page", () => {
 			await page.goto(path);
 			const header = page.getByRole("banner");
 			await expect(header).toBeVisible();
+			if (expectUnifiedHeader) {
+				const name = header.getByTestId(HEADER_NAME_LINK.id);
+				await expect(name).toHaveText(HEADER_NAME_LINK.text);
+				await expect(name).toHaveAttribute("href", HEADER_NAME_LINK.href);
+				await expect(name).not.toHaveAttribute("target", /.*/);
+			}
 			const nav = header.getByRole("navigation", {
 				name: HEADER_NAV_LABEL,
 				exact: true,
@@ -1171,9 +1210,11 @@ test.describe("the gate set page", () => {
 				await expect(link).toHaveAttribute("href", href);
 				await expect(link).not.toHaveAttribute("target", /.*/);
 			}
-			/* ST-023: the current page, on the flowchart page only. */
+			/* ST-023: the current page, on the flowchart page only, and
+			   only when the build's header still links Flowchart (ST-032
+			   drops that link for good). */
 			await expect(nav.locator("a[aria-current]")).toHaveCount(
-				path === FLOWCHART_HREF ? 1 : 0,
+				!expectUnifiedHeader && path === FLOWCHART_HREF ? 1 : 0,
 			);
 			await expect(header).not.toContainText(/tracker/i);
 
@@ -1228,7 +1269,7 @@ test.describe("the gate set page", () => {
 						style.textDecorationThickness,
 					];
 				});
-			for (const id of ["header-home-link", "repo-link"]) {
+			for (const id of [firstHeaderLinkId, "repo-link"] as const) {
 				await page.mouse.move(0, 400);
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "1px"]);
 				await page.getByTestId(id).hover();
@@ -1236,16 +1277,17 @@ test.describe("the gate set page", () => {
 			}
 		}
 
-		/* Keyboard focus: on every page the first Tab lands on Home
-		   (ST-023 AC 8), and its outline is drawn and clears 3:1 against the
-		   page background. */
+		/* Keyboard focus: on every page the first Tab lands on the header's
+		   first link (the name, ST-032; Home, pre-ST-032 - ST-023 AC 8),
+		   and its outline is drawn and clears 3:1 against the page
+		   background. */
 		for (const path of sitePages) {
 			await page.goto(path);
 			await page.mouse.move(0, 0);
 			await page.keyboard.press("Tab");
-			await expect(page.getByTestId("header-home-link")).toBeFocused();
+			await expect(page.getByTestId(firstHeaderLinkId)).toBeFocused();
 		}
-		const focused = page.getByTestId("header-home-link");
+		const focused = page.getByTestId(firstHeaderLinkId);
 		const outline = await focused.evaluate((a) => {
 			const rgb = (value: string) =>
 				(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
@@ -1430,7 +1472,7 @@ test.describe("the gate set page", () => {
 					.toBeGreaterThan(0);
 			}
 			expect(await bottom()).toBe(0);
-			await expect(page.getByTestId("header-home-link")).toBeInViewport();
+			await expect(page.getByTestId(firstHeaderLinkId)).toBeInViewport();
 
 			/* What is under the header's middle is the header. */
 			const covered = await page.evaluate(() => {
@@ -1468,11 +1510,18 @@ test.describe("the gate set page", () => {
 	/* ST-018 at 360px, four links since ST-023 (AC 7): the header is one
 	   line on every page, with no menu button, no sideways scroll, and
 	   every link a tap target of at least 24 by 24 px. Not @smoke: it
-	   depends only on the build. */
+	   depends only on the build. ST-032 drops this for the unified header:
+	   Keoni's explicit call (2026-12-11) is that mobile/narrow-width fit
+	   is not required this sprint (ST-037, tentatively Sprint 5); a real
+	   mobile problem becomes a backlog bug, not a blocked release. */
 	test("fits the header on one line at 360px with 24px tap targets", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+		test.skip(
+			expectUnifiedHeader,
+			"mobile/narrow-width header fit is not required this sprint (ST-037); see ST-039 for the related layout bug",
+		);
 
 		await page.setViewportSize({ width: 360, height: 780 });
 		for (const path of sitePages) {
@@ -1584,8 +1633,11 @@ test.describe("the gate set page", () => {
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="site-header" />',
 			);
+			/* ST-032: header-flowchart-link is retired for good; the
+			   unified header's marker replaces it. deploy.yml greps this
+			   one now. */
 			expect(html).toContain(
-				'<meta name="release-pipeline:feature" content="header-flowchart-link" />',
+				'<meta name="release-pipeline:feature" content="unified-header" />',
 			);
 		}
 	});

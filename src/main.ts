@@ -347,33 +347,46 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 ];
 
-/* The site header's links (ST-018), left to right: Home at the left edge,
-   QA, Flowchart (ST-023), LinkedIn at the right edge. Flowchart is the one
-   link to a page on this site, so it is relative like the footer's way
-   between the pages; the others are absolute. QA now has its own page on
-   the portfolio site (ST-011, ST-027), so it no longer shares Home's
-   address. Same tab: no target attribute. */
+/* The footer's owner line (moved up from below, ST-032: the header's name
+   link needs it too). The repository is MIT licensed, so the copyright
+   line is the year and the name, and nothing more. */
+export const OWNER = "Keoni Kakugawa";
+
+/* The site header (ST-032): a name link to the portfolio site at the left
+   edge, then LinkedIn, Contact, QA and RM, in that order, at the right
+   edge. The same four nav links appear on the portfolio site's own header
+   (a separate repository); here they stay the site's link colour like
+   every other link, underlined (unlike the portfolio header's grey nav -
+   deliberate, Keoni's call). Flowchart is dropped from the header for good
+   (ST-032): it has no nav entry until a footer story gives it one
+   (Sprint 3), and until then it is reachable only by a direct link.
+   RM points at this site's own current address; a future URL rename is a
+   separate, undecided question and does not block this. Same tab: no
+   target attribute, except Contact's mailto. */
 export const PORTFOLIO_URL = "https://keonikaku.github.io/";
 export const QA_URL = "https://keonikaku.github.io/qa/";
+export const RM_URL = "https://keonikaku.github.io/release-pipeline/";
+export const CONTACT_MAILTO = "mailto:keonikaku@gmail.com";
+export const HEADER_NAME_LINK: EvidenceLink & { readonly id: string } = {
+	id: "header-name-link",
+	text: OWNER,
+	href: PORTFOLIO_URL,
+};
 export const HEADER_LINKS: readonly (EvidenceLink & {
 	readonly id: string;
 })[] = [
-	{ id: "header-home-link", text: "Home", href: PORTFOLIO_URL },
-	{ id: "header-qa-link", text: "QA", href: QA_URL },
-	{ id: "header-flowchart-link", text: "Flowchart", href: FLOWCHART_HREF },
 	{
 		id: "header-linkedin-link",
 		text: "LinkedIn",
 		href: "https://www.linkedin.com/in/keonikaku",
 	},
+	{ id: "header-contact-link", text: "Contact", href: CONTACT_MAILTO },
+	{ id: "header-qa-link", text: "QA", href: QA_URL },
+	{ id: "header-rm-link", text: "RM", href: RM_URL },
 ];
 /* The header's navigation name. The footer's is "Site"; a screen reader
    lists both landmarks, so the two names must differ. */
 export const HEADER_NAV_LABEL = "Primary";
-
-/* The footer's owner line. The repository is MIT licensed, so the
-   copyright line is the year and the name, and nothing more. */
-export const OWNER = "Keoni Kakugawa";
 
 /** What the footer says about the build. Every field is set at build time
     by vite.config.ts, never typed: the version and commit are the ones
@@ -1603,14 +1616,22 @@ export function renderDetail(root: HTMLElement, content: PageContent): void {
 }
 
 /**
- * The site header (ST-018), the same on every page: Home, QA, Flowchart
- * (ST-023) and LinkedIn, one line, fixed at the top by style.css. A
- * navigation landmark with its own name, so it is not confused with the
- * footer's. On the flowchart page its own link says so with
- * aria-current="page"; nothing changes how it looks.
+ * The site header (ST-032), the same on every page: the name at the left
+ * edge, linking to the portfolio site; LinkedIn, Contact, QA and RM, one
+ * line, fixed at the top by style.css. A navigation landmark with its own
+ * name, so it is not confused with the footer's.
  */
-export function renderHeader(header: HTMLElement, page?: PageName): void {
+export function renderHeader(header: HTMLElement, _page?: PageName): void {
 	header.replaceChildren(
+		h(
+			"a",
+			{
+				class: "site-header-name",
+				href: HEADER_NAME_LINK.href,
+				"data-testid": HEADER_NAME_LINK.id,
+			},
+			HEADER_NAME_LINK.text,
+		),
 		h(
 			"nav",
 			{ "aria-label": HEADER_NAV_LABEL },
@@ -1626,9 +1647,6 @@ export function renderHeader(header: HTMLElement, page?: PageName): void {
 							{
 								href,
 								"data-testid": id,
-								...(page === "flowchart" && href === FLOWCHART_HREF
-									? { "aria-current": "page" }
-									: {}),
 							},
 							text,
 						),

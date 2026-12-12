@@ -301,31 +301,39 @@ p {
 	color: var(--muted);
 }
 
-/* The site header (ST-018). Fixed at the top, full width, opaque, with a
-   1px line under it; its links sit on the same 46rem column as the page.
-   One line at every width: three short words. Each link is padded to a
-   tap target well over 24px square, and the list's padding is the page's
-   1.25rem less the links' own, so Home's text lines up with the content.
+/* The site header (ST-032). Fixed at the top, full width, opaque, with a
+   1px line under it; the name sits at the left edge, the nav links at the
+   right, both on the same 46rem column as the page. One line at every
+   width. Each link is padded to a tap target well over 24px square.
    Underlined like every other link: 1px at rest, 2px on hover. */
 .site-header {
+	align-items: center;
 	background: var(--bg);
 	border-bottom: 1px solid var(--line-soft);
+	display: flex;
 	height: var(--header-h);
+	justify-content: space-between;
 	left: 0;
+	margin: 0 auto;
+	max-width: 46rem;
+	padding: 0 0.75rem;
 	position: fixed;
 	right: 0;
 	top: 0;
 	z-index: 10;
 }
+.site-header-name {
+	font-weight: 700;
+	padding: 0.5rem;
+	white-space: nowrap;
+}
 .site-header-links {
 	align-items: center;
 	display: flex;
 	height: 100%;
-	justify-content: space-between;
 	list-style: none;
-	margin: 0 auto;
-	max-width: 46rem;
-	padding: 0 0.75rem;
+	margin: 0;
+	padding: 0;
 }
 .site-header-links a {
 	display: block;
@@ -337,6 +345,7 @@ p {
 	text-align: center;
 	white-space: nowrap;
 }
+.site-header-name:focus-visible,
 .site-header-links a:focus-visible {
 	outline-offset: -2px;
 }
