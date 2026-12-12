@@ -50,6 +50,7 @@ import {
 	renderHeader,
 	renderLanding,
 	SECTIONS,
+	shortCommit,
 	summarise,
 	summaryLine,
 	TITLE,
@@ -858,7 +859,7 @@ describe("renderDetail", () => {
 			["landing", "detail", "flowchart", "deployment-rules"] as const
 		).map((name) => {
 			const footer = document.createElement("footer");
-			renderFooter(footer, name, { version: page.version });
+			renderFooter(footer, name, page);
 			return footer;
 		});
 		const header = document.createElement("header");
@@ -1022,7 +1023,7 @@ describe("renderDeploymentRulesPage", () => {
 		const header = document.createElement("header");
 		renderHeader(header);
 		const footer = document.createElement("footer");
-		renderFooter(footer, "deployment-rules", { version: page.version });
+		renderFooter(footer, "deployment-rules", page);
 
 		for (const node of [root, landing, chart, detail, header, footer]) {
 			const text = (node.textContent ?? "").replaceAll(RULE_STATUS, "");
@@ -1098,7 +1099,7 @@ describe("renderHeader", () => {
 	it("names its navigation differently from the footer's", () => {
 		renderHeader(header);
 		const footer = document.createElement("footer");
-		renderFooter(footer, "landing", { version: page.version });
+		renderFooter(footer, "landing", page);
 
 		const name = header.querySelector("nav")?.getAttribute("aria-label");
 		expect(name).toBe(HEADER_NAV_LABEL);
@@ -1121,6 +1122,7 @@ describe("renderHeader", () => {
 describe("renderFooter", () => {
 	const build: FooterBuild = {
 		version: "1.2.3",
+		commit: "a".repeat(40),
 	};
 	let footer: HTMLElement;
 
@@ -1230,22 +1232,31 @@ describe("renderFooter", () => {
 		});
 	});
 
-	/* ST-036: the version only, as the build indicator. No owner name and
-	   no copyright line, dropped from every footer on both sites; no
-	   commit either (ST-036's assumption, still an assumption Keoni has
-	   not been separately asked to confirm). */
-	it("names only the version from the build", () => {
+	/* ST-036: the version and the short commit, as the build indicator. No
+	   owner name and no copyright line, dropped from every footer on both
+	   sites; the commit stays, at Keoni's request. */
+	it("names the version and the commit from the build, nothing else", () => {
 		renderFooter(footer, "landing", build);
 
 		const text = (id: string) =>
 			footer.querySelector(`[data-testid='${id}']`)?.textContent;
 		expect(text("footer-version")).toBe("v1.2.3");
+		expect(text("footer-commit")).toBe("aaaaaaa");
 		expect(footer.querySelector("[data-testid='footer-owner']")).toBeNull();
 		expect(footer.querySelector("[data-testid='footer-copyright']")).toBeNull();
-		expect(footer.querySelector("[data-testid='footer-commit']")).toBeNull();
 		expect(footer.textContent).not.toMatch(/all rights reserved/i);
 		expect(footer.textContent).not.toContain("Keoni Kakugawa");
 		expect(footer.textContent).not.toContain("The application is the fixture");
+	});
+
+	it("hides the commit from a screen reader", () => {
+		renderFooter(footer, "landing", build);
+
+		expect(
+			footer
+				.querySelector("[data-testid='footer-commit']")
+				?.getAttribute("aria-hidden"),
+		).toBe("true");
 	});
 
 	it("replaces previous content instead of appending to it", () => {
@@ -1256,8 +1267,9 @@ describe("renderFooter", () => {
 		expect(footer.querySelector("[data-testid='detail-link']")).toBeNull();
 	});
 
-	it("formats the version without typing it", () => {
+	it("formats the version and the commit without typing either", () => {
 		expect(versionLabel("0.6.0")).toBe("v0.6.0");
+		expect(shortCommit("a".repeat(40))).toBe("aaaaaaa");
 	});
 });
 

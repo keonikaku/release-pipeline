@@ -398,11 +398,12 @@ export const HEADER_LINKS: readonly (EvidenceLink & {
    lists both landmarks, so the two names must differ. */
 export const HEADER_NAV_LABEL = "Primary";
 
-/** What the footer says about the build (ST-036): the version only, set at
-    build time by vite.config.ts, never typed, the same one build-info.json
-    names. */
+/** What the footer says about the build (ST-036): the version and the short
+    commit, set at build time by vite.config.ts, never typed, the same ones
+    build-info.json names. */
 export interface FooterBuild {
 	readonly version: string;
+	readonly commit: string;
 }
 
 export type PageName = "landing" | "detail" | "flowchart" | "deployment-rules";
@@ -533,6 +534,11 @@ export const RULES_LIMIT_LINK = {
 /** "v0.6.0" for "0.6.0". */
 export function versionLabel(version: string): string {
 	return `v${version}`;
+}
+
+/** The first seven characters of the commit, as git abbreviates it. */
+export function shortCommit(commit: string): string {
+	return commit.slice(0, 7);
 }
 
 export const FREEZE_LINE =
@@ -1665,8 +1671,12 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
  * rules page (ST-025). Then the repository, the runbook and the releases
  * (RM-only), then the flowchart page and the deployment rules page (the two
  * links universal with the portfolio site's footer). Last, the colophon:
- * the version only, as the build indicator (ST-036 drops the owner name and
- * the copyright line from every footer, on both sites).
+ * the version and the short commit, as the build indicator (ST-036 drops
+ * the owner name and the copyright line from every footer, on both sites,
+ * but keeps the commit next to the version). The commit is aria-hidden: a
+ * screen reader would otherwise read seven characters of noise. Nothing but
+ * the seven characters goes in its element, and the separators are CSS, so
+ * copying a highlighted commit pastes exactly those seven characters.
  */
 export function renderFooter(
 	footer: HTMLElement,
@@ -1677,6 +1687,12 @@ export function renderFooter(
 		page === "landing"
 			? { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }
 			: { id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF };
+
+	/* A space between the version and the commit, so the footer's text
+	   reads as words to a screen reader and to textContent. In the flex
+	   row it takes no room. */
+	const spaced = (...items: Node[]): Child[] =>
+		items.flatMap((item, index) => (index === 0 ? [item] : [" ", item]));
 
 	footer.replaceChildren(
 		h(
@@ -1698,10 +1714,21 @@ export function renderFooter(
 		h(
 			"p",
 			{ class: "colophon" },
-			h(
-				"span",
-				{ class: "version", "data-testid": "footer-version" },
-				versionLabel(build.version),
+			...spaced(
+				h(
+					"span",
+					{ class: "version", "data-testid": "footer-version" },
+					versionLabel(build.version),
+				),
+				h(
+					"span",
+					{
+						class: "commit",
+						"aria-hidden": "true",
+						"data-testid": "footer-commit",
+					},
+					shortCommit(build.commit),
+				),
 			),
 		),
 	);
@@ -1766,6 +1793,6 @@ const footer =
 		? null
 		: document.querySelector<HTMLElement>("#site-footer");
 if (root && footer) {
-	renderFooter(footer, pageName, { version: __BUILD__.version });
+	renderFooter(footer, pageName, __BUILD__);
 }
 /* v8 ignore stop */

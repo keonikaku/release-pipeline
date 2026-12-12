@@ -370,9 +370,20 @@ p {
 	gap: 0.25rem 1rem;
 	margin: 0;
 }
-.colophon .version {
+.colophon .version,
+.colophon .commit {
 	font-family: var(--mono);
 	font-size: 0.8rem;
+}
+/* Black on the dark background: there for a reader who highlights it, out
+   of sight otherwise. Black stays the text color when highlighted, on
+   --txt, which reads clearly. aria-hidden in the markup. */
+.colophon .commit {
+	color: #000;
+}
+.colophon .commit::selection {
+	background: var(--txt);
+	color: #000;
 }
 
 @media (max-width: 30rem) {
