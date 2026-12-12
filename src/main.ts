@@ -347,6 +347,16 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 ];
 
+/* The flowchart page's footer link (ST-036): its permanent nav home now
+   that ST-032 dropped it from the header. Kept out of FOOTER_LINKS, like
+   DEPLOYMENT_RULES_LINK below, so the specs can tell a build without it
+   (v0.13.1 and earlier) from one with it. */
+export const FLOWCHART_LINK = {
+	id: "flowchart-link",
+	text: FLOWCHART_TITLE,
+	href: FLOWCHART_HREF,
+} as const;
+
 /* The footer's owner line (moved up from below, ST-032: the header's name
    link needs it too). The repository is MIT licensed, so the copyright
    line is the year and the name, and nothing more. */
@@ -388,11 +398,11 @@ export const HEADER_LINKS: readonly (EvidenceLink & {
    lists both landmarks, so the two names must differ. */
 export const HEADER_NAV_LABEL = "Primary";
 
-/** What the footer says about the build. Every field is set at build time
-    by vite.config.ts, never typed: the version and commit are the ones
-    build-info.json names, the year is the build clock's (UTC). */
-export interface FooterBuild extends BuildId {
-	readonly year: number;
+/** What the footer says about the build (ST-036): the version only, set at
+    build time by vite.config.ts, never typed, the same one build-info.json
+    names. */
+export interface FooterBuild {
+	readonly version: string;
 }
 
 export type PageName = "landing" | "detail" | "flowchart" | "deployment-rules";
@@ -523,15 +533,6 @@ export const RULES_LIMIT_LINK = {
 /** "v0.6.0" for "0.6.0". */
 export function versionLabel(version: string): string {
 	return `v${version}`;
-}
-
-/** The first seven characters of the commit, as git abbreviates it. */
-export function shortCommit(commit: string): string {
-	return commit.slice(0, 7);
-}
-
-export function copyrightLine(year: number): string {
-	return `© ${year} ${OWNER}`;
 }
 
 export const FREEZE_LINE =
@@ -1658,18 +1659,14 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
 }
 
 /**
- * The site footer (ST-010), the same on every page but for its first link:
- * the detail page from the landing page, the way back from the detail page,
- * the flowchart page (ST-023) and the deployment rules page (ST-025).
- * Then the repository, the runbook, the releases and the deployment rules
- * (ST-025); then the owner, the
- * version and the copyright line; last, the short commit.
- *
- * The commit is styled black on the dark background, so it is there for a
- * reader who highlights it and invisible otherwise. aria-hidden, because a
- * screen reader would otherwise read seven characters of noise. Nothing but
- * the seven characters goes in its element, and the separators are CSS, so
- * copying a highlighted commit pastes exactly those seven characters.
+ * The site footer (ST-010, universal since ST-036), the same on every page
+ * but for its first link: the detail page from the landing page, the way
+ * back from the detail page, the flowchart page (ST-023) and the deployment
+ * rules page (ST-025). Then the repository, the runbook and the releases
+ * (RM-only), then the flowchart page and the deployment rules page (the two
+ * links universal with the portfolio site's footer). Last, the colophon:
+ * the version only, as the build indicator (ST-036 drops the owner name and
+ * the copyright line from every footer, on both sites).
  */
 export function renderFooter(
 	footer: HTMLElement,
@@ -1681,11 +1678,6 @@ export function renderFooter(
 			? { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }
 			: { id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF };
 
-	/* Spaces between the items, so the footer's text reads as words to a
-	   screen reader and to textContent. In the flex row they take no room. */
-	const spaced = (...items: Node[]): Child[] =>
-		items.flatMap((item, index) => (index === 0 ? [item] : [" ", item]));
-
 	footer.replaceChildren(
 		h(
 			"nav",
@@ -1693,36 +1685,23 @@ export function renderFooter(
 			h(
 				"ul",
 				{ class: "links", "data-testid": "footer-links" },
-				...[between, ...FOOTER_LINKS, DEPLOYMENT_RULES_LINK].map(
-					({ id, text, href }) =>
-						h("li", {}, h("a", { href, "data-testid": id }, text)),
+				...[
+					between,
+					...FOOTER_LINKS,
+					FLOWCHART_LINK,
+					DEPLOYMENT_RULES_LINK,
+				].map(({ id, text, href }) =>
+					h("li", {}, h("a", { href, "data-testid": id }, text)),
 				),
 			),
 		),
 		h(
 			"p",
 			{ class: "colophon" },
-			...spaced(
-				h("span", { "data-testid": "footer-owner" }, OWNER),
-				h(
-					"span",
-					{ class: "version", "data-testid": "footer-version" },
-					versionLabel(build.version),
-				),
-				h(
-					"span",
-					{ "data-testid": "footer-copyright" },
-					copyrightLine(build.year),
-				),
-				h(
-					"span",
-					{
-						class: "commit",
-						"aria-hidden": "true",
-						"data-testid": "footer-commit",
-					},
-					shortCommit(build.commit),
-				),
+			h(
+				"span",
+				{ class: "version", "data-testid": "footer-version" },
+				versionLabel(build.version),
 			),
 		),
 	);
@@ -1733,8 +1712,6 @@ export function renderFooter(
    from CHANGELOG.md. */
 declare const __BUILD__: BuildId;
 declare const __RELEASES__: readonly Release[];
-/* The build clock's year (UTC), for the footer's copyright line. */
-declare const __BUILD_YEAR__: number;
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -1789,9 +1766,6 @@ const footer =
 		? null
 		: document.querySelector<HTMLElement>("#site-footer");
 if (root && footer) {
-	renderFooter(footer, pageName, {
-		...__BUILD__,
-		year: __BUILD_YEAR__,
-	});
+	renderFooter(footer, pageName, { version: __BUILD__.version });
 }
 /* v8 ignore stop */

@@ -23,6 +23,7 @@ import {
 	FLOW_KEY,
 	FLOWCHART,
 	FLOWCHART_HREF,
+	FLOWCHART_LINK,
 	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	GATES,
@@ -233,6 +234,19 @@ const expectDeploymentRules =
 const deploymentRulesSkipReason =
 	"the deployed build predates the deployment rules page (EXPECT_DEPLOYMENT_RULES=0, read from the stored build)";
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-036): 0 when that build has the ST-010 footer (owner,
+   version, copyright line and short commit, no flowchart link) rather
+   than the universal one (links plus a flowchart link, version only).
+   Its marker is <meta name="release-pipeline:feature"
+   content="universal-footer" />, in index.html, detail.html,
+   flowchart.html and deployment-rules.html, all four. Unset in the e2e
+   gate, and unset means expect the universal footer. A build without the
+   deployment rules page cannot have it, so EXPECT_DEPLOYMENT_RULES=0
+   implies it. */
+const expectUniversalFooter =
+	expectDeploymentRules && process.env.EXPECT_UNIVERSAL_FOOTER !== "0";
+
 /* What the build under test draws, where, and what its header links. */
 const chart: readonly {
 	readonly id: string;
@@ -259,10 +273,12 @@ const sitePages = [
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
 	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
 ];
-/* The footer's links after its first, per build (ST-025). */
-const footerLinks = expectDeploymentRules
-	? [...FOOTER_LINKS, DEPLOYMENT_RULES_LINK]
-	: FOOTER_LINKS;
+/* The footer's links after its first, per build (ST-025, ST-036). */
+const footerLinks = expectUniversalFooter
+	? [...FOOTER_LINKS, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
+	: expectDeploymentRules
+		? [...FOOTER_LINKS, DEPLOYMENT_RULES_LINK]
+		: FOOTER_LINKS;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -721,15 +737,14 @@ test.describe("the gate set page", () => {
 		);
 	});
 
-	/* ST-010: the owner, the version, the copyright year and the short
-	   commit, all set at build time. Compared with the build-info.json the
-	   same site serves and, after a deploy, with the release just deployed.
-	   The commit is black on the dark background, so out of sight until it
-	   is highlighted, and aria-hidden. */
-	test("names the build in the footer, the commit out of sight @smoke", async ({
-		page,
-		request,
-	}) => {
+	/* ST-010, ST-036: the build indicator in the footer, generated, never
+	   typed. Compared with the build-info.json the same site serves and,
+	   after a deploy, with the release just deployed. Since ST-036 it is
+	   the version alone, with no owner, copyright line or commit; a build
+	   that predates ST-036 still shows all four (expectUniversalFooter),
+	   the commit black on the dark background so it is out of sight until
+	   highlighted, and aria-hidden. */
+	test("names the build in the footer @smoke", async ({ page, request }) => {
 		test.skip(!expectSiteFooter, siteFooterSkipReason);
 
 		const info = await (await request.get("build-info.json")).json();
@@ -743,73 +758,87 @@ test.describe("the gate set page", () => {
 			await page.goto(path);
 			const footer = page.getByRole("contentinfo");
 
-			await expect(footer.getByTestId("footer-owner")).toHaveText(OWNER);
 			await expect(footer.getByTestId("footer-version")).toHaveText(
 				`v${info.version}`,
 			);
-			const copyright = footer.getByTestId("footer-copyright");
-			await expect(copyright).toHaveText(/^\u00a9 \d{4} Keoni Kakugawa$/);
-			/* The year is the build clock's, so it is no later than now and no
-			   earlier than the first release. */
-			const year = Number(
-				((await copyright.textContent()) ?? "").match(/\d{4}/)?.[0],
-			);
-			expect(year).toBeGreaterThanOrEqual(2026);
-			expect(year).toBeLessThanOrEqual(new Date().getUTCFullYear());
 			await expect(footer).not.toContainText(/all rights reserved/i);
 
-			const commit = footer.getByTestId("footer-commit");
-			await expect(commit).toHaveText(info.commit.slice(0, 7));
-			await expect(commit).toHaveAttribute("aria-hidden", "true");
+			if (!expectUniversalFooter) {
+				await expect(footer.getByTestId("footer-owner")).toHaveText(OWNER);
+				const copyright = footer.getByTestId("footer-copyright");
+				await expect(copyright).toHaveText(/^\u00a9 \d{4} Keoni Kakugawa$/);
+				/* The year is the build clock's, so it is no later than now
+				   and no earlier than the first release. */
+				const year = Number(
+					((await copyright.textContent()) ?? "").match(/\d{4}/)?.[0],
+				);
+				expect(year).toBeGreaterThanOrEqual(2026);
+				expect(year).toBeLessThanOrEqual(new Date().getUTCFullYear());
 
-			/* Black text, on a background it does not stand out from (a
-			   contrast ratio under 1.2), and readable on the highlight. */
-			const colors = await commit.evaluate((node) => {
-				const rgb = (value: string) =>
-					(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
-				const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
-					const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((c) => {
-						const s = c / 255;
-						return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-					});
-					return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
-				};
-				const ratio = (a: number[], b: number[]) => {
-					const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-					return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-				};
-				let back: Element | null = node;
-				let bg = "rgba(0, 0, 0, 0)";
-				while (back && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) {
-					bg = getComputedStyle(back).backgroundColor;
-					back = back.parentElement;
-				}
-				const fg = getComputedStyle(node).color;
-				const selection = getComputedStyle(node, "::selection");
-				return {
-					fg,
-					resting: ratio(rgb(fg), rgb(bg)),
-					highlighted: ratio(
-						rgb(selection.color),
-						rgb(selection.backgroundColor),
-					),
-				};
-			});
-			expect(colors.fg).toBe("rgb(0, 0, 0)");
-			expect(colors.resting).toBeLessThan(1.2);
-			expect(colors.highlighted).toBeGreaterThanOrEqual(4.5);
+				const commit = footer.getByTestId("footer-commit");
+				await expect(commit).toHaveText(info.commit.slice(0, 7));
+				await expect(commit).toHaveAttribute("aria-hidden", "true");
+
+				/* Black text, on a background it does not stand out from (a
+				   contrast ratio under 1.2), and readable on the highlight. */
+				const colors = await commit.evaluate((node) => {
+					const rgb = (value: string) =>
+						(value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+					const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+						const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((c) => {
+							const s = c / 255;
+							return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+						});
+						return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+					};
+					const ratio = (a: number[], b: number[]) => {
+						const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+						return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+					};
+					let back: Element | null = node;
+					let bg = "rgba(0, 0, 0, 0)";
+					while (back && /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) {
+						bg = getComputedStyle(back).backgroundColor;
+						back = back.parentElement;
+					}
+					const fg = getComputedStyle(node).color;
+					const selection = getComputedStyle(node, "::selection");
+					return {
+						fg,
+						resting: ratio(rgb(fg), rgb(bg)),
+						highlighted: ratio(
+							rgb(selection.color),
+							rgb(selection.backgroundColor),
+						),
+					};
+				});
+				expect(colors.fg).toBe("rgb(0, 0, 0)");
+				expect(colors.resting).toBeLessThan(1.2);
+				expect(colors.highlighted).toBeGreaterThanOrEqual(4.5);
+			} else {
+				await expect(footer.getByTestId("footer-owner")).toHaveCount(0);
+				await expect(footer.getByTestId("footer-copyright")).toHaveCount(0);
+				await expect(footer.getByTestId("footer-commit")).toHaveCount(0);
+			}
 		}
 	});
 
 	/* ST-010: highlighting the commit and copying it pastes exactly the
 	   seven characters. Highlighted by a double-click, as a reader would,
 	   copied with the keyboard and read back from the clipboard. Not @smoke:
-	   it reads the clipboard, which asks nothing of the live server. */
+	   it reads the clipboard, which asks nothing of the live server. Only
+	   on a build that predates ST-036, which dropped the commit from the
+	   footer for good. */
 	test("copies exactly the seven characters of a highlighted commit", async ({
 		page,
 		context,
 	}) => {
-		test.skip(!expectSiteFooter, siteFooterSkipReason);
+		test.skip(
+			!expectSiteFooter || expectUniversalFooter,
+			expectUniversalFooter
+				? "ST-036 drops the commit from the footer for good"
+				: siteFooterSkipReason,
+		);
 		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
 		await page.goto("./");
@@ -1257,7 +1286,7 @@ test.describe("the gate set page", () => {
 		let totalBodyLinks = 0;
 		for (const path of sitePages) {
 			await page.goto(path);
-			await expect(page.getByTestId("footer-commit")).toBeAttached();
+			await expect(page.getByTestId("footer-version")).toBeAttached();
 
 			const report = await page.evaluate(() => {
 				const links = [...document.querySelectorAll("a")].filter(
@@ -1656,6 +1685,11 @@ test.describe("the gate set page", () => {
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="unified-header" />',
 			);
+			/* ST-036: the universal footer's marker, deploy.yml greps this
+			   one too. */
+			expect(html).toContain(
+				'<meta name="release-pipeline:feature" content="universal-footer" />',
+			);
 		}
 	});
 
@@ -1685,8 +1719,8 @@ test.describe("the gate set page", () => {
 			if (name === "deployment rules") {
 				await expect(page.getByTestId("rule-status")).toBeVisible();
 			}
-			/* ST-010: the footer is rendered by the script too. */
-			await expect(page.getByTestId("footer-commit")).toBeAttached();
+			/* ST-010, ST-036: the footer is rendered by the script too. */
+			await expect(page.getByTestId("footer-version")).toBeAttached();
 
 			const overflow = await page.evaluate(
 				() =>
