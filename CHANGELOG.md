@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.14.0](https://github.com/keonikaku/release-pipeline/compare/v0.13.1...v0.14.0) (2026-12-12)
+
+
+### Features
+
+* loosen header/footer checks and unify the site header (ST-034, ST-032) ([#56](https://github.com/keonikaku/release-pipeline/issues/56)) ([791be15](https://github.com/keonikaku/release-pipeline/commit/791be15a2415c9bacaf4094cdf618d433c7d96b4))
+* scope the link-colour rule to body-content links (ST-038) ([#57](https://github.com/keonikaku/release-pipeline/issues/57)) ([d9a2179](https://github.com/keonikaku/release-pipeline/commit/d9a2179f8550390b0dffe53f648d659545c28004))
+
+
+### Bug Fixes
+
+* point the RM header's QA link at the QA site's own page (ST-027) ([#54](https://github.com/keonikaku/release-pipeline/issues/54)) ([800e338](https://github.com/keonikaku/release-pipeline/commit/800e3383538f0a310205bc52e1bf59a17123937f))
+
 ## [0.13.1](https://github.com/keonikaku/release-pipeline/compare/v0.13.0...v0.13.1) (2026-12-12)
 
 
