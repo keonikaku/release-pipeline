@@ -10,14 +10,28 @@ against them. New rules are added here.
 ## Link colour
 
 `#4fd1ff` is reserved for links: an element that takes you to another page
-or website, or another place on the page. Every link uses it. Nothing else
-may use it in any form: no lines, borders, decorative text, graphics, icons,
-gradients, accents, highlights or diagram elements. A link's own focus
-outline may use it. Every story that adds or restyles a visible element is
-checked against this rule.
+or website, or another place on the page. Nothing else may use it in any
+form: no lines, borders, decorative text, graphics, icons, gradients,
+accents, highlights or diagram elements. A link's own focus outline may
+use it. Every story that adds or restyles a visible element is checked
+against this rule.
 
-Why: a reader can tell what is clickable by its colour alone, and no change
-quietly takes that away.
+**Scope (ST-038):** every link uses it, *except* the site header and
+footer (`#site-header`, `#site-footer`): app chrome - a name link home, a
+mailto, an outer link - is out of this rule's scope, not an exception to
+it, and may use its own colour. A link in page body content, such as a
+hyperlink written in prose, always uses it; nothing in this scope change
+narrows that. Today every header and footer link is still styled
+`#4fd1ff` and underlined, by choice, not because the rule requires it - a
+future header or footer redesign is free to use another colour without
+touching this rule or its check. The "nothing else may use it" half is
+unaffected: a non-link element inside the header or footer still may not
+use the colour, exactly as anywhere else on the page.
+
+Why: a reader can tell what is clickable in body content by its colour
+alone, and no change quietly takes that away. The header and footer are
+navigation, not body content a reader reads for links; Keoni's call,
+2026-12-11.
 
 In the stylesheet the colour is `--link` in `src/style.css`, used only under
 link selectors. Decoration uses `--decor`; focus outlines use `--focus`.
