@@ -1178,6 +1178,43 @@ stored `v0.11.1` build with those outputs gave 15 passed and 1 skipped; the
 control, the three left unset, gave 10 passed and 6 failed. Not yet
 observed: a real deploy run, or a rollback to `v0.11.1` on the live site.
 
+**The same skip for the deployment rules page, `EXPECT_DEPLOYMENT_RULES`.
+Built, not yet observed in a deploy run.** Added for ST-025: a page,
+`deployment-rules.html`, that states the first deploy rule (no production
+deploy 10:00 to 16:00 US Eastern, Monday to Friday) with the status "Rule
+written, not enforced yet", linked from every page's footer and from a short
+note on the landing page. Nothing checks the rule: no workflow, ruleset or
+environment looks at the time, and nothing stops a deploy by the time of
+day. `v0.12.0` has every marker above but no such page, link or note, so
+`main`'s `@smoke` footer spec would fail on a rollback to it. Its own new
+meta tag, in `index.html`, `detail.html`, `flowchart.html` and
+`deployment-rules.html`, all four:
+`<meta name="release-pipeline:feature" content="deployment-rules" />`. The
+page also carries `<meta name="release-pipeline:page"
+content="deployment-rules" />`, which nothing greps. The same step in
+`smoke` greps the four files with one `grep -l` and expects four names.
+Found: `EXPECT_DEPLOYMENT_RULES=1`, and the specs expect the page, the
+footer link and the note. Not found: 0, a `::notice::` ("This build
+predates the deployment rules page; its smoke spec is skipped and the
+footer and landing page are checked without it."), the footer spec expects
+the older links and an empty landing page body, and the page's own spec
+("shows the deployment rules page, linked from every footer and the
+landing note") skips with the reason. `EXPECT_HEADER_FLOWCHART_LINK=0`
+implies it. Unset (the pull request `e2e` gate) means expect the page, and
+"carries the markers the rollback smoke reads" fails the pull request if
+any of the four lacks the tag. Renaming it makes a new build look like
+`v0.12.0`, so smoke fails on every deploy of a build that has the page.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_deployment_rules=0`, with its notice, on the stored `v0.12.0` build
+(fetched with `scripts/verify-release-build.sh v0.12.0`) and 1 on this
+change's build, every other output 1 on both. `main`'s `@smoke` specs
+against the stored `v0.12.0` build with those outputs gave 16 passed and 1
+skipped; the control, `EXPECT_DEPLOYMENT_RULES` left unset, gave 13 passed
+and 4 failed. Not yet observed: a real deploy run, or a rollback to
+`v0.12.0` on the live site.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production

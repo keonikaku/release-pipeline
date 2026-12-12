@@ -33,6 +33,13 @@
          QA, Flowchart, LinkedIn). v0.11.1 and earlier have the site-header
          tag and three links. Do not rename it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="header-flowchart-link" />
+    <!-- Contract with deploy.yml (ST-025): the rollback smoke greps the
+         stored build's index.html, detail.html, flowchart.html and
+         deployment-rules.html for this exact tag to decide whether to
+         expect the deployment rules page, its footer link and the landing
+         page's note. v0.12.0 and earlier have none of them. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="deployment-rules" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

@@ -433,7 +433,8 @@ only with that run's ID.
   the root page is the short version (the title and the intro; from
   ST-004 to ST-023 also the flow diagram, an ISO 5807 flowchart with a key since ST-009, which since ST-023 is on its own
   page, `flowchart.html`, linked from the header, and since ST-022 shows the publish step, the loops back and the
-  release manager's keep-or-roll-back decision; since ST-010 its links are in a footer on every
+  release manager's keep-or-roll-back decision; since ST-025 the intro ends with a short note linked to
+  `deployment-rules.html`, also linked from every footer; since ST-010 its links are in a footer on every
   page, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest
@@ -476,7 +477,11 @@ every tag so far, observed). `docs/RELEASE.md`, section 4.
 The four release-manager controls that `release-gate-api` deliberately left
 out, written as checks the pipeline enforces rather than rules a person
 remembers. **The rules for all four are pending Keoni's input.** Nothing below
-is a rule yet; each line states only what the control is for.
+is a rule yet; each line states only what the control is for. One deploy
+rule outside the four is written (ST-025): no production deploy 10:00 to
+16:00 US Eastern, Monday to Friday, stated on `deployment-rules.html` with
+the status "Rule written, not enforced yet". Nothing checks it; nothing
+stops a deploy by the time of day.
 
 - **Freeze windows.** Stop changes from reaching production during periods when
   they must not ship. Rules pending Keoni's input.
