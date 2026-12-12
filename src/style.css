@@ -349,9 +349,9 @@ p {
 	outline-offset: -2px;
 }
 
-/* The site footer (ST-010). The links, then a quieter line: the version,
-   the only build indicator since ST-036 dropped the owner name and the
-   copyright line. */
+/* The site footer (ST-010). The links, then a quieter line: the version
+   and the short commit, the build indicator since ST-036 dropped the
+   owner name and the copyright line. */
 .site-footer {
 	border-top: 1px solid var(--line-soft);
 	color: var(--muted);
