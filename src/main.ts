@@ -417,7 +417,7 @@ export const GATE_ONE_TITLE = "Gate 1: no deploy during US business hours";
 export const GATE_ONE_ROWS: readonly (readonly [string, string])[] = [
 	[
 		"Rule",
-		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday. 10:00 counts as inside the window, 16:00 as outside. US holidays count as weekdays: the rule applies.",
+		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday except US holidays. US holidays are open, like weekends. 10:00 counts as inside the window, 16:00 as outside.",
 	],
 	[
 		"Status",

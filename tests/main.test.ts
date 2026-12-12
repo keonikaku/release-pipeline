@@ -946,10 +946,11 @@ describe("renderDeploymentRulesPage", () => {
 
 		const table = rows();
 		expect(table.Rule).toContain(
-			"No release to production 10:00 to 16:00 US Eastern, Monday to Friday.",
+			"No release to production 10:00 to 16:00 US Eastern, Monday to Friday except US holidays.",
 		);
 		expect(table.Rule).toContain("10:00 counts as inside the window");
-		expect(table.Rule).toContain("US holidays count as weekdays");
+		expect(table.Rule).toContain("US holidays are open, like weekends.");
+		expect(table.Rule).not.toMatch(/holidays count as weekdays/i);
 		expect(table.Status?.startsWith(RULE_STATUS)).toBe(true);
 		expect(table.Production).toContain("keonikaku.github.io");
 		expect(table["Where it applies: RM site"]).toContain(

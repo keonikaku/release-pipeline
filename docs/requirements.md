@@ -479,7 +479,8 @@ out, written as checks the pipeline enforces rather than rules a person
 remembers. **The rules for all four are pending Keoni's input.** Nothing below
 is a rule yet; each line states only what the control is for. One deploy
 rule outside the four is written (ST-025): no production deploy 10:00 to
-16:00 US Eastern, Monday to Friday, stated on `deployment-rules.html` with
+16:00 US Eastern, Monday to Friday except US holidays, which are open,
+stated on `deployment-rules.html` with
 the status "Rule written, not enforced yet". Nothing checks it; nothing
 stops a deploy by the time of day.
 
