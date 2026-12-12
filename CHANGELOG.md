@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/keonikaku/release-pipeline/compare/v0.12.0...v0.13.0) (2026-12-12)
+
+
+### Features
+
+* publish the deployment rules page and a homepage note (ST-025) ([#50](https://github.com/keonikaku/release-pipeline/issues/50)) ([0d4a074](https://github.com/keonikaku/release-pipeline/commit/0d4a074ac0e29b9fa2763a0b417671aaaa6f8856))
+
 ## [0.12.0](https://github.com/keonikaku/release-pipeline/compare/v0.11.1...v0.12.0) (2026-12-11)
 
 
