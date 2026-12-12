@@ -804,19 +804,10 @@ p {
 	margin-top: 1.25rem;
 }
 
-/* The deployment rules (ST-025). The landing page's note: a quiet panel
-   under the byline, its first words the link. On the rules page: each
-   status in an outlined pill, text first, the outline --line (not a link,
-   so not --link); gate 1's rows as label and text, stacked at 30rem; every
-   gate as its name, its status and one line. Nothing here is under 14px. */
-.rules-note {
-	background: var(--bg-soft);
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	font-size: 0.95rem;
-	margin: 1.5rem 0 0;
-	padding: 0.75rem 1rem;
-}
+/* The deployment rules page (ST-025): each status in an outlined pill,
+   text first, the outline --line (not a link, so not --link); gate 1's
+   rows as label and text, stacked at 30rem; every gate as its name, its
+   status and one line. Nothing here is under 14px. */
 .status {
 	background: var(--panel);
 	border: 1px solid var(--line);

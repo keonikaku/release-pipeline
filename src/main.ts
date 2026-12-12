@@ -405,9 +405,6 @@ export const RULE_STATUS = "Rule written, not enforced yet";
 export const PLANNED_STATUS = "Planned, not built";
 export const BACKLOG_STATUS = "Not started / backlog";
 
-/* The landing page's note. Its first two words are the link. */
-export const RULES_NOTE = `${DEPLOYMENT_RULES_TITLE}: no production deploys 10:00-16:00 US Eastern on weekdays. ${RULE_STATUS}.`;
-
 export const RULES_INTRO =
 	"The rules this release process works to, and the status of each. Today nothing stops a deploy because of the time of day.";
 
@@ -417,7 +414,7 @@ export const GATE_ONE_TITLE = "Gate 1: no deploy during US business hours";
 export const GATE_ONE_ROWS: readonly (readonly [string, string])[] = [
 	[
 		"Rule",
-		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday. 10:00 counts as inside the window, 16:00 as outside. US holidays count as weekdays: the rule applies.",
+		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday except US holidays. US holidays are open, like weekends. 10:00 counts as inside the window, 16:00 as outside.",
 	],
 	[
 		"Status",
@@ -1499,9 +1496,8 @@ function renderFlowDiagram(): HTMLElement {
 }
 
 /** The landing page: the intro, and nothing else since the flowchart
-    moved to its own page (ST-023), linked from the header; since ST-025
-    the intro ends with a short note linked to the deployment rules page.
-    The other links are in the footer (ST-010). No full commit hash: the build line lives with
+    moved to its own page (ST-023), linked from the header. The links are
+    in the footer (ST-010). No full commit hash: the build line lives with
     the live check, and the footer shows only the short commit. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
@@ -1511,17 +1507,6 @@ export function renderLanding(root: HTMLElement): void {
 			h("h1", {}, TITLE),
 			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
-			/* ST-025: the note, linked to the deployment rules page. */
-			h(
-				"p",
-				{ class: "rules-note", "data-testid": "rules-note" },
-				h(
-					"a",
-					{ href: DEPLOYMENT_RULES_HREF, "data-testid": "rules-note-link" },
-					DEPLOYMENT_RULES_TITLE,
-				),
-				RULES_NOTE.slice(DEPLOYMENT_RULES_TITLE.length),
-			),
 		),
 	);
 }
