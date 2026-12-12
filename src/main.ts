@@ -350,15 +350,16 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 /* The site header's links (ST-018), left to right: Home at the left edge,
    QA, Flowchart (ST-023), LinkedIn at the right edge. Flowchart is the one
    link to a page on this site, so it is relative like the footer's way
-   between the pages; the others are absolute. QA goes to the portfolio
-   home too until it has a page of its own. Same tab: no target
-   attribute. */
+   between the pages; the others are absolute. QA now has its own page on
+   the portfolio site (ST-011, ST-027), so it no longer shares Home's
+   address. Same tab: no target attribute. */
 export const PORTFOLIO_URL = "https://keonikaku.github.io/";
+export const QA_URL = "https://keonikaku.github.io/qa/";
 export const HEADER_LINKS: readonly (EvidenceLink & {
 	readonly id: string;
 })[] = [
 	{ id: "header-home-link", text: "Home", href: PORTFOLIO_URL },
-	{ id: "header-qa-link", text: "QA", href: PORTFOLIO_URL },
+	{ id: "header-qa-link", text: "QA", href: QA_URL },
 	{ id: "header-flowchart-link", text: "Flowchart", href: FLOWCHART_HREF },
 	{
 		id: "header-linkedin-link",
