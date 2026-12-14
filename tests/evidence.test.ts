@@ -8,7 +8,7 @@ import {
 	runUrl,
 } from "../src/evidence";
 
-const OWN_REPO = "https://github.com/keonikaku/release-pipeline/";
+const OWN_REPO = "https://github.com/keonikaku/rm/";
 
 describe("the evidence file", () => {
 	it("is not empty in any section", () => {
@@ -95,7 +95,7 @@ describe("the evidence file", () => {
 
 describe("link builders", () => {
 	it("build absolute links to this repository", () => {
-		expect(REPO).toBe("https://github.com/keonikaku/release-pipeline");
+		expect(REPO).toBe("https://github.com/keonikaku/rm");
 		expect(runUrl("1")).toBe(`${OWN_REPO}actions/runs/1`);
 		expect(fileUrl("docs/RELEASE.md")).toBe(
 			`${OWN_REPO}blob/main/docs/RELEASE.md`,

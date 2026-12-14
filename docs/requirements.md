@@ -184,7 +184,7 @@ requirement on it.
 
 **Enforcement, stated honestly.** Phase 2 builds REQ-4.1 and REQ-4.2. Both
 have run for real on every release since `v0.1.0` (2026-11-21 UTC), listed on
-the [Releases page](https://github.com/keonikaku/release-pipeline/releases).
+the [Releases page](https://github.com/keonikaku/rm/releases).
 REQ-4.1 is satisfied, observed on each. REQ-4.2 is satisfied for the released
 build, observed on each, and for what is deployed (phase 3, slice 1): the live
 site's `build-info.json` names the release it came from, first read for

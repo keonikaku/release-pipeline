@@ -60,14 +60,14 @@ After the repository is public:
 
 ```bash
 gh api --method POST \
-  /repos/keonikaku/release-pipeline/rulesets \
+  /repos/keonikaku/rm/rulesets \
   --input .github/rulesets/main.json
 ```
 
 Then check it took effect, rather than assuming:
 
 ```bash
-gh api /repos/keonikaku/release-pipeline/rulesets
+gh api /repos/keonikaku/rm/rulesets
 git push origin main
 ```
 

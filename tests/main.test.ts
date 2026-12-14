@@ -787,7 +787,7 @@ describe("renderDetail", () => {
 		);
 		expect(items[0]?.textContent).toContain("Ship the thing");
 		expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe(
-			"https://github.com/keonikaku/release-pipeline/releases/tag/v1.2.3",
+			"https://github.com/keonikaku/rm/releases/tag/v1.2.3",
 		);
 		expect(
 			root.querySelector("[data-testid='release-count']")?.textContent,
@@ -936,7 +936,7 @@ describe("renderDeploymentRulesPage", () => {
 		expect(table.Status?.startsWith(RULE_STATUS)).toBe(true);
 		expect(table.Production).toContain("keonikaku.github.io");
 		expect(table["Where it applies: RM site"]).toContain(
-			"keonikaku.github.io/release-pipeline/",
+			"keonikaku.github.io/rm/",
 		);
 		expect(table["Where it applies: RM site"]).toContain(RULE_STATUS);
 		expect(table["Where it applies: QA site"]).toContain(
@@ -1086,7 +1086,7 @@ describe("renderHeader", () => {
 			{
 				id: "header-rm-link",
 				text: "RM",
-				href: "https://keonikaku.github.io/release-pipeline/",
+				href: "https://keonikaku.github.io/rm/",
 			},
 		]);
 		expect(name?.hasAttribute("target")).toBe(false);
@@ -1394,7 +1394,7 @@ describe("the live check", () => {
 			].map((anchor) => anchor.getAttribute("href"));
 			expect(hrefs).toEqual([
 				"build-info.json",
-				"https://github.com/keonikaku/release-pipeline/releases/tag/v1.2.3",
+				"https://github.com/keonikaku/rm/releases/tag/v1.2.3",
 			]);
 		});
 

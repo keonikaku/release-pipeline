@@ -35,6 +35,7 @@ import {
 	LEAD,
 	OWNER,
 	PLANNED_STATUS,
+	RM_URL,
 	RULE_STATUS,
 	RULES_GATES,
 	SECTIONS,
@@ -247,6 +248,41 @@ const deploymentRulesSkipReason =
 const expectUniversalFooter =
 	expectDeploymentRules && process.env.EXPECT_UNIVERSAL_FOOTER !== "0";
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-040): 0 when that build links the repository under its old
+   name, keonikaku/release-pipeline, rather than keonikaku/rm. Its marker
+   is <meta name="release-pipeline:feature" content="rm-url" />, in
+   index.html, detail.html, flowchart.html and deployment-rules.html, all
+   four. Unset in the e2e gate, and unset means expect the new name.
+   Independent of the flags above: every build before the rename lacks it,
+   whatever else it has. It covers the repository links (footer, evidence)
+   and the header's RM link to this site's own address. GitHub redirects
+   the old github.com address after a rename, so a rolled-back build's
+   repository links still work; the old keonikaku.github.io address is
+   not redirected (Keoni's call), so a rolled-back build's RM link is dead
+   until it is rolled forward again. The smoke checks the hrefs the build
+   actually ships either way. */
+const expectRmUrl = process.env.EXPECT_RM_URL !== "0";
+const LEGACY_REPO = "https://github.com/keonikaku/release-pipeline";
+const LEGACY_RM_URL = "https://keonikaku.github.io/release-pipeline/";
+const builtRepo = expectRmUrl ? REPO : LEGACY_REPO;
+/* A repository or RM-site link as the build under test writes it. */
+const asBuilt = (href: string): string => {
+	if (expectRmUrl) {
+		return href;
+	}
+	if (href === RM_URL) {
+		return LEGACY_RM_URL;
+	}
+	return href === REPO || href.startsWith(`${REPO}/`)
+		? `${LEGACY_REPO}${href.slice(REPO.length)}`
+		: href;
+};
+const builtFooterLinks = FOOTER_LINKS.map((link) => ({
+	...link,
+	href: asBuilt(link.href),
+}));
+
 /* What the build under test draws, where, and what its header links. */
 const chart: readonly {
 	readonly id: string;
@@ -257,7 +293,7 @@ const chart: readonly {
 }[] = expectFlowchartLoops ? FLOWCHART : ST009_FLOWCHART;
 const chartPath = expectFlowchartPage ? FLOWCHART_HREF : "./";
 const headerLinks = expectUnifiedHeader
-	? HEADER_LINKS
+	? HEADER_LINKS.map((link) => ({ ...link, href: asBuilt(link.href) }))
 	: expectHeaderFlowchartLink
 		? LEGACY_HEADER_LINKS
 		: LEGACY_HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link");
@@ -275,10 +311,10 @@ const sitePages = [
 ];
 /* The footer's links after its first, per build (ST-025, ST-036). */
 const footerLinks = expectUniversalFooter
-	? [...FOOTER_LINKS, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
+	? [...builtFooterLinks, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
 	: expectDeploymentRules
-		? [...FOOTER_LINKS, DEPLOYMENT_RULES_LINK]
-		: FOOTER_LINKS;
+		? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
+		: builtFooterLinks;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -651,7 +687,7 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./");
 		await expect(page.getByTestId("detail-link")).toBeVisible();
-		for (const { id, text, href } of FOOTER_LINKS) {
+		for (const { id, text, href } of builtFooterLinks) {
 			const link = page.getByTestId(id);
 			await expect(link).toBeVisible();
 			await expect(link).toHaveText(linkText(id, text));
@@ -676,7 +712,7 @@ test.describe("the gate set page", () => {
 				.evaluateAll((anchors) =>
 					anchors.map((anchor) => anchor.getAttribute("href") ?? ""),
 				);
-		const moved = FOOTER_LINKS.map(({ href }) => href);
+		const moved = builtFooterLinks.map(({ href }) => href);
 
 		const back = {
 			id: "landing-link",
@@ -1683,6 +1719,11 @@ test.describe("the gate set page", () => {
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="universal-footer" />',
 			);
+			/* ST-040: the repository rename's marker, deploy.yml greps
+			   this one too. */
+			expect(html).toContain(
+				'<meta name="release-pipeline:feature" content="rm-url" />',
+			);
 		}
 	});
 
@@ -1770,7 +1811,7 @@ test.describe("the gate set page", () => {
 		for (const section of sections) {
 			const expected = EVIDENCE.filter(
 				(entry) => entry.section === section,
-			).flatMap((entry) => entry.links.map((link) => link.href));
+			).flatMap((entry) => entry.links.map((link) => asBuilt(link.href)));
 			expect(expected.length).toBeGreaterThan(0);
 
 			const shown = await page
@@ -1782,7 +1823,7 @@ test.describe("the gate set page", () => {
 
 			expect(shown).toEqual(expected);
 			for (const href of shown) {
-				expect(href.startsWith(`${REPO}/`)).toBe(true);
+				expect(href.startsWith(`${builtRepo}/`)).toBe(true);
 			}
 		}
 	});
