@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/keonikaku/release-pipeline/compare/v0.14.0...v0.15.0) (2026-12-14)
+
+
+### Features
+
+* universal footer and edge-to-edge layout (ST-036, ST-039) ([#58](https://github.com/keonikaku/release-pipeline/issues/58)) ([2ebbac6](https://github.com/keonikaku/release-pipeline/commit/2ebbac60ef71643ecf33865c5f34ce48f3756cba))
+
 ## [0.14.0](https://github.com/keonikaku/release-pipeline/compare/v0.13.1...v0.14.0) (2026-12-12)
 
 
