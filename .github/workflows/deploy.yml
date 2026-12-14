@@ -393,6 +393,12 @@ jobs:
             echo "expect_deployment_rules=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the deployment rules page; its smoke spec is skipped and the footer and landing page are checked without it."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="universal-footer"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)" -eq 4 ]; then
+            echo "expect_universal_footer=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_universal_footer=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the universal footer (ST-036); its footer is checked against the old owner/copyright/commit shape instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -436,6 +442,7 @@ jobs:
           EXPECT_HEADER_FLOWCHART_LINK: ${{ steps.features.outputs.expect_header_flowchart_link }}
           EXPECT_UNIFIED_HEADER: ${{ steps.features.outputs.expect_unified_header }}
           EXPECT_DEPLOYMENT_RULES: ${{ steps.features.outputs.expect_deployment_rules }}
+          EXPECT_UNIVERSAL_FOOTER: ${{ steps.features.outputs.expect_universal_footer }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.

@@ -46,6 +46,7 @@ html {
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 }
+/* ST-039: the page runs edge-to-edge, no centered content column. */
 body {
 	background: var(--bg);
 	color: var(--txt);
@@ -53,7 +54,6 @@ body {
 	font-size: 1rem;
 	line-height: 1.6;
 	margin: 0 auto;
-	max-width: 46rem;
 	padding: calc(var(--header-h) + 3.5rem) 1.25rem 3rem;
 }
 code {
@@ -303,7 +303,7 @@ p {
 
 /* The site header (ST-032). Fixed at the top, full width, opaque, with a
    1px line under it; the name sits at the left edge, the nav links at the
-   right, both on the same 46rem column as the page. One line at every
+   right edge, edge-to-edge like the page (ST-039). One line at every
    width. Each link is padded to a tap target well over 24px square.
    Underlined like every other link: 1px at rest, 2px on hover. */
 .site-header {
@@ -315,7 +315,6 @@ p {
 	justify-content: space-between;
 	left: 0;
 	margin: 0 auto;
-	max-width: 46rem;
 	padding: 0 0.75rem;
 	position: fixed;
 	right: 0;
@@ -350,10 +349,9 @@ p {
 	outline-offset: -2px;
 }
 
-/* The site footer (ST-010). The links, then a quieter line: the owner,
-   the version, the copyright year and, last, the short commit. Items are
-   spaced by the flex gap, not by characters, so nothing extra is copied
-   with a highlighted item. */
+/* The site footer (ST-010). The links, then a quieter line: the version
+   and the short commit, the build indicator since ST-036 dropped the
+   owner name and the copyright line. */
 .site-footer {
 	border-top: 1px solid var(--line-soft);
 	color: var(--muted);

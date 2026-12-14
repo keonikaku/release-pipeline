@@ -38,6 +38,14 @@
          page's note. v0.12.0 and earlier have none of them. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="deployment-rules" />
+    <!-- Contract with deploy.yml (ST-036): the rollback smoke greps the
+         stored build's index.html, detail.html, flowchart.html and
+         deployment-rules.html for this exact tag to decide whether to
+         expect the universal footer (version only, plus a flowchart link)
+         rather than the old owner/copyright/commit shape. v0.14.0 and
+         earlier have none of them. Do not rename it or reorder its
+         attributes. -->
+    <meta name="release-pipeline:feature" content="universal-footer" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -47,8 +55,8 @@
     <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
          what the script produced and not on markup shipped alongside it. -->
     <main id="app" data-page="detail"></main>
-    <!-- Rendered by src/main.ts (ST-010): the links, the version, the
-         year and the commit, all set at build time. -->
+    <!-- Rendered by src/main.ts (ST-010, universal since ST-036): the
+         links, the version and the commit, set at build time. -->
     <footer id="site-footer" class="site-footer"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
