@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/keonikaku/rm/compare/v0.16.0...v0.16.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* restore loose header/footer checks in the rollback smoke and mark the QA link (ST-033) ([#62](https://github.com/keonikaku/rm/issues/62)) ([15dda35](https://github.com/keonikaku/rm/commit/15dda35c5ee371c7d5f37bc5b96f3d339d3d0ad4))
+
 ## [0.16.0](https://github.com/keonikaku/release-pipeline/compare/v0.15.0...v0.16.0) (2026-12-15)
 
 
