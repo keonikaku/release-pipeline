@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/keonikaku/release-pipeline/compare/v0.15.0...v0.16.0) (2026-12-15)
+
+
+### Features
+
+* move the RM site to keonikaku.github.io/rm (ST-040) ([#60](https://github.com/keonikaku/release-pipeline/issues/60)) ([108c87b](https://github.com/keonikaku/release-pipeline/commit/108c87b0245359b31f840a1e36ce42dcbf3cf55d))
+
 ## [0.15.0](https://github.com/keonikaku/release-pipeline/compare/v0.14.0...v0.15.0) (2026-12-14)
 
 
