@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import {
 	describeFinding,
@@ -35,6 +37,8 @@ import {
 	LEAD,
 	OWNER,
 	PLANNED_STATUS,
+	PORTFOLIO_URL,
+	QA_URL,
 	RM_URL,
 	RULE_STATUS,
 	RULES_GATES,
@@ -174,9 +178,11 @@ const LEGACY_HEADER_LINKS: readonly {
 	{
 		id: "header-home-link",
 		text: "Home",
-		href: "https://keonikaku.github.io/",
+		href: PORTFOLIO_URL,
 	},
-	{ id: "header-qa-link", text: "QA", href: "https://keonikaku.github.io/qa/" },
+	/* Its href is set by build below (expectQaPageLink): every stored
+	   build with this header shape links QA to the portfolio home. */
+	{ id: "header-qa-link", text: "QA", href: PORTFOLIO_URL },
 	{ id: "header-flowchart-link", text: "Flowchart", href: FLOWCHART_HREF },
 	{
 		id: "header-linkedin-link",
@@ -283,6 +289,19 @@ const builtFooterLinks = FOOTER_LINKS.map((link) => ({
 	href: asBuilt(link.href),
 }));
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-027, its marker added by ST-033): 0 when that build's
+   header links QA to the portfolio home rather than to the QA site's own
+   page (v0.13.1 and earlier). Its marker is <meta
+   name="release-pipeline:feature" content="qa-page-link" />, in
+   index.html, detail.html, flowchart.html and deployment-rules.html, all
+   four; v0.14.0 and v0.15.0 predate the marker and deploy.yml reads them
+   by their unified-header marker instead. Unset in the e2e gate, and
+   unset means expect /qa/. A build without the site header has no QA
+   link, so EXPECT_SITE_HEADER=0 implies it. */
+const expectQaPageLink =
+	expectSiteHeader && process.env.EXPECT_QA_PAGE_LINK !== "0";
+
 /* What the build under test draws, where, and what its header links. */
 const chart: readonly {
 	readonly id: string;
@@ -292,11 +311,18 @@ const chart: readonly {
 	readonly no?: string;
 }[] = expectFlowchartLoops ? FLOWCHART : ST009_FLOWCHART;
 const chartPath = expectFlowchartPage ? FLOWCHART_HREF : "./";
-const headerLinks = expectUnifiedHeader
-	? HEADER_LINKS.map((link) => ({ ...link, href: asBuilt(link.href) }))
-	: expectHeaderFlowchartLink
-		? LEGACY_HEADER_LINKS
-		: LEGACY_HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link");
+const headerLinks = (
+	expectUnifiedHeader
+		? HEADER_LINKS.map((link) => ({ ...link, href: asBuilt(link.href) }))
+		: expectHeaderFlowchartLink
+			? LEGACY_HEADER_LINKS
+			: LEGACY_HEADER_LINKS.filter(({ id }) => id !== "header-flowchart-link")
+).map((link) =>
+	/* ST-027: where QA goes depends on the build, not the header shape. */
+	link.id === "header-qa-link"
+		? { ...link, href: expectQaPageLink ? QA_URL : PORTFOLIO_URL }
+		: link,
+);
 /* The header's first link in reading order and the first Tab stop: the
    name (ST-032) or Home (pre-ST-032). */
 const firstHeaderLinkId: string = expectUnifiedHeader
@@ -318,10 +344,16 @@ const footerLinks = expectUniversalFooter
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
-   checked without being listed here. A run against a deployed address
-   (BASE_URL) has no build output to read; the rule is a property of the
-   build, and the e2e gate checked that build before it could ship. */
-const buildDir = new URL("../dist/", import.meta.url);
+   checked without being listed here. ST-033: a run against a deployed
+   address (BASE_URL) reads the same files from STORED_SITE_DIR, the
+   release's stored build, which deploy.yml's live bytes check proves the
+   live site serves byte for byte. A run against a deployed address
+   without it has no build output to read, and the check skips. */
+const storedSiteDir = process.env.STORED_SITE_DIR;
+const buildDir = storedSiteDir
+	? pathToFileURL(`${resolve(storedSiteDir)}/`)
+	: new URL("../dist/", import.meta.url);
+const hasBuildOutput = !process.env.BASE_URL || !!storedSiteDir;
 const builtFiles = (): string[] =>
 	readdirSync(buildDir, { recursive: true, encoding: "utf8" })
 		.map((file) => file.split("\\").join("/"))
@@ -1408,14 +1440,21 @@ test.describe("the gate set page", () => {
 	   like the header specs, or when dist/index.html lacks the
 	   site-header marker. "carries the markers the rollback smoke reads"
 	   fails the gate if the marker goes missing, so the check cannot be
-	   switched off by deleting it. Not @smoke: it reads the build. */
-	test("keeps the link colour for links on every built page", async ({
+	   switched off by deleting it.
+	   ST-033: @smoke, so every deploy and every rollback runs it too: the
+	   files from the stored build (STORED_SITE_DIR), the pages from the
+	   live site. And it checks, loosely, that the header and the footer it
+	   scans are there on every page, each with at least one link: present
+	   and linked, nothing about their font, colour, order or placement
+	   (ST-034). A page that lost its header or footer would otherwise pass
+	   this check by having nothing in them to flag. */
+	test("keeps the link colour for links on every built page @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 		test.skip(
-			!!process.env.BASE_URL,
-			"the link colour check reads the build output, which a run against a deployed address does not have",
+			!hasBuildOutput,
+			"the link colour check reads the build output, which a run against a deployed address without STORED_SITE_DIR does not have",
 		);
 		const files = builtFiles();
 		const pages = files.filter((file) => file.endsWith(".html"));
@@ -1436,6 +1475,16 @@ test.describe("the gate set page", () => {
 		const devtools = await page.context().newCDPSession(page);
 		for (const file of pages) {
 			await page.goto(`./${file}`, { waitUntil: "networkidle" });
+			/* Header and footer present, each with a link (ST-033, at
+			   ST-034's loose level). */
+			for (const landmark of ["banner", "contentinfo"] as const) {
+				const region = page.getByRole(landmark);
+				await expect(region, `${file}: ${landmark}`).toBeVisible();
+				await expect(
+					region.locator("a[href]").first(),
+					`${file}: a link in the ${landmark}`,
+				).toBeAttached();
+			}
 			const read = () =>
 				page.evaluate(computedLinkColorFindings, [...LINK_RGB_CHANNELS]);
 			const atRest = await read();
@@ -1723,6 +1772,11 @@ test.describe("the gate set page", () => {
 			   this one too. */
 			expect(html).toContain(
 				'<meta name="release-pipeline:feature" content="rm-url" />',
+			);
+			/* ST-027, marker added by ST-033: the header's QA link goes to
+			   /qa/; deploy.yml greps all four. */
+			expect(html).toContain(
+				'<meta name="release-pipeline:feature" content="qa-page-link" />',
 			);
 		}
 	});

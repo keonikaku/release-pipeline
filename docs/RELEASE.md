@@ -1119,7 +1119,8 @@ read from the stored build)". Three of the four header specs (one link
 color, the fixed header, 360px) are not `@smoke`, because they depend only
 on the build; they skip the same way. So does the link colour rule's
 check (ST-020, `docs/design-rules.md`), which reuses this marker: the
-site was made to follow that rule in the same change as the header. A
+site was made to follow that rule in the same change as the header. That
+check has been `@smoke` since ST-033 (see below). A
 build without the flowchart is treated as having no header either. Unset
 (the pull request `e2e` gate) means expect the header, and "carries the markers the rollback smoke reads"
 fails the pull request if either page lacks the marker. Renaming it skips
@@ -1266,9 +1267,57 @@ the stored `v0.15.0` build with `EXPECT_RM_URL=0` gave 17 passed; the
 control, left unset, gave 13 passed and 4 failed. Against the stored
 `v0.12.0` build with its outputs, the same result as `main`'s specs: 15
 passed, 1 skipped, and 1 failed that also fails on `main` (the header's QA
-link, changed by ST-027 without a marker of its own). Not yet observed: a
+link, changed by ST-027 without a marker of its own; ST-033, below, adds
+that marker). Not yet observed: a
 real deploy run, a deploy under the new address, or a rollback across the
 rename on the live site.
+
+**The header's QA link, `EXPECT_QA_PAGE_LINK`, and the link colour check
+in the rollback smoke (ST-033). Built, not yet observed in a deploy run.**
+ST-027 (`v0.14.0`) moved the header's QA link from the portfolio home,
+`https://keonikaku.github.io/`, to the QA site's own page,
+`https://keonikaku.github.io/qa/`, and added no marker. So `main`'s header
+`@smoke` spec expected `/qa/` from every build, and a rollback to `v0.13.1`
+or any earlier release with a header failed smoke on that one link, though
+the build was exactly as released. ST-033 adds the marker, in `index.html`,
+`detail.html`, `flowchart.html` and `deployment-rules.html`, all four:
+`<meta name="release-pipeline:feature" content="qa-page-link" />`. The
+same step in `smoke` greps the four files. `v0.14.0` and `v0.15.0` have
+ST-027 but shipped before the marker; both carry the `unified-header` tag
+in all four files (ST-032 shipped in the same release), and no earlier
+build does, so either tag counts. Found: `EXPECT_QA_PAGE_LINK=1`, the spec
+expects `/qa/`. Not found: 0, a `::notice::` ("This build predates the QA
+page link (ST-027); its header QA link is checked against the portfolio
+home instead."), and the spec expects the portfolio home. A build without
+the site header has no QA link, so `EXPECT_SITE_HEADER=0` implies it.
+Unset (the pull request `e2e` gate) means expect `/qa/`, and "carries the
+markers the rollback smoke reads" fails the pull request if any of the
+four lacks the tag. Renaming it is masked by the `unified-header` tag
+while that stays, and caught by that spec either way.
+
+The same change folds the header and footer checks into the rollback smoke
+at their existing loose level (ST-034: present, links work). The header and
+footer `@smoke` specs already ran on every deploy; what did not was the
+link colour rule's check, which needed the build's files and so skipped
+against a deployed address. It is now `@smoke`: `deploy.yml` passes
+`STORED_SITE_DIR`, the release's stored build, whose files the live bytes
+check compares with the live site's, and the browser half opens the live
+pages. On each page it also checks that the header and the footer are
+there, each with a link. Nothing returns to the exact-match header and
+footer checks ST-034 replaced: no font, colour, order or placement.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_qa_page_link=0`, with its notice, on the stored builds `v0.9.0` to
+`v0.13.1`, and 1 on `v0.14.0`, `v0.15.0` and this change's build. `main`'s
+`@smoke` specs before this change, served each stored build with the
+step's outputs, failed the header spec on every build from `v0.9.0` to
+`v0.13.1` (the QA link) and passed on `v0.14.0` and `v0.15.0`. With this
+change every build from `v0.9.0` to `v0.15.0` passes, the link colour check
+included. Two controls on a copy of `v0.15.0`: a link-coloured outline on
+`h1` fails the link colour check, and a page with its footer removed fails
+it (and the footer and header specs). Not yet observed: a real deploy run,
+or a rollback on the live site.
 
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next

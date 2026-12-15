@@ -58,6 +58,15 @@
          marker namespace every stored build already carries, not the repo
          name; it stays. Do not rename it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="rm-url" />
+    <!-- Contract with deploy.yml (ST-027, marker added by ST-033): the
+         rollback smoke greps the stored build's index.html, detail.html,
+         flowchart.html and deployment-rules.html for this exact tag to
+         decide whether the header's QA link should go to the QA site's own
+         page (/qa/) or, as in v0.13.1 and earlier, to the portfolio home.
+         v0.14.0 and v0.15.0 shipped ST-027 before this tag existed; they
+         are recognised by their unified-header tag instead. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="qa-page-link" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
