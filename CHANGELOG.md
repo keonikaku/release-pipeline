@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/keonikaku/rm/compare/v0.16.1...v0.17.0) (2026-12-15)
+
+
+### Features
+
+* two-paragraph landing lead and grey header nav links (ST-050, ST-043) ([#64](https://github.com/keonikaku/rm/issues/64)) ([494e79f](https://github.com/keonikaku/rm/commit/494e79ff2e953903c66bd0f677bbd54b06facc64))
+
 ## [0.16.1](https://github.com/keonikaku/rm/compare/v0.16.0...v0.16.1) (2026-12-15)
 
 
