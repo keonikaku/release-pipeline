@@ -77,7 +77,19 @@ use `#4fd1ff` for decoration). It reuses the site header's marker,
 when `EXPECT_SITE_HEADER=0` (read from a stored build by `deploy.yml`, see
 `docs/RELEASE.md`) or when `dist/index.html` has no such marker. The
 marker cannot be removed to switch the check off quietly: "carries the
-markers the rollback smoke reads" fails the same gate without it. It also
-skips in a run against a deployed address (`BASE_URL` set), which has no
-build output to read; it is not `@smoke`, so the live smoke never selects
-it.
+markers the rollback smoke reads" fails the same gate without it. In a
+run against a deployed address (`BASE_URL` set) it reads the build's files
+from `STORED_SITE_DIR` instead of `dist`, and skips only if that is unset
+too.
+
+**In the rollback smoke (ST-033).** The check is `@smoke`, so every deploy
+and every rollback runs it against the build that went live: `deploy.yml`
+points `STORED_SITE_DIR` at the release's stored build (the same files its
+live bytes check compares with the live site) and the browser half opens
+the live pages. It also checks, loosely, that the header and the footer are
+there on every page it scans, each with at least one link. Loosely means
+present and linked only, at the level ST-034 set: nothing about their font,
+colour, order or placement. Without that, a page that lost its header or
+footer would pass this check by having nothing in them to flag. Observed
+locally only (see the pull request): `main`'s smoke, this check included,
+passes against every stored build from `v0.9.0` to `v0.15.0`.

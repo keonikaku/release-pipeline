@@ -329,6 +329,17 @@ jobs:
       # of a build that has it, with the notice naming it. The deployed
       # address itself is not hardcoded here: it is the Pages deploy's
       # page_url output, which follows the repository name.
+      #
+      # The same again for the header's QA link (ST-027, its tag added by
+      # ST-033): <meta name="release-pipeline:feature"
+      # content="qa-page-link" /> in all four pages means the link goes to
+      # the QA site's own page, /qa/; without it, the portfolio home, as in
+      # v0.13.1 and earlier. ST-027 shipped in v0.14.0 with no tag, so
+      # main's header spec failed every rollback to v0.13.1 or earlier until
+      # this tag came in; the comment on the grep says how v0.14.0 and
+      # v0.15.0 are read. Renaming it is masked while the unified-header
+      # tag stays, and caught by "carries the markers the rollback smoke
+      # reads" in the pull request either way.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -420,6 +431,20 @@ jobs:
             echo "expect_rm_url=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the repository rename (ST-040); its repository links are checked against keonikaku/release-pipeline instead of keonikaku/rm."
           fi
+          # ST-027 (v0.14.0) moved the header's QA link from the portfolio
+          # home to the QA site's own page, but its builds got no tag: the
+          # qa-page-link tag below arrived with ST-033. v0.14.0 and v0.15.0
+          # are the only builds with ST-027 and without the tag, and both
+          # have the unified-header tag (ST-032 shipped in the same
+          # release), so that tag stands in for them. Every build before
+          # v0.14.0 has neither and links QA to the portfolio home.
+          qa_tag=$(grep -lF 'name="release-pipeline:feature" content="qa-page-link"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)
+          if [ "$qa_tag" -eq 4 ] || [ "$(grep -lF 'name="release-pipeline:feature" content="unified-header"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)" -eq 4 ]; then
+            echo "expect_qa_page_link=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_qa_page_link=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the QA page link (ST-027); its header QA link is checked against the portfolio home instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -465,6 +490,13 @@ jobs:
           EXPECT_DEPLOYMENT_RULES: ${{ steps.features.outputs.expect_deployment_rules }}
           EXPECT_UNIVERSAL_FOOTER: ${{ steps.features.outputs.expect_universal_footer }}
           EXPECT_RM_URL: ${{ steps.features.outputs.expect_rm_url }}
+          EXPECT_QA_PAGE_LINK: ${{ steps.features.outputs.expect_qa_page_link }}
+          # ST-033: the link colour check reads the build's files as well as
+          # its pages. Against the live site it reads them from here, the
+          # stored build: the live bytes check above compares these exact
+          # files with what the live site serves, and fails the job if any
+          # differ, so a pass here is a pass for the live files too.
+          STORED_SITE_DIR: ${{ github.workspace }}/stored-site
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.

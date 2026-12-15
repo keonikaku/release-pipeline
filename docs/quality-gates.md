@@ -102,8 +102,11 @@ colour outside link selectors and reads the computed style of every
 element on every built page, at rest and with hover, focus and active
 forced. It finds the pages itself, so a new page is covered without
 editing it. A failure lists every element or rule that used the colour and
-the property it used it in. It is not `@smoke`: it reads the build, and
-this gate is where the build is checked before it can ship.
+the property it used it in. This gate is where the build is checked
+before it can ship. Since ST-033 it is also `@smoke`: after a deploy or a
+rollback it reads the release's stored build and the live pages, and checks
+that every page still has a header and a footer with a link in each (see
+`docs/design-rules.md`).
 
 A subset of the suite is tagged `@smoke`. The same specs, filtered by tag, are
 what phase 3 will run against the deployed site after a deploy. A separate smoke
