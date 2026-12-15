@@ -136,6 +136,16 @@ h2 + h3 {
 p {
 	margin: 0 0 0.75rem;
 }
+/* ST-050: the landing page's lead is two paragraphs in one block, 1rem
+   apart, the same gap as the one below the block. */
+.lead-paragraphs {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+.lead-paragraphs > p {
+	margin: 0;
+}
 .summary,
 .freeze {
 	color: var(--muted);
@@ -305,7 +315,10 @@ p {
    1px line under it; the name sits at the left edge, the nav links at the
    right edge, edge-to-edge like the page (ST-039). One line at every
    width. Each link is padded to a tap target well over 24px square.
-   Underlined like every other link: 1px at rest, 2px on hover. */
+   The name is a link like every other: the link colour, underlined, 1px
+   at rest, 2px on hover. The four nav links (ST-043) match the portfolio
+   header instead: muted grey, white on hover, never underlined. Both keep
+   the near-white focus outline. */
 .site-header {
 	align-items: center;
 	background: var(--bg);
@@ -343,6 +356,16 @@ p {
 	padding: 0.5rem;
 	text-align: center;
 	white-space: nowrap;
+}
+/* ST-043: header chrome, out of the link colour rule's scope (ST-038). */
+.site-header-links a,
+.site-header-links a:visited {
+	color: var(--muted);
+	text-decoration: none;
+}
+.site-header-links a:hover {
+	color: var(--txt);
+	text-decoration: none;
 }
 .site-header-name:focus-visible,
 .site-header-links a:focus-visible {

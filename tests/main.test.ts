@@ -33,6 +33,7 @@ import {
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LEAD,
+	LEAD_LINK,
 	type LiveCheck,
 	type PageContent,
 	PLANNED_STATUS,
@@ -179,13 +180,19 @@ describe("renderLanding", () => {
 	it("carries the lead and the byline exactly", () => {
 		renderLanding(root);
 
-		expect(root.querySelector("[data-testid='lead']")?.textContent).toBe(
-			"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.",
+		/* ST-050: the title and two paragraphs, Keoni's words verbatim. */
+		expect(TITLE).toBe("This is an ongoing release-management project.");
+		const paragraphs = [...root.querySelectorAll("[data-testid='lead'] p")].map(
+			(node) => node.textContent,
 		);
+		expect(paragraphs).toEqual([
+			"I built a team of AI agents to plan, build, and ship this site, and I lead it as I would a human Scrum team. Every sprint opens with planning, where I set the goal and the scope. The agents then take on stories within their defined roles, and I review what ships at the close of each sprint. Four sprints are complete, and the fifth is in planning now.",
+			"On top of that sprint rhythm, I run the release management. I designed a set of rules and gates that copy a real release cycle: work is scoped in sprint planning, automated CI checks run on every change, and a written release policy sets when changes should go out. The final gate is mine. Every production deploy now waits for my go/no-go approval, and production here means you. The page you're reading made it through each of those gates. The full process, drawn from ITIL 4, lives in our release workflow, and I tighten it as the project grows.",
+		]);
 		expect(root.querySelector("[data-testid='byline']")?.textContent).toBe(
 			"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.",
 		);
-		expect(LEAD).toBe(root.querySelector("[data-testid='lead']")?.textContent);
+		expect(paragraphs).toEqual([...LEAD]);
 		expect(BYLINE).toBe(
 			root.querySelector("[data-testid='byline']")?.textContent,
 		);
@@ -196,6 +203,23 @@ describe("renderLanding", () => {
 	   Links in the body are neither required nor forbidden here (Keoni:
 	   header, footer and nav checks stay loose); ST-025's note was
 	   dropped. */
+	/* ST-050: the lead's one link, its words "release workflow" in the
+	   second paragraph, to the flowchart page, in the same tab. */
+	it("links release workflow in the lead to the flowchart page", () => {
+		renderLanding(root);
+		const anchors = [...root.querySelectorAll("[data-testid='lead'] a")];
+
+		expect(anchors).toHaveLength(1);
+		const [anchor] = anchors;
+		expect(anchor?.textContent).toBe("release workflow");
+		expect(anchor?.getAttribute("href")).toBe(FLOWCHART_HREF);
+		expect(anchor?.getAttribute("data-testid")).toBe(LEAD_LINK.id);
+		expect(anchor?.hasAttribute("target")).toBe(false);
+		expect(anchor?.closest("p")).toBe(
+			root.querySelectorAll("[data-testid='lead'] p")[1],
+		);
+	});
+
 	it("leaves its links to the footer and the flowchart to its own page", () => {
 		renderLanding(root);
 
@@ -207,14 +231,19 @@ describe("renderLanding", () => {
 	});
 
 	/* ST-003: the intro says what this is and how it works, not the title
-	   again, and never names a build or a run. */
+	   again, and never names a build or a run. ST-050 rewrote the lead
+	   around the sprint team, so it now names sprints and CI checks
+	   rather than GitHub Actions; still no weekly cadence. */
 	it("does not repeat the title and names no hash or run", () => {
 		renderLanding(root);
 		const intro = root.querySelector(".intro")?.textContent ?? "";
 
-		expect(LEAD.startsWith(TITLE)).toBe(false);
-		expect(LEAD).toContain("GitHub Actions");
-		expect(LEAD).not.toMatch(/weekly|sprint/i);
+		for (const paragraph of LEAD) {
+			expect(paragraph.startsWith(TITLE)).toBe(false);
+			expect(paragraph).not.toMatch(/weekly/i);
+		}
+		expect(LEAD[1]).toContain("automated CI checks");
+		expect(LEAD[1]).toContain("go/no-go approval");
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);

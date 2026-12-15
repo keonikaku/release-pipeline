@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>An ongoing release-management project | release-pipeline</title>
+    <title>This is an ongoing release-management project | release-pipeline</title>
     <meta
       name="description"
-      content="A real release process, end to end: quality gates, a human approval, a live check and a backout record, each step linked to the run that shows it."
+      content="An AI agent team builds this site in sprints, and every production deploy now waits for a human go/no-go approval."
     />
     <!-- Contract with deploy.yml: the rollback smoke greps the stored build
          for this exact tag to decide whether to expect the landing page.
@@ -76,6 +76,12 @@
          are recognised by their unified-header tag instead. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (ST-050): the rollback smoke greps the
+         stored build's index.html for this exact tag to decide whether to
+         expect the two-paragraph lead about the sprint team and its title,
+         or the one-paragraph lead and title of v0.16.1 and earlier. Do not
+         rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="sprint-lead" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

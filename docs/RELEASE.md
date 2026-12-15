@@ -1319,6 +1319,29 @@ included. Two controls on a copy of `v0.15.0`: a link-coloured outline on
 it (and the footer and header specs). Not yet observed: a real deploy run,
 or a rollback on the live site.
 
+**The same skip for the landing page's copy, `EXPECT_SPRINT_LEAD`. Built,
+not yet observed in a deploy run.** ST-050 replaced the landing page's
+title and its one-paragraph lead, the same words in every build from
+`v0.5.0` to `v0.16.1` (the title since `v0.4.0`), with a new title and a
+two-paragraph lead about the sprint team. `main`'s landing `@smoke` specs
+assert those words, so without a marker a rollback to any of those builds
+would fail on its own unchanged copy. The marker is `<meta
+name="release-pipeline:feature" content="sprint-lead" />` in
+`index.html`, which the same step in `smoke` greps. Found:
+`EXPECT_SPRINT_LEAD=1`, the specs expect the new title and both
+paragraphs. Not found: 0, a `::notice::` ("This build predates the
+sprint-team lead (ST-050); its landing title and lead are checked against
+the one-paragraph copy instead."), and the specs expect the old title and
+lead, kept in `e2e/gates.spec.ts` for that purpose only. Unset (the pull
+request `e2e` gate) means expect the new copy, and "carries the markers the
+rollback smoke reads" fails the pull request if `index.html` lacks the tag.
+ST-043's grey header nav links need no marker: their check is not `@smoke`.
+Observed locally only: the step's shell, copied out of `deploy.yml`, gave
+`expect_sprint_lead=0` on the stored builds `v0.4.0`, `v0.5.0`, `v0.6.0`,
+`v0.9.0`, `v0.13.1`, `v0.14.0` and `v0.16.1`, and 1 on this change's build;
+this change's `@smoke` specs, served each of those stored builds with the
+step's outputs, passed on every one.
+
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next
 release ships it again. A rollback is not finished until `main` and production
