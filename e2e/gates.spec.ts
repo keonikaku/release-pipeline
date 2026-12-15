@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
 	describeFinding,
 	LINK_COLOR,
@@ -35,6 +35,7 @@ import {
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LEAD,
+	LEAD_LINK,
 	OWNER,
 	PLANNED_STATUS,
 	PORTFOLIO_URL,
@@ -302,6 +303,37 @@ const builtFooterLinks = FOOTER_LINKS.map((link) => ({
 const expectQaPageLink =
 	expectSiteHeader && process.env.EXPECT_QA_PAGE_LINK !== "0";
 
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-050): 0 when that build has the one-paragraph lead and the
+   old title (v0.16.1 and earlier, back to v0.5.0), not the two-paragraph
+   lead about the sprint team. Its marker is <meta
+   name="release-pipeline:feature" content="sprint-lead" /> in index.html.
+   Unset in the e2e gate, and unset means expect the new copy. A build
+   without the landing page has neither, so EXPECT_LANDING=0 implies it. */
+const expectSprintLead =
+	expectLanding && process.env.EXPECT_SPRINT_LEAD !== "0";
+/* The landing copy before ST-050, kept here only so a rollback to an older
+   release is checked against what that build shows. The title is v0.4.0's
+   to v0.16.1's; the lead is v0.5.0's to v0.16.1's (ST-003). */
+const LEGACY_TITLE = "An ongoing release-management project";
+const LEGACY_LEAD =
+	"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.";
+const builtTitle = expectSprintLead ? TITLE : LEGACY_TITLE;
+/* The lead as the build under test writes it: since ST-050 two
+   paragraphs, the second linking "release workflow" to the flowchart page;
+   before, one paragraph and no link. */
+const expectBuiltLead = async (page: Page): Promise<void> => {
+	const lead = page.getByTestId("lead");
+	if (!expectSprintLead) {
+		await expect(lead).toHaveText(LEGACY_LEAD);
+		return;
+	}
+	await expect(lead.locator("p")).toHaveText([...LEAD]);
+	const link = lead.getByRole("link", { name: LEAD_LINK.text, exact: true });
+	await expect(link).toHaveCount(1);
+	await expect(link).toHaveAttribute("href", LEAD_LINK.href);
+};
+
 /* What the build under test draws, where, and what its header links. */
 const chart: readonly {
 	readonly id: string;
@@ -359,6 +391,10 @@ const builtFiles = (): string[] =>
 		.map((file) => file.split("\\").join("/"))
 		.filter((file) => /\.(html|css|svg|m?js)$/i.test(file))
 		.sort();
+/* ST-043: the header nav links' colours, as getComputedStyle reports
+   them: --muted at rest, --txt on hover, the portfolio header's pair. */
+const NAV_REST_RGB = "rgb(139, 155, 176)";
+const NAV_HOVER_RGB = "rgb(238, 242, 247)";
 const siteHeaderMarker =
 	'<meta name="release-pipeline:feature" content="site-header" />';
 
@@ -501,7 +537,7 @@ const detail = expectNewLayout ? DETAIL_HREF : "./";
 const detailHeading = expectNewLayout
 	? DETAIL_TITLE
 	: expectLanding
-		? TITLE
+		? LEGACY_TITLE
 		: "The gate set";
 
 test.describe("the gate set page", () => {
@@ -665,8 +701,10 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./");
 
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
-		await expect(page.getByTestId("lead")).toHaveText(LEAD);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			builtTitle,
+		);
+		await expectBuiltLead(page);
 		await expect(page.getByTestId("byline")).toHaveText(BYLINE);
 	});
 
@@ -702,8 +740,10 @@ test.describe("the gate set page", () => {
 		);
 
 		await page.getByTestId("landing-link").click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
-		await expect(page.getByTestId("lead")).toHaveText(LEAD);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			builtTitle,
+		);
+		await expectBuiltLead(page);
 	});
 
 	/* ST-003: the landing page's links, each to the real place on GitHub.
@@ -797,7 +837,9 @@ test.describe("the gate set page", () => {
 		/* "Back to summary" opens the landing page. */
 		await page.goto(DETAIL_HREF);
 		await page.getByRole("contentinfo").getByTestId("landing-link").click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			builtTitle,
+		);
 		await page.getByRole("contentinfo").getByTestId("detail-link").click();
 		await expect(page).toHaveURL(/\/detail\.html$/);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -1098,8 +1140,10 @@ test.describe("the gate set page", () => {
 		test.skip(!expectFlowchartPage, flowchartPageSkipReason);
 
 		await page.goto("./");
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
-		await expect(page.getByTestId("lead")).toHaveText(LEAD);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			builtTitle,
+		);
+		await expectBuiltLead(page);
 		await expect(page.getByTestId("byline")).toHaveText(BYLINE);
 		await expect(page.getByTestId("flow-diagram")).toHaveCount(0);
 		await expect(page.getByRole("figure")).toHaveCount(0);
@@ -1331,10 +1375,11 @@ test.describe("the gate set page", () => {
 	   governs body links - an in-text hyperlink, "something.com" written
 	   in prose - not header or footer navigation, which is app chrome
 	   (an in-app page, a mailto, or an outer link) and may use its own
-	   colour. This build still styles every header and footer link
-	   #4fd1ff by choice (checked below, by id, not by this blanket scan),
-	   so nothing changes today; a future header/footer restyle no longer
-	   needs an exception to this rule. That nothing else uses the color
+	   colour. This build styles the header's name link and the footer's
+	   links #4fd1ff by choice (checked below, by id, not by this blanket
+	   scan); since ST-043 the header's four nav links are muted grey,
+	   white on hover, not underlined, like the portfolio header (checked
+	   below too, as the only links that differ). That nothing else uses the color
 	   is the link colour rule's check (ST-020), next, on every built
 	   page - that check is unaffected: it already flags only non-link
 	   elements, header and footer included. Not @smoke: it depends only
@@ -1380,6 +1425,23 @@ test.describe("the gate set page", () => {
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "1px"]);
 				await page.getByTestId(id).hover();
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "2px"]);
+			}
+
+			/* ST-043: the four nav links, and only they, are grey
+			   (--muted, #8b9bb0) at rest and near-white (--txt, #eef2f7)
+			   on hover, never underlined. */
+			if (expectUnifiedHeader) {
+				for (const { id } of HEADER_LINKS) {
+					await page.mouse.move(0, 400);
+					const at = (link: string) =>
+						page.getByTestId(link).evaluate((a) => {
+							const style = getComputedStyle(a);
+							return [style.color, style.textDecorationLine];
+						});
+					expect(await at(id)).toEqual([NAV_REST_RGB, "none"]);
+					await page.getByTestId(id).hover();
+					expect(await at(id)).toEqual([NAV_HOVER_RGB, "none"]);
+				}
 			}
 		}
 		expect(totalBodyLinks).toBeGreaterThan(0);
@@ -1779,6 +1841,11 @@ test.describe("the gate set page", () => {
 				'<meta name="release-pipeline:feature" content="qa-page-link" />',
 			);
 		}
+		/* ST-050: the landing copy's marker, in index.html; deploy.yml
+		   greps it there. */
+		expect(await landing.text()).toContain(
+			'<meta name="release-pipeline:feature" content="sprint-lead" />',
+		);
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll

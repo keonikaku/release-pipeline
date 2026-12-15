@@ -340,6 +340,15 @@ jobs:
       # v0.15.0 are read. Renaming it is masked while the unified-header
       # tag stays, and caught by "carries the markers the rollback smoke
       # reads" in the pull request either way.
+      #
+      # The same again for the landing page's copy (ST-050): a new title
+      # and a two-paragraph lead about the sprint team, in place of the
+      # one-paragraph lead every build from v0.5.0 to v0.16.1 carries. Its
+      # marker is <meta name="release-pipeline:feature"
+      # content="sprint-lead" /> in index.html. Without it the landing
+      # specs expect the old title and lead. Renaming it makes a new build
+      # look like v0.16.1, so smoke fails on every deploy of a build that
+      # has it, with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -445,6 +454,12 @@ jobs:
             echo "expect_qa_page_link=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the QA page link (ST-027); its header QA link is checked against the portfolio home instead."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="sprint-lead"' stored-site/index.html 2>/dev/null; then
+            echo "expect_sprint_lead=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_sprint_lead=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the sprint-team lead (ST-050); its landing title and lead are checked against the one-paragraph copy instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -491,6 +506,7 @@ jobs:
           EXPECT_UNIVERSAL_FOOTER: ${{ steps.features.outputs.expect_universal_footer }}
           EXPECT_RM_URL: ${{ steps.features.outputs.expect_rm_url }}
           EXPECT_QA_PAGE_LINK: ${{ steps.features.outputs.expect_qa_page_link }}
+          EXPECT_SPRINT_LEAD: ${{ steps.features.outputs.expect_sprint_lead }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

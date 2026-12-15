@@ -300,9 +300,15 @@ export function releaseCountLine(count: number): string {
  * on the same strings the page renders, rather than a second copy of them.
  */
 
-export const TITLE = "An ongoing release-management project";
-export const LEAD =
-	"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.";
+/* ST-050: the title and the two paragraphs of the lead, Keoni's words,
+   verbatim. The second paragraph links its words "release workflow"
+   (LEAD_LINK, below) to the flowchart page; the string here is the
+   paragraph's full text, link words included, as a reader sees it. */
+export const TITLE = "This is an ongoing release-management project.";
+export const LEAD: readonly [string, string] = [
+	"I built a team of AI agents to plan, build, and ship this site, and I lead it as I would a human Scrum team. Every sprint opens with planning, where I set the goal and the scope. The agents then take on stories within their defined roles, and I review what ships at the close of each sprint. Four sprints are complete, and the fifth is in planning now.",
+	"On top of that sprint rhythm, I run the release management. I designed a set of rules and gates that copy a real release cycle: work is scoped in sprint planning, automated CI checks validate each change before it merges, and a written release policy sets when changes should go out. The final gate is mine. Every production deploy now waits for my go/no-go approval, and production here means you. The page you're reading made it through each of those gates. The full process, drawn from ITIL 4, lives in our release workflow, and I tighten it as the project grows.",
+];
 export const BYLINE =
 	"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.";
 
@@ -327,6 +333,14 @@ export const DETAIL_TITLE = "The detail";
 /* The flowchart's own page (ST-023), next to the detail page. */
 export const FLOWCHART_HREF = "flowchart.html";
 export const FLOWCHART_TITLE = "The release flowchart";
+/* The lead's one link (ST-050): its words "release workflow", in the
+   second paragraph, to the flowchart page. A body-content link, so it
+   keeps the link colour and the underline (docs/design-rules.md). */
+export const LEAD_LINK = {
+	id: "lead-workflow-link",
+	text: "release workflow",
+	href: FLOWCHART_HREF,
+} as const;
 /* The footer's way between the pages (ST-010): to the detail page on the
    landing page, back to the landing page on the detail page. */
 export const DETAIL_LINK_TEXT = "The detail";
@@ -365,9 +379,11 @@ export const OWNER = "Keoni Kakugawa";
 /* The site header (ST-032): a name link to the portfolio site at the left
    edge, then LinkedIn, Contact, QA and RM, in that order, at the right
    edge. The same four nav links appear on the portfolio site's own header
-   (a separate repository); here they stay the site's link colour like
-   every other link, underlined (unlike the portfolio header's grey nav -
-   deliberate, Keoni's call). Flowchart is dropped from the header for good
+   (a separate repository), and since ST-043 they look the same here: muted
+   grey (--muted, #8b9bb0), white (--txt) on hover, not underlined. The
+   name link stays the site's link colour, underlined and bold. The header
+   is app chrome, out of the link colour rule's scope (ST-038,
+   docs/design-rules.md), so the grey needs no exception to it. Flowchart is dropped from the header for good
    (ST-032): it has no nav entry until a footer story gives it one
    (Sprint 3), and until then it is reachable only by a direct link.
    RM points at this site's own address, keonikaku.github.io/rm/ since
@@ -1517,6 +1533,22 @@ function renderFlowDiagram(): HTMLElement {
 	);
 }
 
+/** The lead's second paragraph with its words "release workflow" as the
+    link to the flowchart page (ST-050): the text before them, the link,
+    the text after. */
+function leadWithLink(paragraph: string): Child[] {
+	const at = paragraph.indexOf(LEAD_LINK.text);
+	return [
+		paragraph.slice(0, at),
+		h(
+			"a",
+			{ href: LEAD_LINK.href, "data-testid": LEAD_LINK.id },
+			LEAD_LINK.text,
+		),
+		paragraph.slice(at + LEAD_LINK.text.length),
+	];
+}
+
 /** The landing page: the intro, and nothing else since the flowchart
     moved to its own page (ST-023), linked from the header. The links are
     in the footer (ST-010). No full commit hash: the build line lives with
@@ -1527,7 +1559,12 @@ export function renderLanding(root: HTMLElement): void {
 			"header",
 			{ class: "intro" },
 			h("h1", {}, TITLE),
-			h("p", { class: "lead", "data-testid": "lead" }, LEAD),
+			h(
+				"div",
+				{ class: "lead lead-paragraphs", "data-testid": "lead" },
+				h("p", {}, LEAD[0]),
+				h("p", {}, ...leadWithLink(LEAD[1])),
+			),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
 		),
 	);

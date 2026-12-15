@@ -21,10 +21,12 @@ footer (`#site-header`, `#site-footer`): app chrome - a name link home, a
 mailto, an outer link - is out of this rule's scope, not an exception to
 it, and may use its own colour. A link in page body content, such as a
 hyperlink written in prose, always uses it; nothing in this scope change
-narrows that. Today every header and footer link is still styled
-`#4fd1ff` and underlined, by choice, not because the rule requires it - a
-future header or footer redesign is free to use another colour without
-touching this rule or its check. The "nothing else may use it" half is
+narrows that. Since ST-043 the header's four nav links (LinkedIn,
+Contact, QA, RM) are muted grey (`#8b9bb0`), white on hover and not
+underlined, matching the portfolio header; that is this scope at work,
+not an exception, so neither the rule nor its check changed. The header's
+name link and every footer link are still styled `#4fd1ff` and
+underlined, by choice, not because the rule requires it. The "nothing else may use it" half is
 unaffected: a non-link element inside the header or footer still may not
 use the colour, exactly as anywhere else on the page.
 
