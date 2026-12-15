@@ -67,7 +67,7 @@ it before the release was cut (`docs/quality-gates.md`). Every `Release` run on
 
 **What a failure in steps 11 to 13 leaves behind.** Not yet observed: steps 11
 to 13 have run on every release so far (listed on the
-[Releases page](https://github.com/keonikaku/release-pipeline/releases)) and none failed. A tag, and a draft release
+[Releases page](https://github.com/keonikaku/rm/releases)) and none failed. A tag, and a draft release
 that only people with write access can see. Nothing public is incomplete. The
 fix goes through the normal gates as a `fix:`, which puts it in the next release
 pull request with the next patch version. The draft is then deleted by hand,
@@ -717,7 +717,7 @@ dispatching more than once, check which runs actually deployed, and re-run the
 one that was cancelled if it was the one that was wanted.
 
 The smoke runs against the live site from a laptop too, without deploying
-anything: `BASE_URL=https://keonikaku.github.io/release-pipeline/
+anything: `BASE_URL=https://keonikaku.github.io/rm/
 EXPECTED_VERSION=0.1.0 EXPECTED_COMMIT=<commit> npm run e2e:smoke`. Leave out
 the two `EXPECTED_` values to check the shape of `build-info.json` only.
 
@@ -764,7 +764,7 @@ On a laptop, with the `gh` CLI signed in, nothing deployed:
 
 ```
 scripts/verify-release-build.sh v0.2.0 /tmp/site
-scripts/verify-live-bytes.sh /tmp/site https://keonikaku.github.io/release-pipeline/ v0.2.0
+scripts/verify-live-bytes.sh /tmp/site https://keonikaku.github.io/rm/ v0.2.0
 ```
 
 Observed on 2026-11-23 (UTC), run that way by the agent building it, with
@@ -1216,6 +1216,59 @@ against the stored `v0.12.0` build with those outputs gave 16 passed and 1
 skipped; the control, `EXPECT_DEPLOYMENT_RULES` left unset, gave 13 passed
 and 4 failed. Not yet observed: a real deploy run, or a rollback to
 `v0.12.0` on the live site.
+
+**The same skip for the repository rename, `EXPECT_RM_URL`. Built, not yet
+observed in a deploy run.** Added for ST-040: the repository was renamed
+from `release-pipeline` to `rm` (Keoni, by hand, in the repository's
+settings), so the site moved from `keonikaku.github.io/release-pipeline/`
+to `keonikaku.github.io/rm/` and its repository links from
+`github.com/keonikaku/release-pipeline` to `github.com/keonikaku/rm`. The
+old site address is not redirected; that was Keoni's call, accepting that
+old links break, over a custom domain or a redirect page. GitHub does
+redirect the old `github.com` address after a rename. `v0.15.0` and every
+release before it link the old names: the footer's repository, runbook and
+Releases links, every evidence link, and the header's RM link. `main`'s
+`@smoke` specs would fail on a rollback to any of them. Its own new meta
+tag, in `index.html`, `detail.html`, `flowchart.html` and
+`deployment-rules.html`, all four:
+`<meta name="release-pipeline:feature" content="rm-url" />`. The
+`release-pipeline:` prefix on this and every other marker is a namespace
+every stored build already carries, not the repository's name, so the
+rename leaves it alone: renaming the prefix would make every older build
+look like it predates every marker. The same step in `smoke` greps the
+four files with one `grep -l` and expects four names. Found:
+`EXPECT_RM_URL=1`, and the specs expect the new names. Not found: 0, a
+`::notice::` ("This build predates the repository rename (ST-040); its
+repository links are checked against keonikaku/release-pipeline instead of
+keonikaku/rm."), and the specs check the old names instead; nothing skips.
+It is independent of the markers above: every build before the rename lacks
+it, whatever else it has. Unset (the pull request `e2e` gate) means expect
+the new names, and "carries the markers the rollback smoke reads" fails the
+pull request if any of the four lacks the tag. Renaming it makes a new
+build look like `v0.15.0`, so smoke fails on every deploy of a build that
+has it. A rollback to a release before the rename puts the old RM address
+back in the header, and that address no longer resolves; rolling forward
+again restores it.
+
+The deployed address itself is not written into `deploy.yml`: the deploy
+reads it from the Pages deploy's `page_url` output, which follows the
+repository's name. The release asset keeps its name,
+`release-pipeline-<tag>.tar.gz`, because `scripts/verify-release-build.sh`
+fetches every release, old and new, by that name; renaming it would break
+deploying or rolling back to any release cut before the change.
+
+What is observed, and where. Locally only, recorded in the pull request's
+description: the step's shell, copied out of `deploy.yml`, gave
+`expect_rm_url=0`, with its notice, on the stored `v0.15.0` build (fetched
+with `scripts/verify-release-build.sh v0.15.0`) and 1 on this change's
+build, every other output 1 on both. This change's `@smoke` specs against
+the stored `v0.15.0` build with `EXPECT_RM_URL=0` gave 17 passed; the
+control, left unset, gave 13 passed and 4 failed. Against the stored
+`v0.12.0` build with its outputs, the same result as `main`'s specs: 15
+passed, 1 skipped, and 1 failed that also fails on `main` (the header's QA
+link, changed by ST-027 without a marker of its own). Not yet observed: a
+real deploy run, a deploy under the new address, or a rollback across the
+rename on the live site.
 
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next

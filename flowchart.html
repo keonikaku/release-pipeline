@@ -49,6 +49,15 @@
          earlier have none of them. Do not rename it or reorder its
          attributes. -->
     <meta name="release-pipeline:feature" content="universal-footer" />
+    <!-- Contract with deploy.yml (ST-040): the rollback smoke greps the
+         stored build's index.html, detail.html, flowchart.html and
+         deployment-rules.html for this exact tag to decide whether the
+         build links the repository under its new name (keonikaku/rm,
+         served at keonikaku.github.io/rm/) or its old one. v0.15.0 and
+         earlier have none of them. The "release-pipeline:" prefix is the
+         marker namespace every stored build already carries, not the repo
+         name; it stays. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="rm-url" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

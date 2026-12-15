@@ -370,12 +370,13 @@ export const OWNER = "Keoni Kakugawa";
    deliberate, Keoni's call). Flowchart is dropped from the header for good
    (ST-032): it has no nav entry until a footer story gives it one
    (Sprint 3), and until then it is reachable only by a direct link.
-   RM points at this site's own current address; a future URL rename is a
-   separate, undecided question and does not block this. Same tab: no
-   target attribute, except Contact's mailto. */
+   RM points at this site's own address, keonikaku.github.io/rm/ since
+   ST-040 renamed the repository from release-pipeline to rm. The old
+   /release-pipeline/ address is not redirected (Keoni's call). Same tab:
+   no target attribute, except Contact's mailto. */
 export const PORTFOLIO_URL = "https://keonikaku.github.io/";
 export const QA_URL = "https://keonikaku.github.io/qa/";
-export const RM_URL = "https://keonikaku.github.io/release-pipeline/";
+export const RM_URL = "https://keonikaku.github.io/rm/";
 export const CONTACT_MAILTO = "mailto:keonikaku@gmail.com";
 export const HEADER_NAME_LINK: EvidenceLink & { readonly id: string } = {
 	id: "header-name-link",
@@ -448,7 +449,7 @@ export const GATE_ONE_ROWS: readonly (readonly [string, string])[] = [
 	["Production", "The live sites an end user reads on keonikaku.github.io."],
 	[
 		"Where it applies: RM site",
-		`keonikaku.github.io/release-pipeline/ (this repository). ${RULE_STATUS}. It deploys through a workflow with an approval, so a time check can be added there later.`,
+		`keonikaku.github.io/rm/ (this repository). ${RULE_STATUS}. It deploys through a workflow with an approval, so a time check can be added there later.`,
 	],
 	[
 		"Where it applies: QA site",

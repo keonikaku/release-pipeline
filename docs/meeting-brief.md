@@ -63,7 +63,7 @@ Full reasoning:
 
 Phase 2 the release is merged and has cut every release since `v0.1.0` on
 2026-11-21 (UTC); the current one is on the
-[Releases page](https://github.com/keonikaku/release-pipeline/releases). Its release pull request is opened with a GitHub App token, because
+[Releases page](https://github.com/keonikaku/rm/releases). Its release pull request is opened with a GitHub App token, because
 a release pull request opened with the default workflow token does not start
 the gates on its own; the reasoning is
 [`decisions/0004-a-github-app-token-for-the-release-pull-request.md`](decisions/0004-a-github-app-token-for-the-release-pull-request.md).

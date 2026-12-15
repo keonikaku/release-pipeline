@@ -13,7 +13,12 @@
  * the page and is not generated must be inside one of these entries.
  */
 
-export const REPO = "https://github.com/keonikaku/release-pipeline";
+/* The repository was renamed from release-pipeline to rm (ST-040). A rename
+   keeps the repository's runs, releases and commits, so every run and release
+   linked below is reached under the new name; GitHub also redirects the old
+   github.com address, which is what keeps links in builds from before the
+   rename working. */
+export const REPO = "https://github.com/keonikaku/rm";
 
 export const runUrl = (id: string): string => `${REPO}/actions/runs/${id}`;
 export const fileUrl = (path: string): string => `${REPO}/blob/main/${path}`;

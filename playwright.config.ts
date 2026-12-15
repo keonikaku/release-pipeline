@@ -13,8 +13,9 @@ import { defineConfig, devices } from "@playwright/test";
  *                   (see e2e/gates.spec.ts).
  *
  * BASE_URL is given a trailing slash. The deployed site is a project site,
- * served under /release-pipeline/, and a base URL without the slash would
- * resolve "build-info.json" against the domain root instead. The specs navigate
+ * served under /rm/ (the repository's name since ST-040), and a base URL
+ * without the slash would resolve "build-info.json" against the domain root
+ * instead. The specs navigate
  * to "./" rather than "/" for the same reason: "/" is the root of the domain,
  * which on a project site is a different site.
  *

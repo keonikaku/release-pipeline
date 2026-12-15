@@ -7,7 +7,7 @@
 #
 # <site-dir> is a release's verified build, as scripts/verify-release-build.sh
 # leaves it: verify-release-build.sh v0.2.0 /tmp/site, then
-# verify-live-bytes.sh /tmp/site https://keonikaku.github.io/release-pipeline/ v0.2.0
+# verify-live-bytes.sh /tmp/site https://keonikaku.github.io/rm/ v0.2.0
 # It works for any release, including ones built before this script existed,
 # because the list of files and their hashes comes from the stored archive,
 # not from anything the build itself publishes.

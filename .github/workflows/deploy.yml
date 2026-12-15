@@ -314,6 +314,21 @@ jobs:
       # ST-009's chart, on the landing page, and three header links.
       # Renaming one makes a new build look like v0.11.1, so smoke fails on
       # every deploy of a build that has it, with the notice naming it.
+      #
+      # The same again for the repository rename (ST-040): release-pipeline
+      # became rm, so the site moved to keonikaku.github.io/rm/ and its
+      # repository links to github.com/keonikaku/rm. v0.15.0 and earlier
+      # link the old name. Its marker is <meta
+      # name="release-pipeline:feature" content="rm-url" />, in index.html,
+      # detail.html, flowchart.html and deployment-rules.html, all four.
+      # Without it the footer and evidence specs expect the old repository
+      # address, which GitHub redirects. The "release-pipeline:" prefix on
+      # every marker is a namespace older builds already carry, not the
+      # repository name, so the rename leaves it alone. Renaming this tag
+      # makes a new build look like v0.15.0, so smoke fails on every deploy
+      # of a build that has it, with the notice naming it. The deployed
+      # address itself is not hardcoded here: it is the Pages deploy's
+      # page_url output, which follows the repository name.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -399,6 +414,12 @@ jobs:
             echo "expect_universal_footer=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the universal footer (ST-036); its footer is checked against the old owner/copyright/commit shape instead."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="rm-url"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html 2>/dev/null | wc -l)" -eq 4 ]; then
+            echo "expect_rm_url=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_rm_url=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the repository rename (ST-040); its repository links are checked against keonikaku/release-pipeline instead of keonikaku/rm."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -443,6 +464,7 @@ jobs:
           EXPECT_UNIFIED_HEADER: ${{ steps.features.outputs.expect_unified_header }}
           EXPECT_DEPLOYMENT_RULES: ${{ steps.features.outputs.expect_deployment_rules }}
           EXPECT_UNIVERSAL_FOOTER: ${{ steps.features.outputs.expect_universal_footer }}
+          EXPECT_RM_URL: ${{ steps.features.outputs.expect_rm_url }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: smoke-results.json
           PLAYWRIGHT_HTML_OPEN: never
         # github: annotations on the run. json: the counts for the record.
