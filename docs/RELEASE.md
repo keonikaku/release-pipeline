@@ -1181,10 +1181,8 @@ observed: a real deploy run, or a rollback to `v0.11.1` on the live site.
 
 **The same skip for the deployment rules page, `EXPECT_DEPLOYMENT_RULES`.
 Built, not yet observed in a deploy run.** Added for ST-025: a page,
-`deployment-rules.html`, that states the first deploy rule (no production
-deploy 10:00 to 16:00 US Eastern, Monday to Friday except US holidays,
-which are open) with the status "Rule
-written, not enforced yet", linked from every page's footer (ST-025's landing
+`deployment-rules.html`, that stated the first deploy rule with a status
+(Sprint 8 rewrote the page, below), linked from every page's footer (ST-025's landing
 page note shipped in `v0.13.0` only and was dropped after). Nothing checks the rule: no workflow, ruleset or
 environment looks at the time, and nothing stops a deploy by the time of
 day. `v0.12.0` has every marker above but no such page or link, so
@@ -1341,6 +1339,59 @@ Observed locally only: the step's shell, copied out of `deploy.yml`, gave
 `v0.9.0`, `v0.13.1`, `v0.14.0` and `v0.16.1`, and 1 on this change's build;
 this change's `@smoke` specs, served each of those stored builds with the
 step's outputs, passed on every one.
+
+**The same skip for the deployment rules lists, `EXPECT_RULES_LISTS`.
+Built, not yet observed in a deploy run.** Sprint 8 rewrote
+`deployment-rules.html` to three plain bullet lists: what is restricted
+from deployment to prod, the daytime deployment rules and a portfolio
+freeze. Daytime is 10:00 to 16:00 US Eastern, Monday to Friday. The page
+gives no status and no reasons. The daytime rules are written policy, not
+an automated check: no workflow, ruleset or environment looks at the time
+of day. Every build from `v0.13.0` to `v0.17.0` carries ST-025's gate 1
+table and statuses instead, which `main`'s rules `@smoke` spec no longer
+asserts. The marker is `<meta name="release-pipeline:feature"
+content="rules-lists" />` in `deployment-rules.html`, which the same step
+in `smoke` greps. Found: `EXPECT_RULES_LISTS=1`, the spec expects the three
+lists, the title centred and the lists left aligned. Not found: 0, a
+`::notice::` ("This build predates the deployment rules lists (Sprint 8);
+its rules page is checked against ST-025's status instead."), and the spec
+checks ST-025's status line, kept in `e2e/gates.spec.ts` for that purpose
+only, and the footer spec expects that page's one body link. A build
+without the page has neither, so `EXPECT_DEPLOYMENT_RULES=0` implies it.
+
+**The same skip for the team and workflow pages, `EXPECT_TEAM_WORKFLOW`.
+Built, not yet observed in a deploy run.** Sprint 8 adds `team.html` (the
+team, grouped by lane, each person linked to their step on the workflow
+page) and `workflow.html` (the release workflow as swim lanes, with the two
+ways back), and links both from every footer, after the release links and
+before the flowchart and deployment rules links, which stay last, as
+ST-036's universal footer has them. `flowchart.html` is unchanged.
+`v0.17.0` and earlier have neither page nor link, so `main`'s footer
+`@smoke` spec would fail on a rollback to them. The marker is `<meta
+name="release-pipeline:feature" content="team-workflow" />` in
+`index.html`, `detail.html`, `deployment-rules.html`, `team.html` and
+`workflow.html`, all five; the same step greps them with one `grep -l` and
+expects five names. `flowchart.html` is left out of the grep on purpose,
+so that page stays as it was. Found: `EXPECT_TEAM_WORKFLOW=1`, the specs
+expect both pages and both footer links. Not found: 0, a `::notice::`
+("This build predates the team and workflow pages (Sprint 8); their smoke
+spec is skipped and the footer is checked without their links."), the
+footer spec expects the older links, and the pages' own spec ("shows the
+team and workflow pages, linked both ways") skips with the reason.
+`EXPECT_UNIVERSAL_FOOTER=0` implies it. Unset (the pull request `e2e`
+gate) means expect both, and "carries the markers the rollback smoke
+reads" fails the pull request if any of the five lacks the tag, or if
+`flowchart.html` gains it.
+
+What is observed, and where, for both. Locally only: the step's shell,
+copied out of `deploy.yml`, gave `expect_rules_lists=0` and
+`expect_team_workflow=0`, with their notices, on the stored `v0.13.0` and
+`v0.17.0` builds (fetched with `scripts/verify-release-build.sh`), and 1
+for both on this change's build. This change's `@smoke` specs, served each
+of those stored builds with the step's outputs, gave 18 passed and 1
+skipped on each; the control, `v0.17.0` with every output left unset, gave
+15 passed and 4 failed. Not yet observed: a real deploy run, or a rollback
+on the live site.
 
 **Step 6 matters and gets skipped.** After a rollback, production is on an older
 version and `main` still contains the bad change. If nothing reverts it, the next

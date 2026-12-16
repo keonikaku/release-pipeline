@@ -834,65 +834,260 @@ p {
 	margin-top: 1.25rem;
 }
 
-/* The deployment rules page (ST-025): each status in an outlined pill,
-   text first, the outline --line (not a link, so not --link); gate 1's
-   rows as label and text, stacked at 30rem; every gate as its name, its
-   status and one line. Nothing here is under 14px. */
-.status {
+/* The deployment rules page (ST-025, rewritten in Sprint 8): the h1
+   centred, its bar with it; every heading and bullet below left
+   aligned. Plain lists in the site's type. Nothing here is under 14px. */
+.intro--centred {
+	text-align: center;
+}
+.intro--centred::before {
+	margin-inline: auto;
+}
+.rule-list {
+	margin: 0;
+	padding-left: 1.25rem;
+}
+.rule-list li {
+	padding: 0.2rem 0;
+}
+.rule-list li::marker {
+	color: var(--decor);
+}
+
+/* The four lanes (Sprint 8), the team page's groups and the workflow
+   page's swim lanes alike. --lane draws lines and outlines on the dark
+   page (4:1 or more against --panel); --lane-strong fills a label under
+   near-white text (5:1 or more). None is the link colour. */
+.lane--scrum {
+	--lane: #60a5fa;
+	--lane-strong: #1d4ed8;
+}
+.lane--dev {
+	--lane: #0891b2;
+	--lane-strong: #0e7490;
+}
+.lane--qa {
+	--lane: #10b981;
+	--lane-strong: #047857;
+}
+.lane--rm {
+	--lane: #a78bfa;
+	--lane-strong: #6d28d9;
+}
+
+/* The team page: one panel per lane, its colour down the left edge. */
+.team-groups {
+	display: grid;
+	gap: 1.25rem;
+}
+.team-group {
 	background: var(--panel);
 	border: 1px solid var(--line);
-	border-radius: 999px;
-	color: var(--txt);
-	display: inline-block;
-	font-size: 0.875rem;
-	line-height: 1.35;
-	padding: 0.2rem 0.65rem;
-}
-.rule-status {
-	margin: 0 0 1.25rem;
-}
-.rule-rows {
+	border-left: 6px solid var(--lane);
+	border-radius: var(--radius);
 	margin: 0;
+	padding: 1.25rem 1.5rem;
 }
-.rule-row {
-	border-top: 1px solid var(--line-soft);
-	display: grid;
+.team-group-head {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
 	gap: 0.25rem 1rem;
-	grid-template-columns: 11rem minmax(0, 1fr);
-	padding: 0.75rem 0;
+	justify-content: space-between;
 }
-.rule-row:last-child,
-.rule-gates li:last-child {
-	border-bottom: 1px solid var(--line-soft);
-}
-.rule-rows dt {
-	color: var(--muted);
-	font-size: 0.9rem;
-	font-weight: 600;
-}
-.rule-rows dd {
+.team-group-head h2 {
 	margin: 0;
-	overflow-wrap: anywhere;
 }
-.rule-gates {
+.team-group-head a {
+	font-size: 0.95rem;
+}
+.team-group-about {
+	color: var(--muted);
+	margin: 0.25rem 0 1rem;
+}
+.team-people {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
-.rule-gates li {
-	align-items: baseline;
-	border-top: 1px solid var(--line-soft);
+.team-person {
+	background: var(--bg-soft);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding: 0.75rem 0.9rem;
+}
+.team-role {
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+.team-person a {
+	font-size: 0.9rem;
+	margin-top: 0.25rem;
+}
+/* "not built yet": text first, an amber outline for a quick scan. */
+.pill {
+	border: 1px solid #f0b429;
+	border-radius: 999px;
+	color: var(--txt);
+	display: inline-block;
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1.3;
+	padding: 0.05rem 0.55rem;
+}
+.team-loop {
+	background: var(--bg-soft);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	margin: 1rem 0 0;
+	padding: 0.75rem 1rem;
+}
+
+/* The workflow page. The legend, then the board: the drawing at its own
+   size in a frame that scrolls sideways, so the page itself never does. */
+.wf-legend {
+	color: var(--muted);
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.35rem 0.75rem;
-	padding: 0.75rem 0;
+	font-size: 0.9rem;
+	gap: 0.5rem 1.5rem;
+	list-style: none;
+	margin: 0 0 1rem;
+	padding: 0;
 }
-.rule-gates .rule-line {
+.wf-key::before {
+	border-top: 3px solid var(--muted);
+	content: "";
+	display: inline-block;
+	margin-right: 0.4rem;
+	vertical-align: middle;
+	width: 1.6rem;
+}
+.wf-key--kickback::before {
+	border-top: 3px dashed #f87171;
+}
+.wf-board {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	max-width: 100%;
+	overflow-x: auto;
+}
+.wf-board svg {
+	display: block;
+	font-family: var(--sans);
+}
+.wf-band {
+	fill: var(--lane);
+	fill-opacity: 0.07;
+	stroke: var(--line);
+}
+.wf-lane-label {
+	fill: var(--lane-strong);
+}
+.wf-lane-name {
+	fill: var(--txt);
+	font-size: 15px;
+	font-weight: 700;
+}
+.wf-lane-sub {
+	fill: var(--txt);
+	font-size: 12px;
+}
+.wf-lane a:focus-visible .wf-lane-label {
+	stroke: var(--focus);
+	stroke-width: 3px;
+}
+.wf-shape {
+	fill: var(--bg-soft);
+	stroke: var(--lane);
+	stroke-width: 2px;
+}
+.wf-step[data-shape="terminator"] .wf-shape {
+	stroke-width: 2.5px;
+}
+.wf-step:target .wf-shape {
+	stroke-width: 5px;
+}
+.wf-text {
+	fill: var(--txt);
+	font-size: 12px;
+	font-weight: 600;
+}
+.wf-badge {
+	fill: var(--lane-strong);
+}
+.wf-num {
+	fill: var(--txt);
+	font-size: 11px;
+	font-weight: 700;
+}
+.wf-who {
+	fill: var(--muted);
+	font-size: 11px;
+}
+.wf-path {
+	fill: none;
+	stroke-linejoin: round;
+	stroke-width: 2px;
+}
+.wf-line--forward .wf-path {
+	stroke: var(--muted);
+}
+.wf-line--kickback .wf-path {
+	stroke: #f87171;
+	stroke-dasharray: 7 5;
+}
+.wf-head--forward {
+	fill: var(--muted);
+}
+.wf-head--kickback {
+	fill: #f87171;
+}
+.wf-line-label {
+	fill: #f87171;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+/* Two ways back: the boxes in a row that wraps, an arrow after each but
+   the last, outside its box, in the gap. */
+.wf-flow {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1.8rem;
+	list-style: none;
+	margin: 1rem 0 0;
+	padding: 0;
+}
+.wf-box {
+	background: var(--bg-soft);
+	border: 2px solid var(--line);
+	border-radius: 10px;
+	font-size: 0.95rem;
+	/* Room for the arrow in the gap, even when a box fills the row. */
+	max-width: calc(100% - 1.8rem);
+	padding: 0.5rem 0.8rem;
+	position: relative;
+}
+.wf-box--bad {
+	border-color: #f87171;
+}
+.wf-box--ok {
+	border-color: #10b981;
+}
+.wf-arrow {
 	color: var(--muted);
-	flex-basis: 100%;
-}
-@media (max-width: 30rem) {
-	.rule-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
+	font-weight: 700;
+	position: absolute;
+	right: -1.4rem;
+	top: 50%;
+	transform: translateY(-50%);
 }

@@ -6,7 +6,7 @@
     <title>Deployment rules | release-pipeline</title>
     <meta
       name="description"
-      content="The rules this release process works to, and the status of each: written, planned or in the backlog."
+      content="What is restricted from deployment to production, the daytime deployment rules and the portfolio freeze."
     />
     <!-- The page's own marker (ST-025). Not grepped by deploy.yml: the
          deployment-rules feature tag below is what the rollback smoke
@@ -53,6 +53,21 @@
          are recognised by their unified-header tag instead. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's index.html, detail.html, deployment-rules.html,
+         team.html and workflow.html for this exact tag to decide whether
+         to expect the team page, the workflow page and their two footer
+         links. v0.17.0 and earlier have none of them. flowchart.html is
+         left out on purpose: that page is kept as it was. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="team-workflow" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's deployment-rules.html for this exact tag to decide
+         whether to expect the three bullet lists (restricted from
+         deployment to prod, daytime deployment rules, portfolio freeze)
+         or ST-025's gate table and statuses, as v0.17.0 and earlier
+         have. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="rules-lists" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

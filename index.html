@@ -82,6 +82,14 @@
          or the one-paragraph lead and title of v0.16.1 and earlier. Do not
          rename it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="sprint-lead" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's index.html, detail.html, deployment-rules.html,
+         team.html and workflow.html for this exact tag to decide whether
+         to expect the team page, the workflow page and their two footer
+         links. v0.17.0 and earlier have none of them. flowchart.html is
+         left out on purpose: that page is kept as it was. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="team-workflow" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
