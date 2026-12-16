@@ -390,6 +390,22 @@ p {
 .site-header-links a:focus-visible {
 	outline-offset: -2px;
 }
+/* ST-082: below 24rem the name and four links did not fit (383px of
+   content at 320 to 375px wide), so the last link ran off the edge of a
+   fixed header. Tighter padding and a slightly smaller link size bring it
+   inside 320px; every link stays a tap target over 24px square. */
+@media (max-width: 24rem) {
+	.site-header {
+		padding: 0 0.4rem;
+	}
+	.site-header-name {
+		padding: 0.5rem 0.25rem;
+	}
+	.site-header-links a {
+		font-size: 0.85rem;
+		padding: 0.5rem 0.2rem;
+	}
+}
 
 /* The site footer (ST-010, slim since the body-links rework): the
    portfolio site's footer treatment, as on its home and QA pages. The

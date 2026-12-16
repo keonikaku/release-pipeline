@@ -913,7 +913,7 @@ describe("renderDetail", () => {
 		);
 	});
 
-	it("names the deploy gates and the planned freeze window", () => {
+	it("names the deploy gates and the written freeze window", () => {
 		renderDetail(root, content());
 
 		expect(
@@ -922,8 +922,11 @@ describe("renderDetail", () => {
 			),
 		).toEqual(["approval", "smoke", "live bytes"]);
 		expect(root.querySelector("[data-testid='freeze']")?.textContent).toBe(
-			"Freeze window: planned - rules being written by the release manager.",
+			"Freeze window: no deployments while an interview with a company is pending. This is written policy, not an automated check. See Deployment rules.",
 		);
+		expect(
+			root.querySelector("[data-testid='freeze'] a")?.getAttribute("href"),
+		).toBe("deployment-rules.html");
 	});
 
 	it("renders one release item per parsed release, with a generated count", () => {
@@ -1220,7 +1223,10 @@ describe("renderTeamPage", () => {
 			["Otto", "workflow.html#step-otto"],
 			["Keoni", "workflow.html#step-html"],
 		]);
-		expect(people("rm")).toEqual([["Keoni", "workflow.html#step-rm"]]);
+		expect(people("rm")).toEqual([
+			["Keoni", "workflow.html#step-rm"],
+			["Keoni", null],
+		]);
 	});
 
 	it("shows tech and business sign-off as not built yet, and leaves Mira off", () => {
