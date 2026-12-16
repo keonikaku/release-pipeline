@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/keonikaku/rm/compare/v0.18.1...v0.19.0) (2026-12-16)
+
+
+### Features
+
+* landing page as three headed paragraphs, slim footer with body links ([#71](https://github.com/keonikaku/rm/issues/71)) ([ae27216](https://github.com/keonikaku/rm/commit/ae272166c3df48664d2f6a30c22befb018ed1053))
+
 ## [0.18.1](https://github.com/keonikaku/rm/compare/v0.18.0...v0.18.1) (2026-12-16)
 
 
