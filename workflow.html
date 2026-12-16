@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Release workflow | release-pipeline</title>
+    <meta
+      name="description"
+      content="Who does what, from sprint planning to closing the ticket, drawn as swim lanes, with the two ways back."
+    />
+    <!-- The page's own marker (Sprint 8). Not grepped by deploy.yml: the
+         team-workflow feature tag below is what the rollback smoke reads.
+         Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:page" content="workflow" />
+    <!-- The site footer (ST-010), the site header (ST-018, unified by
+         ST-032), the deployment rules link (ST-025), the universal footer
+         (ST-036), the repository's name (ST-040) and the QA link (ST-033),
+         as on the other pages. deploy.yml greps these in the older pages;
+         they are here so the page says what it has. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
+    <meta name="release-pipeline:feature" content="site-header" />
+    <meta name="release-pipeline:feature" content="unified-header" />
+    <meta name="release-pipeline:feature" content="deployment-rules" />
+    <meta name="release-pipeline:feature" content="universal-footer" />
+    <meta name="release-pipeline:feature" content="rm-url" />
+    <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's index.html, detail.html, deployment-rules.html,
+         team.html and workflow.html for this exact tag to decide whether
+         to expect the team page, the workflow page and their two footer
+         links. v0.17.0 and earlier have none of them. flowchart.html is
+         left out on purpose: that page is kept as it was. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="team-workflow" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Rendered by src/main.ts (ST-032): the name, then LinkedIn,
+         Contact, QA and RM, fixed at the top of the page. -->
+    <header id="site-header" class="site-header"></header>
+    <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
+         what the script produced and not on markup shipped alongside it. -->
+    <main id="app" data-page="workflow"></main>
+    <!-- Rendered by src/main.ts (ST-010, universal since ST-036): the
+         links, the version and the commit, set at build time. -->
+    <footer id="site-footer" class="site-footer"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

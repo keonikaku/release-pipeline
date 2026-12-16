@@ -349,6 +349,25 @@ jobs:
       # specs expect the old title and lead. Renaming it makes a new build
       # look like v0.16.1, so smoke fails on every deploy of a build that
       # has it, with the notice naming it.
+      #
+      # The same again for the deployment rules page's rewrite (Sprint 8):
+      # three bullet lists in place of ST-025's gate 1 table and statuses,
+      # which every build from v0.13.0 to v0.17.0 carries. Its marker is
+      # <meta name="release-pipeline:feature" content="rules-lists" /> in
+      # deployment-rules.html. Without it the rules spec checks ST-025's
+      # status instead. Renaming it makes a new build look like v0.17.0,
+      # so smoke fails on every deploy of a build that has it.
+      #
+      # The same again for the team page and the workflow page (Sprint 8)
+      # and their two footer links, which v0.17.0 and earlier do not have.
+      # Its marker is <meta name="release-pipeline:feature"
+      # content="team-workflow" /> in index.html, detail.html,
+      # deployment-rules.html, team.html and workflow.html, all five; one
+      # grep -l, five names. flowchart.html is left out on purpose: that
+      # page is kept as it was. Without it the footer spec expects the
+      # older links and the pages' own spec skips. Renaming it makes a new
+      # build look like v0.17.0, so smoke fails on every deploy of a build
+      # that has it, with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -460,6 +479,18 @@ jobs:
             echo "expect_sprint_lead=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the sprint-team lead (ST-050); its landing title and lead are checked against the one-paragraph copy instead."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="rules-lists"' stored-site/deployment-rules.html 2>/dev/null; then
+            echo "expect_rules_lists=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_rules_lists=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the deployment rules lists (Sprint 8); its rules page is checked against ST-025's status instead."
+          fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="team-workflow"' stored-site/index.html stored-site/detail.html stored-site/deployment-rules.html stored-site/team.html stored-site/workflow.html 2>/dev/null | wc -l)" -eq 5 ]; then
+            echo "expect_team_workflow=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_team_workflow=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the team and workflow pages (Sprint 8); their smoke spec is skipped and the footer is checked without their links."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -507,6 +538,8 @@ jobs:
           EXPECT_RM_URL: ${{ steps.features.outputs.expect_rm_url }}
           EXPECT_QA_PAGE_LINK: ${{ steps.features.outputs.expect_qa_page_link }}
           EXPECT_SPRINT_LEAD: ${{ steps.features.outputs.expect_sprint_lead }}
+          EXPECT_RULES_LISTS: ${{ steps.features.outputs.expect_rules_lists }}
+          EXPECT_TEAM_WORKFLOW: ${{ steps.features.outputs.expect_team_workflow }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

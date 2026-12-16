@@ -64,6 +64,14 @@
          are recognised by their unified-header tag instead. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's index.html, detail.html, deployment-rules.html,
+         team.html and workflow.html for this exact tag to decide whether
+         to expect the team page, the workflow page and their two footer
+         links. v0.17.0 and earlier have none of them. flowchart.html is
+         left out on purpose: that page is kept as it was. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="team-workflow" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

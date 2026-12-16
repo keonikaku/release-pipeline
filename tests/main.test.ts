@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVIDENCE, type Evidence, REPO } from "../src/evidence";
 import {
-	BACKLOG_STATUS,
 	type BuildId,
 	BYLINE,
 	builtFromLine,
 	checkLive,
 	compareBuild,
 	comparisonLine,
+	DAYTIME_WINDOW,
+	DEPLOYMENT_RULES,
 	DEPLOYMENT_RULES_HREF,
 	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
@@ -30,18 +31,19 @@ import {
 	HEADER_LINKS,
 	HEADER_NAME_LINK,
 	HEADER_NAV_LABEL,
+	KICKBACK_FLOW,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
+	LANE_LINK_TEXT,
+	LANES,
 	LEAD,
 	LEAD_LINK,
 	type LiveCheck,
+	laneCentre,
+	NOT_BUILT,
 	type PageContent,
-	PLANNED_STATUS,
 	parseChangelog,
 	type Release,
-	RULE_STATUS,
-	RULES_GATES,
-	RULES_LIMIT,
 	readServerBuild,
 	releaseCountLine,
 	renderDeploymentRulesPage,
@@ -50,13 +52,53 @@ import {
 	renderFooter,
 	renderHeader,
 	renderLanding,
+	renderTeamPage,
+	renderWorkflowPage,
 	SECTIONS,
 	shortCommit,
 	summarise,
 	summaryLine,
+	TEAM,
+	TEAM_HREF,
+	TEAM_INTRO,
+	TEAM_LINK,
+	TEAM_TITLE,
 	TITLE,
 	versionLabel,
+	WORKFLOW_HREF,
+	WORKFLOW_LEGEND,
+	WORKFLOW_LINES,
+	WORKFLOW_LINK,
+	WORKFLOW_STEPS,
+	WORKFLOW_TITLE,
+	workflowProblems,
 } from "../src/main";
+
+/* Every page's main, rendered, for the checks that hold on every page. */
+const everyPage = (): HTMLElement[] =>
+	(
+		[
+			renderLanding,
+			renderFlowchartPage,
+			renderDeploymentRulesPage,
+			renderTeamPage,
+			renderWorkflowPage,
+			(node: HTMLElement) => renderDetail(node, content()),
+		] as const
+	).map((render) => {
+		const node = document.createElement("main");
+		render(node);
+		return node;
+	});
+
+const PAGE_NAMES = [
+	"landing",
+	"detail",
+	"flowchart",
+	"deployment-rules",
+	"team",
+	"workflow",
+] as const;
 
 const page: BuildId = {
 	version: "1.2.3",
@@ -877,16 +919,7 @@ describe("renderDetail", () => {
 	   Employer names: the list is Nova's to supply, and is kept out of the
 	   repository for the same reason. */
 	it("renders no forbidden word and no home path, on any page", () => {
-		const landing = document.createElement("main");
-		renderLanding(landing);
-		const chart = document.createElement("main");
-		renderFlowchartPage(chart);
-		const rules = document.createElement("main");
-		renderDeploymentRulesPage(rules);
-		renderDetail(root, content());
-		const footers = (
-			["landing", "detail", "flowchart", "deployment-rules"] as const
-		).map((name) => {
+		const footers = PAGE_NAMES.map((name) => {
 			const footer = document.createElement("footer");
 			renderFooter(footer, name, page);
 			return footer;
@@ -897,7 +930,7 @@ describe("renderDetail", () => {
 		const word = new RegExp(`\\b${["C", "A", "B"].join("")}\\b`, "i");
 		const home = /\/Users\/|\/home\/|~\/|[A-Z]:\\/;
 		const board = new RegExp(["change", "advisory"].join("\\s+"), "i");
-		for (const page of [landing, chart, rules, root, header, ...footers]) {
+		for (const page of [...everyPage(), header, ...footers]) {
 			const text = page.textContent ?? "";
 			const hrefs = [...page.querySelectorAll("a")]
 				.map((anchor) => anchor.getAttribute("href") ?? "")
@@ -906,6 +939,23 @@ describe("renderDetail", () => {
 				expect(haystack).not.toMatch(word);
 				expect(haystack).not.toMatch(home);
 				expect(haystack).not.toMatch(board);
+			}
+		}
+	});
+
+	/* Sprint 8: no em dash and no curly quote on any rendered page, in its
+	   text or in the labels a screen reader reads. */
+	it("renders no em dash and no curly quote, on any page", () => {
+		const footer = document.createElement("footer");
+		renderFooter(footer, "team", page);
+		const header = document.createElement("header");
+		renderHeader(header);
+		for (const node of [...everyPage(), header, footer]) {
+			const labels = [...node.querySelectorAll("[aria-label]")]
+				.map((el) => el.getAttribute("aria-label") ?? "")
+				.join(" ");
+			for (const haystack of [node.textContent ?? "", labels]) {
+				expect(haystack).not.toMatch(/[\u2014\u2018\u2019\u201c\u201d]/);
 			}
 		}
 	});
@@ -920,18 +970,12 @@ describe("renderDeploymentRulesPage", () => {
 		document.body.append(root);
 	});
 
-	const rows = (): Readonly<Record<string, string>> =>
-		Object.fromEntries(
-			[...root.querySelectorAll("[data-testid='rule-rows'] > div")].map(
-				(row) => [
-					row.querySelector("dt")?.textContent ?? "",
-					row.querySelector("dd")?.textContent ?? "",
-				],
-			),
+	const bullets = (id: string): string[] =>
+		[...root.querySelectorAll(`[data-testid='rules-${id}'] li`)].map(
+			(li) => li.textContent ?? "",
 		);
 
-	/* AC 1. */
-	it("renders its h1, Deployment rules, once", () => {
+	it("renders its h1, Deployment rules, once, centred", () => {
 		renderDeploymentRulesPage(root);
 
 		expect(
@@ -939,128 +983,81 @@ describe("renderDeploymentRulesPage", () => {
 		).toEqual([DEPLOYMENT_RULES_TITLE]);
 		expect(DEPLOYMENT_RULES_TITLE).toBe("Deployment rules");
 		expect(DEPLOYMENT_RULES_HREF).toBe("deployment-rules.html");
-	});
-
-	/* AC 2, 3, 8: the rule, production, each site's status; the status
-	   next to the rule, exactly. */
-	it("states gate 1 with its status next to it and where it applies", () => {
-		renderDeploymentRulesPage(root);
-
-		const gate = root.querySelector("[data-testid='rules-gate-1']");
-		expect(gate?.querySelector("h2")?.textContent).toBe(
-			"Gate 1: no deploy during US business hours",
-		);
-		expect(gate?.querySelector("h2")?.nextElementSibling?.textContent).toBe(
-			"Rule written, not enforced yet",
-		);
-		expect(RULE_STATUS).toBe("Rule written, not enforced yet");
-
-		const table = rows();
-		expect(table.Rule).toContain(
-			"No release to production 10:00 to 16:00 US Eastern, Monday to Friday except US holidays.",
-		);
-		expect(table.Rule).toContain("10:00 counts as inside the window");
-		expect(table.Rule).toContain("US holidays are open, like weekends.");
-		expect(table.Rule).not.toMatch(/holidays count as weekdays/i);
-		expect(table.Status?.startsWith(RULE_STATUS)).toBe(true);
-		expect(table.Production).toContain("keonikaku.github.io");
-		expect(table["Where it applies: RM site"]).toContain(
-			"keonikaku.github.io/rm/",
-		);
-		expect(table["Where it applies: RM site"]).toContain(RULE_STATUS);
-		expect(table["Where it applies: QA site"]).toContain(
-			"Rule written; not gated",
+		expect(root.querySelector("h1")?.parentElement?.className).toContain(
+			"intro--centred",
 		);
 	});
 
-	/* AC 4, 5, 6. */
-	it("keeps merging open, allows rollback, shows Hawaii and the planned exception", () => {
-		renderDeploymentRulesPage(root);
-
-		const table = rows();
-		expect(table["What it covers"]).toContain(
-			"Merging to main stays open at any time.",
-		);
-		expect(table.Rollback).toContain("Allowed inside the window");
-		expect(table["Hawaii time"]).toContain("05:00-11:00 HST in winter");
-		expect(table["Hawaii time"]).toContain("04:00-10:00 HST in summer");
-		expect(table["Hawaii time"]?.split(/(?<=\.)\s/)).toHaveLength(2);
-		const exception = table["Exception: email sign-off"] ?? "";
-		expect(exception.startsWith(PLANNED_STATUS)).toBe(true);
-		expect(PLANNED_STATUS).toBe("Planned, not built");
-		for (const part of [
-			"what is deploying",
-			"why it must go in business hours",
-			"a short summary of the tickets",
-			"the rollback plan",
-		]) {
-			expect(exception).toContain(part);
-		}
-	});
-
-	/* AC 6, 7: every gate with its status, word for word. */
-	it("lists every gate with its exact status", () => {
-		renderDeploymentRulesPage(root);
-
-		const items = [
-			...root.querySelectorAll("[data-testid='rule-gates'] > li"),
-		].map((li) => [
-			li.querySelector("strong")?.textContent,
-			li.querySelector(".status")?.textContent,
-		]);
-		expect(items).toEqual([
-			["Gate 1: no deploy during US business hours", RULE_STATUS],
-			["Exception: email sign-off", PLANNED_STATUS],
-			["Freeze window", BACKLOG_STATUS],
-			["Release-blocking bugs", BACKLOG_STATUS],
-			["Release scope", BACKLOG_STATUS],
-			["Deploy window", BACKLOG_STATUS],
-			["Rollback ready", BACKLOG_STATUS],
-		]);
-		expect(BACKLOG_STATUS).toBe("Not started / backlog");
-		expect(RULES_GATES).toHaveLength(7);
-	});
-
-	/* AC 8: the single-account limit, linked to the detail page's. */
-	it("states the single-account limit", () => {
+	/* Sprint 8: three sections, plain bullet lists, in Keoni's order. */
+	it("lists the three sections as plain bullets, in order", () => {
 		renderDeploymentRulesPage(root);
 
 		expect(
-			root.querySelector("[data-testid='rules-limit-text']")?.textContent,
-		).toBe(
-			"One account runs this pipeline. A gate can stop a deploy; it is not a second person's sign-off.",
-		);
-		expect(RULES_LIMIT).toContain("One account");
-		const link = [...root.querySelectorAll("a")].map((a) => [
-			a.textContent,
-			a.getAttribute("href"),
+			[...root.querySelectorAll("h2")].map((h2) => h2.textContent),
+		).toEqual([
+			"Restricted from deployment to prod",
+			"Daytime deployment rules",
+			"Portfolio freeze",
 		]);
-		expect(link).toEqual([["Honest limits", "detail.html#limits"]]);
+		for (const { id, rules } of DEPLOYMENT_RULES) {
+			expect(bullets(id)).toEqual([...rules]);
+		}
+		expect(root.querySelectorAll("table, dl, .status")).toHaveLength(0);
+		expect(root.querySelectorAll("a")).toHaveLength(0);
 	});
 
-	/* AC 9: "enforced" appears only in "Rule written, not enforced yet",
-	   on every page and in every footer and header, and nothing says a
-	   deploy is held, refused or checked by the time of day today. */
-	it("never says a rule is enforced, on any page", () => {
+	it("restricts what it says, and not the three bullets Keoni removed", () => {
 		renderDeploymentRulesPage(root);
-		const landing = document.createElement("main");
-		renderLanding(landing);
-		const chart = document.createElement("main");
-		renderFlowchartPage(chart);
-		const detail = document.createElement("main");
-		renderDetail(detail, content());
+
+		const restricted = bullets("restricted");
+		expect(restricted).toHaveLength(11);
+		expect(restricted).toContain(
+			"Items that skipped a required gate (CI, QA, smoke, sign-off) without Keoni's sign-off exception",
+		);
+		expect(restricted.at(-1)).toBe(
+			"The rollback procedure has not been verified",
+		);
+		for (const removed of [
+			/hotfix/i,
+			/release notes|changelog/i,
+			/rollback is in progress/i,
+		]) {
+			expect(restricted.some((rule) => removed.test(rule))).toBe(false);
+		}
+	});
+
+	it("defines daytime and states the daytime and freeze rules", () => {
+		renderDeploymentRulesPage(root);
+
+		expect(
+			root.querySelector("[data-testid='rules-daytime-intro']")?.textContent,
+		).toBe("Daytime is 10:00 to 16:00 US Eastern, Monday to Friday.");
+		expect(DAYTIME_WINDOW).toBe(
+			"Daytime is 10:00 to 16:00 US Eastern, Monday to Friday.",
+		);
+		expect(bullets("daytime")).toEqual([
+			"No deployments if the homepage is impacted",
+			"No deployments if the functionality of the automation suite is changing",
+			"No deployments that will impact user log-in for the automation suite",
+		]);
+		expect(bullets("freeze")).toEqual([
+			"No deployments while an interview with a company is pending",
+		]);
+	});
+
+	/* No "why", no status, and nothing says a rule is enforced, on any
+	   page or in any header or footer: the daytime rules are written
+	   policy, not a check. */
+	it("never says why, gives no status, and never says a rule is enforced", () => {
+		renderDeploymentRulesPage(root);
+		const text = root.textContent ?? "";
+		expect(text).not.toMatch(/\bwhy\b|status|not built|backlog|planned/i);
+
 		const header = document.createElement("header");
 		renderHeader(header);
-		const footer = document.createElement("footer");
-		renderFooter(footer, "deployment-rules", page);
-
-		for (const node of [root, landing, chart, detail, header, footer]) {
-			const text = (node.textContent ?? "").replaceAll(RULE_STATUS, "");
-			expect(text).not.toMatch(/enforc/i);
+		for (const node of [root, header, ...everyPage()]) {
+			expect(node.textContent ?? "").not.toMatch(/enforc/i);
 		}
-		expect(root.textContent).toContain(
-			"Today nothing stops a deploy because of the time of day.",
-		);
 	});
 
 	it("replaces previous content instead of appending to it", () => {
@@ -1069,6 +1066,286 @@ describe("renderDeploymentRulesPage", () => {
 
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
 		expect(root.querySelectorAll("section")).toHaveLength(3);
+	});
+});
+
+describe("renderTeamPage", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	it("renders its h1 and intro, then one group per lane, in order", () => {
+		renderTeamPage(root);
+
+		expect(root.querySelector("h1")?.textContent).toBe(TEAM_TITLE);
+		expect(TEAM_TITLE).toBe("The team");
+		expect(TEAM_HREF).toBe("team.html");
+		expect(root.querySelector("[data-testid='team-intro']")?.textContent).toBe(
+			TEAM_INTRO,
+		);
+		expect(
+			[...root.querySelectorAll("h2")].map((h2) => h2.textContent),
+		).toEqual(["Scrum Team", "Developer", "QA", "Release Manager"]);
+		expect([...root.querySelectorAll("section")].map((s) => s.id)).toEqual([
+			"scrum",
+			"dev",
+			"qa",
+			"rm",
+		]);
+	});
+
+	it("links each lane to its lane on the workflow page", () => {
+		renderTeamPage(root);
+
+		for (const { id, name } of LANES) {
+			const link = root.querySelector(`[data-testid='team-lane-link-${id}']`);
+			expect(link?.getAttribute("href")).toBe(`workflow.html#lane-${id}`);
+			expect(link?.textContent).toBe(`${LANE_LINK_TEXT} (${name})`);
+		}
+	});
+
+	it("lists each person under their lane, linked to their step", () => {
+		renderTeamPage(root);
+
+		const people = (lane: string) =>
+			[...root.querySelectorAll(`#${lane} [data-testid='team-person']`)].map(
+				(li) => [
+					li.querySelector("strong")?.textContent,
+					li.querySelector("a")?.getAttribute("href") ?? null,
+				],
+			);
+		expect(people("scrum")).toEqual([
+			["Luna", "workflow.html#step-2"],
+			["Piper", "workflow.html#step-1"],
+			["Tech sign-off", null],
+			["Business sign-off", null],
+		]);
+		expect(people("dev")).toEqual([
+			["Ice", "workflow.html#step-build"],
+			["Devon", "workflow.html#step-build"],
+		]);
+		expect(people("qa")).toEqual([
+			["Nova", "workflow.html#step-qa"],
+			["Otto", "workflow.html#step-otto"],
+			["Keoni", "workflow.html#step-html"],
+		]);
+		expect(people("rm")).toEqual([["Keoni", "workflow.html#step-rm"]]);
+	});
+
+	it("shows tech and business sign-off as not built yet, and leaves Mira off", () => {
+		renderTeamPage(root);
+
+		const notBuilt = [...root.querySelectorAll("[data-testid='not-built']")];
+		expect(notBuilt.map((pill) => pill.textContent)).toEqual([
+			NOT_BUILT,
+			NOT_BUILT,
+		]);
+		expect(NOT_BUILT).toBe("not built yet");
+		expect(
+			notBuilt.map(
+				(pill) => pill.closest("li")?.querySelector("strong")?.textContent,
+			),
+		).toEqual(["Tech sign-off", "Business sign-off"]);
+		expect(root.textContent).not.toMatch(/mira/i);
+		expect(TEAM.some(({ name }) => /mira/i.test(name))).toBe(false);
+	});
+
+	it("says in the QA group where a bug goes, linked to the two ways back", () => {
+		renderTeamPage(root);
+
+		const loop = root.querySelector("#qa [data-testid='team-loop']");
+		expect(loop?.textContent).toBe(
+			"When QA finds a bug: it goes back to the builder, gets fixed and retested. See the two ways back",
+		);
+		expect(loop?.querySelector("a")?.getAttribute("href")).toBe(
+			"workflow.html#kickback",
+		);
+		expect(root.querySelectorAll("[data-testid='team-loop']")).toHaveLength(1);
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderTeamPage(root);
+		renderTeamPage(root);
+
+		expect(root.querySelectorAll("h1")).toHaveLength(1);
+		expect(root.querySelectorAll("section")).toHaveLength(4);
+	});
+});
+
+describe("renderWorkflowPage", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	it("renders its h1, its intro linking the team, the legend and the drawing", () => {
+		renderWorkflowPage(root);
+
+		expect(root.querySelector("h1")?.textContent).toBe(WORKFLOW_TITLE);
+		expect(WORKFLOW_TITLE).toBe("Release workflow");
+		expect(WORKFLOW_HREF).toBe("workflow.html");
+		const intro = root.querySelector("[data-testid='workflow-intro']");
+		expect(intro?.textContent).toBe(
+			"Who does what, from sprint planning to closing the ticket. Read left to right. Each lane is a group on The team; click a lane name to see who is in it.",
+		);
+		expect(intro?.querySelector("a")?.getAttribute("href")).toBe("team.html");
+		expect(
+			[...root.querySelectorAll("[data-testid='workflow-legend'] li")].map(
+				(li) => li.textContent,
+			),
+		).toEqual([...WORKFLOW_LEGEND]);
+		expect(
+			root
+				.querySelector("[data-testid='workflow-drawing']")
+				?.getAttribute("viewBox"),
+		).toBe("0 0 1940 560");
+	});
+
+	it("draws four lanes, each linked to its group on the team page", () => {
+		renderWorkflowPage(root);
+
+		for (const { id, name } of LANES) {
+			const lane = root.querySelector(`#lane-${id}`);
+			expect(lane?.querySelector("a")?.getAttribute("href")).toBe(
+				`team.html#${id}`,
+			);
+			expect(lane?.querySelector(".wf-lane-name")?.textContent).toBe(name);
+		}
+	});
+
+	/* Keoni: the Scrum Team's label has no sub-text, the others name who
+	   is in the lane. */
+	it("gives the Scrum Team lane label no sub-text", () => {
+		renderWorkflowPage(root);
+
+		expect(root.querySelector("#lane-scrum .wf-lane-sub")).toBeNull();
+		expect(root.querySelector("#lane-scrum")?.textContent).toBe("Scrum Team");
+		expect(
+			[...root.querySelectorAll("[data-testid='wf-lane-sub']")].map(
+				(text) => text.textContent,
+			),
+		).toEqual(["Ice, Devon", "Nova, Otto, Keoni", "Keoni"]);
+	});
+
+	it("draws every step, numbered in order, in its lane, read as one sentence", () => {
+		renderWorkflowPage(root);
+
+		const steps = [...root.querySelectorAll(".wf-step")];
+		expect(steps.map((step) => step.id)).toEqual(
+			WORKFLOW_STEPS.map(({ id }) => id),
+		);
+		expect(WORKFLOW_STEPS.map(({ number }) => number)).toEqual(
+			Array.from({ length: 13 }, (_, i) => i + 1),
+		);
+		expect(root.querySelector("#step-qa")?.getAttribute("aria-label")).toBe(
+			"Step 4, decision: QA passes?. Nova.",
+		);
+		expect(root.querySelector("#step-1")?.getAttribute("aria-label")).toBe(
+			"Step 1, start or end: Sprint planning.",
+		);
+		expect(root.querySelector("#step-roll")?.getAttribute("aria-label")).toBe(
+			"Step 11, step: Roll back. Devon.",
+		);
+		for (const step of WORKFLOW_STEPS) {
+			const shape = root.querySelector(`#${step.id} .wf-shape`);
+			expect(shape?.tagName).toBe(
+				{ terminator: "ellipse", step: "rect", decision: "polygon" }[
+					step.shape
+				],
+			);
+		}
+		expect(laneCentre("scrum")).toBe(99);
+		expect(laneCentre("rm")).toBe(489);
+	});
+
+	it("draws every line between two steps, the kickbacks dashed and labelled", () => {
+		renderWorkflowPage(root);
+
+		expect(workflowProblems(WORKFLOW_STEPS, WORKFLOW_LINES, TEAM)).toEqual([]);
+		const kickbacks = [
+			...root.querySelectorAll(".wf-line[data-kind='kickback']"),
+		].map((line) => line.textContent);
+		expect(kickbacks).toEqual([
+			"Results fail: roll back",
+			"Rolled back: start over from the fix version",
+			"Bug found: back to builder",
+			"No-go: back to the fix version",
+		]);
+		expect(root.querySelectorAll(".wf-line")).toHaveLength(
+			WORKFLOW_LINES.length,
+		);
+		for (const path of root.querySelectorAll(".wf-path")) {
+			expect(path.getAttribute("marker-end")).toMatch(/^url\(#wf-head-/);
+		}
+	});
+
+	it("finds a line to nowhere, a dead end and a team link to no step", () => {
+		const [first, second] = WORKFLOW_STEPS;
+		if (!first || !second) {
+			throw new Error("no steps");
+		}
+		expect(
+			workflowProblems(
+				[first, second],
+				[{ from: first.id, to: "gone", kind: "forward", d: "" }],
+				[
+					{
+						name: "Someone",
+						role: "r",
+						lane: "qa",
+						step: { id: "step-x", text: "t" },
+					},
+				],
+			),
+		).toEqual([
+			"a line joins gone, which is not drawn",
+			"Someone links step-x, which is not drawn",
+		]);
+		expect(workflowProblems([first, second], [], [])).toEqual([
+			"step-1 has no way out",
+		]);
+	});
+
+	it("explains the two ways back, linked to the groups on the team page", () => {
+		renderWorkflowPage(root);
+
+		const kickback = root.querySelector("#kickback");
+		expect(kickback?.querySelector("h2")?.textContent).toBe("Two ways back");
+		const boxes = [...(kickback?.querySelectorAll("li") ?? [])];
+		expect(boxes.map((box) => box.textContent?.replace("→", ""))).toEqual(
+			KICKBACK_FLOW.map(({ link, text }) => `${link?.text ?? ""}${text}`),
+		);
+		expect(
+			[...(kickback?.querySelectorAll("a") ?? [])].map((a) =>
+				a.getAttribute("href"),
+			),
+		).toEqual(["team.html#dev", "team.html#qa", "team.html#rm"]);
+		expect(kickback?.querySelectorAll("[aria-hidden='true']")).toHaveLength(5);
+	});
+
+	it("links every step the team page links to", () => {
+		renderWorkflowPage(root);
+
+		for (const member of TEAM) {
+			if (member.step) {
+				expect(root.querySelector(`#${member.step.id}`)).not.toBeNull();
+			}
+		}
+	});
+
+	it("replaces previous content instead of appending to it", () => {
+		renderWorkflowPage(root);
+		renderWorkflowPage(root);
+
+		expect(root.querySelectorAll("h1")).toHaveLength(1);
+		expect(root.querySelectorAll("svg")).toHaveLength(1);
 	});
 });
 
@@ -1169,13 +1446,16 @@ describe("renderFooter", () => {
 		}));
 
 	/* ST-036: the flowchart page and the deployment rules page, the two
-	   universal links, after the RM-only repository/runbook/releases
-	   links. */
-	const universalLinks = [FLOWCHART_LINK, DEPLOYMENT_RULES_LINK].map(
-		({ id, text, href }) => ({ id, text, href }),
-	);
+	   universal links, last, after the RM-only repository/runbook/releases
+	   links and (Sprint 8) the team and workflow pages. */
+	const universalLinks = [
+		TEAM_LINK,
+		WORKFLOW_LINK,
+		FLOWCHART_LINK,
+		DEPLOYMENT_RULES_LINK,
+	].map(({ id, text, href }) => ({ id, text, href }));
 
-	it("links the detail page, the repository, the runbook, the releases, the flowchart page and the deployment rules on the landing page", () => {
+	it("links the detail page, the repository, the runbook, the releases, the team, the workflow, the flowchart page and the deployment rules on the landing page", () => {
 		renderFooter(footer, "landing", build);
 
 		expect(links()).toEqual([
@@ -1187,6 +1467,12 @@ describe("renderFooter", () => {
 				href: `${REPO}/blob/main/docs/RELEASE.md`,
 			},
 			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+			{ id: "team-link", text: "The team", href: "team.html" },
+			{
+				id: "workflow-link",
+				text: "Release workflow",
+				href: "workflow.html",
+			},
 			{
 				id: "flowchart-link",
 				text: FLOWCHART_TITLE,
@@ -1236,12 +1522,7 @@ describe("renderFooter", () => {
 	   rules page last, the flowchart page just before it, and its own
 	   footer starts with the way back. */
 	it("links the deployment rules last on every page, back first on its own", () => {
-		for (const name of [
-			"landing",
-			"detail",
-			"flowchart",
-			"deployment-rules",
-		] as const) {
+		for (const name of PAGE_NAMES) {
 			renderFooter(footer, name, build);
 			expect(links().at(-1)).toEqual({
 				id: "deployment-rules-link",
@@ -1259,6 +1540,19 @@ describe("renderFooter", () => {
 			text: "Back to summary",
 			href: "./",
 		});
+	});
+
+	/* Sprint 8: the team and workflow pages' footers start with the way
+	   back, and link each other before the two universal links. */
+	it("links back to the summary first on the team and workflow pages", () => {
+		for (const name of ["team", "workflow"] as const) {
+			renderFooter(footer, name, build);
+			expect(links()).toEqual([
+				{ id: "landing-link", text: "Back to summary", href: "./" },
+				...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+				...universalLinks,
+			]);
+		}
 	});
 
 	/* ST-036: the version and the short commit, as the build indicator. No

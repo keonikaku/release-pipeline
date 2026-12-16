@@ -11,8 +11,8 @@ import {
 } from "../src/design-rules";
 import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
 import {
-	BACKLOG_STATUS,
 	BYLINE,
+	DEPLOYMENT_RULES,
 	DEPLOYMENT_RULES_HREF,
 	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
@@ -32,21 +32,29 @@ import {
 	HEADER_LINKS,
 	HEADER_NAME_LINK,
 	HEADER_NAV_LABEL,
+	KICKBACK_FLOW,
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
+	LANES,
 	LEAD,
 	LEAD_LINK,
+	NOT_BUILT,
 	OWNER,
-	PLANNED_STATUS,
 	PORTFOLIO_URL,
 	QA_URL,
 	RM_URL,
-	RULE_STATUS,
-	RULES_GATES,
 	SECTIONS,
 	summarise,
 	summaryLine,
+	TEAM,
+	TEAM_HREF,
+	TEAM_LINK,
+	TEAM_TITLE,
 	TITLE,
+	WORKFLOW_HREF,
+	WORKFLOW_LINK,
+	WORKFLOW_STEPS,
+	WORKFLOW_TITLE,
 } from "../src/main";
 import { ST009_FLOWCHART } from "./st009-flowchart";
 
@@ -256,6 +264,35 @@ const expectUniversalFooter =
 	expectDeploymentRules && process.env.EXPECT_UNIVERSAL_FOOTER !== "0";
 
 /* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Sprint 8): 0 when that build's deployment rules page is
+   ST-025's, gate 1's table and every gate's status (v0.13.0 to v0.17.0),
+   rather than the three bullet lists. Its marker is <meta
+   name="release-pipeline:feature" content="rules-lists" /> in
+   deployment-rules.html. Unset in the e2e gate, and unset means expect
+   the lists. A build without the page has neither, so
+   EXPECT_DEPLOYMENT_RULES=0 implies it. */
+const expectRulesLists =
+	expectDeploymentRules && process.env.EXPECT_RULES_LISTS !== "0";
+/* ST-025's status next to gate 1, kept here only so a rollback to an
+   older release is checked against what that build shows. */
+const LEGACY_RULE_STATUS = "Rule written, not enforced yet";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Sprint 8): 0 when that build has no team page and no
+   workflow page, and so no footer links to them (v0.17.0 and earlier).
+   Its marker is <meta name="release-pipeline:feature"
+   content="team-workflow" /> in index.html, detail.html,
+   deployment-rules.html, team.html and workflow.html, all five
+   (flowchart.html is kept as it was). Unset in the e2e gate, and unset
+   means expect both pages. The two links sit before the universal
+   footer's last two, so a build without the universal footer cannot have
+   them: EXPECT_UNIVERSAL_FOOTER=0 implies it. */
+const expectTeamWorkflow =
+	expectUniversalFooter && process.env.EXPECT_TEAM_WORKFLOW !== "0";
+const teamWorkflowSkipReason =
+	"the deployed build predates the team and workflow pages (EXPECT_TEAM_WORKFLOW=0, read from the stored build)";
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
    same way (ST-040): 0 when that build links the repository under its old
    name, keonikaku/release-pipeline, rather than keonikaku/rm. Its marker
    is <meta name="release-pipeline:feature" content="rm-url" />, in
@@ -366,13 +403,23 @@ const sitePages = [
 	DETAIL_HREF,
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
 	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
+	...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
 ];
-/* The footer's links after its first, per build (ST-025, ST-036). */
-const footerLinks = expectUniversalFooter
-	? [...builtFooterLinks, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
-	: expectDeploymentRules
-		? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
-		: builtFooterLinks;
+/* The footer's links after its first, per build (ST-025, ST-036,
+   Sprint 8). */
+const footerLinks = expectTeamWorkflow
+	? [
+			...builtFooterLinks,
+			TEAM_LINK,
+			WORKFLOW_LINK,
+			FLOWCHART_LINK,
+			DEPLOYMENT_RULES_LINK,
+		]
+	: expectUniversalFooter
+		? [...builtFooterLinks, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
+		: expectDeploymentRules
+			? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
+			: builtFooterLinks;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -800,6 +847,10 @@ test.describe("the gate set page", () => {
 			...(expectDeploymentRules
 				? [[DEPLOYMENT_RULES_HREF, back] as const]
 				: []),
+			/* Sprint 8: so do the team and workflow pages'. */
+			...(expectTeamWorkflow
+				? [[TEAM_HREF, back] as const, [WORKFLOW_HREF, back] as const]
+				: []),
 		] as const) {
 			await page.goto(path);
 			const footer = page.getByRole("contentinfo");
@@ -821,8 +872,18 @@ test.describe("the gate set page", () => {
 				   loose). v0.13.0 has ST-025's note there, later builds do
 				   not, and both pass. */
 			} else if (path === DEPLOYMENT_RULES_HREF) {
+				/* Sprint 8's lists link nothing; ST-025's page linked the
+				   detail page's limits. */
 				expect(body).not.toContain(first.href);
-				expect(body).toEqual([`${DETAIL_HREF}#limits`]);
+				expect(body).toEqual(expectRulesLists ? [] : [`${DETAIL_HREF}#limits`]);
+			} else if (path === TEAM_HREF || path === WORKFLOW_HREF) {
+				/* Body links only to each other's anchors, never to a
+				   footer link's page. */
+				expect(body).not.toContain(first.href);
+				expect(body.length).toBeGreaterThan(0);
+				for (const href of body) {
+					expect(href).toMatch(/^(team|workflow)\.html(#.+)?$/);
+				}
 			} else if (path === FLOWCHART_HREF) {
 				expect(body).not.toContain(first.href);
 				expect(body).toEqual([FLOW_BYPASS_LINK.href, `${DETAIL_HREF}#flow`]);
@@ -1261,17 +1322,23 @@ test.describe("the gate set page", () => {
 	});
 
 	/* ST-025: the deployment rules page, reached from every footer,
-	   followed by clicking. The rule
-	   with its exact status next to it, the planned exception, every
-	   other gate "Not started / backlog", and "enforced" nowhere but in
-	   the status. The header is unchanged: no link to the page, none
-	   marked current. */
+	   followed by clicking. Since Sprint 8 the page is three bullet lists:
+	   restricted from deployment to prod, the daytime rules and the
+	   portfolio freeze, with no status, no "why" and no table, and
+	   "enforced" nowhere. A build from before (EXPECT_RULES_LISTS=0) has
+	   ST-025's gate 1 and its status instead. The header is unchanged: no
+	   link to the page, none marked current. */
 	test("shows the deployment rules page, linked from every footer @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectDeploymentRules, deploymentRulesSkipReason);
 
-		for (const from of ["./", DETAIL_HREF, FLOWCHART_HREF]) {
+		for (const from of [
+			"./",
+			DETAIL_HREF,
+			FLOWCHART_HREF,
+			...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
+		]) {
 			await page.goto(from);
 			await page
 				.getByRole("contentinfo")
@@ -1286,28 +1353,105 @@ test.describe("the gate set page", () => {
 		await expect(page).toHaveTitle(
 			`${DEPLOYMENT_RULES_TITLE} | release-pipeline`,
 		);
-
-		await expect(page.getByTestId("rule-status")).toHaveText(RULE_STATUS);
-		const gates = page.getByTestId("rule-gates").locator("li");
-		await expect(gates.locator("strong")).toHaveText(
-			RULES_GATES.map(({ name }) => name),
-		);
-		await expect(gates.locator(".status")).toHaveText(
-			RULES_GATES.map(({ status }) => status),
-		);
-		expect(RULES_GATES.map(({ status }) => status)).toEqual([
-			RULE_STATUS,
-			PLANNED_STATUS,
-			...Array(5).fill(BACKLOG_STATUS),
-		]);
-		const main = (await page.locator("main").textContent()) ?? "";
-		expect(main).toContain("Merging to main stays open at any time.");
-		expect(main).toContain("05:00-11:00 HST in winter");
-		expect(main.replaceAll(RULE_STATUS, "")).not.toMatch(/enforc/i);
-
 		await expect(
 			page.getByRole("banner").locator("a[aria-current]"),
 		).toHaveCount(0);
+
+		if (!expectRulesLists) {
+			await expect(page.getByTestId("rule-status")).toHaveText(
+				LEGACY_RULE_STATUS,
+			);
+			return;
+		}
+		const main = page.locator("main");
+		await expect(main.getByRole("heading", { level: 2 })).toHaveText(
+			DEPLOYMENT_RULES.map(({ title }) => title),
+		);
+		for (const { id, intro, rules } of DEPLOYMENT_RULES) {
+			const list = page.getByTestId(`rules-${id}`);
+			await expect(list.locator("li")).toHaveText([...rules]);
+			if (intro) {
+				await expect(page.getByTestId(`rules-${id}-intro`)).toHaveText(intro);
+			}
+		}
+		await expect(main.locator("table, dl, .status")).toHaveCount(0);
+		expect((await main.textContent()) ?? "").not.toMatch(/enforc/i);
+
+		/* Keoni: the title centred, the headings and bullets left. */
+		const align = async (selector: string) =>
+			main
+				.locator(selector)
+				.first()
+				.evaluate((node) => getComputedStyle(node).textAlign);
+		expect(await align("h1")).toBe("center");
+		expect(await align("h2")).toBe("start");
+		expect(await align("li")).toBe("start");
+	});
+
+	/* Sprint 8: the team page and the workflow page, reached from every
+	   footer and from each other. Each person links to their step on the
+	   workflow page and each lane to its lane there; each lane label there
+	   links back to its group. Tech and business sign-off say they are not
+	   built yet; Mira is not listed. Followed by clicking where it moves
+	   between the pages; hrefs checked for the rest. */
+	test("shows the team and workflow pages, linked both ways @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectTeamWorkflow, teamWorkflowSkipReason);
+
+		for (const [link, href, title] of [
+			[TEAM_LINK, TEAM_HREF, TEAM_TITLE],
+			[WORKFLOW_LINK, WORKFLOW_HREF, WORKFLOW_TITLE],
+		] as const) {
+			await page.goto("./");
+			await page.getByRole("contentinfo").getByTestId(link.id).click();
+			await expect(page).toHaveURL(new RegExp(`/${href.replace(".", "\\.")}$`));
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+			await expect(page).toHaveTitle(`${title} | release-pipeline`);
+		}
+
+		await page.goto(TEAM_HREF);
+		await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+			LANES.map(({ name }) => name),
+		);
+		await expect(page.getByTestId("team-person").locator("strong")).toHaveText(
+			TEAM.map(({ name }) => name),
+		);
+		await expect(page.getByTestId("not-built")).toHaveText([
+			NOT_BUILT,
+			NOT_BUILT,
+		]);
+		await expect(page.locator("main")).not.toContainText(/mira/i);
+		for (const { id } of LANES) {
+			await expect(page.getByTestId(`team-lane-link-${id}`)).toHaveAttribute(
+				"href",
+				`${WORKFLOW_HREF}#lane-${id}`,
+			);
+		}
+
+		/* A person's step link lands on that step, drawn. */
+		await page
+			.getByRole("link", { name: "Tests, passes or kicks back", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/workflow\.html#step-qa$/);
+		await expect(page.locator("#step-qa")).toBeVisible();
+
+		const drawing = page.getByTestId("workflow-drawing");
+		await expect(drawing.locator(".wf-step")).toHaveCount(
+			WORKFLOW_STEPS.length,
+		);
+		await expect(page.locator("#lane-scrum")).toHaveText("Scrum Team");
+		for (const step of WORKFLOW_STEPS) {
+			await expect(page.locator(`#${step.id}`)).toBeAttached();
+		}
+		await expect(page.locator("#kickback li")).toHaveCount(
+			KICKBACK_FLOW.length,
+		);
+
+		/* A lane label goes back to its group. */
+		await page.getByTestId("wf-lane-link-rm").click();
+		await expect(page).toHaveURL(/\/team\.html#rm$/);
+		await expect(page.locator("#rm h2")).toHaveText("Release Manager");
 	});
 
 	/* ST-032 (was ST-018): the site header on every page. A name link at
@@ -1846,6 +1990,34 @@ test.describe("the gate set page", () => {
 		expect(await landing.text()).toContain(
 			'<meta name="release-pipeline:feature" content="sprint-lead" />',
 		);
+		/* Sprint 8: the rules lists' marker, in deployment-rules.html;
+		   the team and workflow pages' marker in the five files deploy.yml
+		   greps, and not in flowchart.html, which is kept as it was. */
+		expect(await rulesPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="rules-lists" />',
+		);
+		const teamPage = await request.get(TEAM_HREF);
+		const workflowPage = await request.get(WORKFLOW_HREF);
+		expect(teamPage.status()).toBe(200);
+		expect(workflowPage.status()).toBe(200);
+		expect(await teamPage.text()).toContain(
+			'<meta name="release-pipeline:page" content="team" />',
+		);
+		expect(await workflowPage.text()).toContain(
+			'<meta name="release-pipeline:page" content="workflow" />',
+		);
+		for (const served of [
+			landing,
+			detailPage,
+			rulesPage,
+			teamPage,
+			workflowPage,
+		]) {
+			expect(await served.text()).toContain(
+				'<meta name="release-pipeline:feature" content="team-workflow" />',
+			);
+		}
+		expect(await chartPage.text()).not.toContain("team-workflow");
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll
@@ -1855,6 +2027,8 @@ test.describe("the gate set page", () => {
 		["detail", DETAIL_HREF],
 		["flowchart", FLOWCHART_HREF],
 		["deployment rules", DEPLOYMENT_RULES_HREF],
+		["team", TEAM_HREF],
+		["workflow", WORKFLOW_HREF],
 	] as const) {
 		test(`the ${name} page does not scroll sideways at 360px`, async ({
 			page,
@@ -1872,7 +2046,11 @@ test.describe("the gate set page", () => {
 				await expect(page.getByTestId("page-build")).toBeVisible();
 			}
 			if (name === "deployment rules") {
-				await expect(page.getByTestId("rule-status")).toBeVisible();
+				await expect(page.getByTestId("rules-restricted")).toBeVisible();
+			}
+			if (name === "workflow") {
+				/* The board scrolls sideways on its own; the page does not. */
+				await expect(page.getByTestId("workflow-drawing")).toBeAttached();
 			}
 			/* ST-010, ST-036: the footer is rendered by the script too. */
 			await expect(page.getByTestId("footer-version")).toBeAttached();
@@ -1964,6 +2142,8 @@ test.describe("the gate set page", () => {
 		await page.goto("./", { waitUntil: "networkidle" });
 		await page.goto(FLOWCHART_HREF, { waitUntil: "networkidle" });
 		await page.goto(DEPLOYMENT_RULES_HREF, { waitUntil: "networkidle" });
+		await page.goto(TEAM_HREF, { waitUntil: "networkidle" });
+		await page.goto(WORKFLOW_HREF, { waitUntil: "networkidle" });
 		await page.goto(DETAIL_HREF, { waitUntil: "networkidle" });
 		await page
 			.getByRole("button", { name: "Check what the server is serving now" })
@@ -1998,7 +2178,15 @@ test.describe("the gate set page", () => {
 		}
 		if (expectDeploymentRules) {
 			await page.goto(DEPLOYMENT_RULES_HREF);
-			await expect(page.getByTestId("rule-status")).toBeVisible();
+			await expect(
+				page.getByTestId(expectRulesLists ? "rules-restricted" : "rule-status"),
+			).toBeVisible();
+		}
+		if (expectTeamWorkflow) {
+			await page.goto(TEAM_HREF);
+			await expect(page.getByTestId("team-person").first()).toBeVisible();
+			await page.goto(WORKFLOW_HREF);
+			await expect(page.getByTestId("workflow-drawing")).toBeVisible();
 		}
 		await page.goto(detail);
 		await expect(page.getByTestId("gates").locator("li").first()).toBeVisible();

@@ -2,8 +2,10 @@
  * The whole application, small on purpose (this file and evidence.ts): see
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
- * It renders three pages: the landing page and the detail page (ST-001)
- * and, since ST-023, the release flowchart on a page of its own. All three
+ * It renders six pages: the landing page and the detail page (ST-001),
+ * the release flowchart on a page of its own (ST-023), the deployment
+ * rules (ST-025) and, since Sprint 8, the team and the release workflow.
+ * All six
  * share the header (ST-018: Home, QA, Flowchart and LinkedIn) and the
  * footer (ST-010: the links, the version and the build). The landing page
  * is the short version: the title and the intro (ST-003: the lead and the
@@ -423,130 +425,561 @@ export interface FooterBuild {
 	readonly commit: string;
 }
 
-export type PageName = "landing" | "detail" | "flowchart" | "deployment-rules";
+export type PageName =
+	| "landing"
+	| "detail"
+	| "flowchart"
+	| "deployment-rules"
+	| "team"
+	| "workflow";
 
 /*
- * The deployment rules page (ST-025): the rules this release process works
- * to, and the status of each. Gate 1 is written and not enforced yet;
- * nothing on any page may say or imply that a deploy is stopped by the time
- * of day today. The status words are exact, and "enforced" appears nowhere
- * on the site but in RULE_STATUS (tests/main.test.ts checks both).
+ * The deployment rules page (ST-025, rewritten in Sprint 8 to Keoni's
+ * approved mockup): three plain bullet lists and nothing else. No status,
+ * no "why", no table. The daytime rules are written policy: nothing in
+ * the pipeline looks at the time of day, and no page may say it does
+ * (tests/main.test.ts checks that "enforced" appears on no page).
  */
 export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
 export const DEPLOYMENT_RULES_TITLE = "Deployment rules";
-/* Linked from every page's footer, after the footer's other links. Kept
-   out of FOOTER_LINKS so the specs can tell a build without the page
-   (v0.12.0 and earlier) from one with it. */
+/* Linked from every page's footer, last (ST-025, ST-036). Kept out of
+   FOOTER_LINKS so the specs can tell a build without the page (v0.12.0
+   and earlier) from one with it. */
 export const DEPLOYMENT_RULES_LINK = {
 	id: "deployment-rules-link",
 	text: DEPLOYMENT_RULES_TITLE,
 	href: DEPLOYMENT_RULES_HREF,
 } as const;
 
-export const RULE_STATUS = "Rule written, not enforced yet";
-export const PLANNED_STATUS = "Planned, not built";
-export const BACKLOG_STATUS = "Not started / backlog";
+/* The daytime window, one sentence, the same words README.md,
+   docs/requirements.md and docs/RELEASE.md use. */
+export const DAYTIME_WINDOW =
+	"Daytime is 10:00 to 16:00 US Eastern, Monday to Friday.";
 
-export const RULES_INTRO =
-	"The rules this release process works to, and the status of each. Today nothing stops a deploy because of the time of day.";
+export interface RuleList {
+	/** The section's id and test id suffix: rules-<id>. */
+	readonly id: "restricted" | "daytime" | "freeze";
+	readonly title: string;
+	/** A sentence under the heading, before the list. */
+	readonly intro?: string;
+	readonly rules: readonly string[];
+}
 
-export const GATE_ONE_TITLE = "Gate 1: no deploy during US business hours";
-
-/** Gate 1, row by row, as the page states it. */
-export const GATE_ONE_ROWS: readonly (readonly [string, string])[] = [
-	[
-		"Rule",
-		"No release to production 10:00 to 16:00 US Eastern, Monday to Friday except US holidays. US holidays are open, like weekends. 10:00 counts as inside the window, 16:00 as outside.",
-	],
-	[
-		"Status",
-		`${RULE_STATUS}. A time check is planned to come with the email sign-off below.`,
-	],
-	["Production", "The live sites an end user reads on keonikaku.github.io."],
-	[
-		"Where it applies: RM site",
-		`keonikaku.github.io/rm/ (this repository). ${RULE_STATUS}. It deploys through a workflow with an approval, so a time check can be added there later.`,
-	],
-	[
-		"Where it applies: QA site",
-		"keonikaku.github.io/ (repository keonikaku.github.io). Rule written; not gated, and no time check can be added to it today: it publishes straight from a branch on every push, with no workflow and no approval. A planned split makes it a QA site next to this RM site; extending the rule follows that split.",
-	],
-	[
-		"Why",
-		"Peak traffic. Do not risk downtime or change what hiring managers are reading.",
-	],
-	[
-		"What it covers",
-		"Changing the live site (the deploy). Merging to main stays open at any time.",
-	],
-	[
-		"Rollback",
-		"Allowed inside the window: it puts back a build that was already live.",
-	],
-	[
-		"Hawaii time",
-		"05:00-11:00 HST in winter, 04:00-10:00 HST in summer. The times move because the rule follows the US Eastern clock, the hiring managers' hours, and Hawaii does not change its clocks.",
-	],
-	[
-		"A release ready inside the window",
-		"Under the rule it waits until 16:00, or goes earlier with the email sign-off once that exists.",
-	],
-	[
-		"Exception: email sign-off",
-		`${PLANNED_STATUS}. Keoni's email sign-off. The request will name what is deploying, why it must go in business hours, a short summary of the tickets and the rollback plan; he will reply to sign off.`,
-	],
-];
-
-/** Every gate the page lists, with its status and one line. */
-export const RULES_GATES: readonly {
-	readonly name: string;
-	readonly status: string;
-	readonly line: string;
-}[] = [
+/** The page, section by section, in Keoni's words. */
+export const DEPLOYMENT_RULES: readonly RuleList[] = [
 	{
-		name: "Gate 1: no deploy during US business hours",
-		status: RULE_STATUS,
-		line: "The rule above.",
+		id: "restricted",
+		title: "Restricted from deployment to prod",
+		rules: [
+			"Items that have not been tested",
+			"Items that skipped a required gate (CI, QA, smoke, sign-off) without Keoni's sign-off exception",
+			"Items that fail smoke tests",
+			"Items that fail QA, or have an open blocker or critical bug found in testing",
+			"CI is not all green on the release commit",
+			"The previous release's post-deploy smoke test is not green",
+			"A high or critical security alert is unresolved",
+			"Test results are older than the latest code change",
+			"Tests for the changed area are skipped or flaky",
+			"New accessibility violations",
+			"The rollback procedure has not been verified",
+		],
 	},
 	{
-		name: "Exception: email sign-off",
-		status: PLANNED_STATUS,
-		line: "What the request will contain is in the rule above.",
+		id: "daytime",
+		title: "Daytime deployment rules",
+		intro: DAYTIME_WINDOW,
+		rules: [
+			"No deployments if the homepage is impacted",
+			"No deployments if the functionality of the automation suite is changing",
+			"No deployments that will impact user log-in for the automation suite",
+		],
 	},
 	{
-		name: "Freeze window",
-		status: BACKLOG_STATUS,
-		line: "Set dates when no release goes out.",
-	},
-	{
-		name: "Release-blocking bugs",
-		status: BACKLOG_STATUS,
-		line: "An open bug marked release-blocking would stop its release. The bug form has a Release-blocking field; nothing reads it yet.",
-	},
-	{
-		name: "Release scope",
-		status: BACKLOG_STATUS,
-		line: "A release would ship only the changes agreed for it.",
-	},
-	{
-		name: "Deploy window",
-		status: BACKLOG_STATUS,
-		line: "Deploys would go out at set, planned times.",
-	},
-	{
-		name: "Rollback ready",
-		status: BACKLOG_STATUS,
-		line: "A release would need its way back ready before it deploys. Every release's notes already carry a rollback block.",
+		id: "freeze",
+		title: "Portfolio freeze",
+		rules: ["No deployments while an interview with a company is pending"],
 	},
 ];
 
-/* The single-account limit, always shown, in plain text. */
-export const RULES_LIMIT =
-	"One account runs this pipeline. A gate can stop a deploy; it is not a second person's sign-off.";
-export const RULES_LIMIT_LINK = {
-	text: "Honest limits",
-	href: `${DETAIL_HREF}#limits`,
+/*
+ * The team page and the workflow page (Sprint 8, Keoni's approved
+ * mockups). The team is grouped by lane; each lane is a lane on the
+ * workflow page, and each person links to their step there. Linked from
+ * every footer, before the two links universal with the portfolio site's
+ * footer, so those stay last (ST-036).
+ */
+export const TEAM_HREF = "team.html";
+export const TEAM_TITLE = "The team";
+export const WORKFLOW_HREF = "workflow.html";
+export const WORKFLOW_TITLE = "Release workflow";
+export const TEAM_LINK = {
+	id: "team-link",
+	text: TEAM_TITLE,
+	href: TEAM_HREF,
 } as const;
+export const WORKFLOW_LINK = {
+	id: "workflow-link",
+	text: WORKFLOW_TITLE,
+	href: WORKFLOW_HREF,
+} as const;
+
+export const TEAM_INTRO =
+	"Keoni leads a team of AI agents as he would a human Scrum team. Each group below is a lane in the release workflow. Follow a link to see where that group works in the flow.";
+export const NOT_BUILT = "not built yet";
+export const LANE_LINK_TEXT = "See this lane in the workflow";
+
+export type LaneId = "scrum" | "dev" | "qa" | "rm";
+
+export interface Lane {
+	readonly id: LaneId;
+	readonly name: string;
+	/** The line under the lane's name on the team page. */
+	readonly about: string;
+	/** The names under the lane's label on the workflow page. Empty for
+	    the Scrum Team: its label has no sub-text (Keoni). */
+	readonly label: string;
+}
+
+export const LANES: readonly Lane[] = [
+	{
+		id: "scrum",
+		name: "Scrum Team",
+		about: "Plans the sprint and picks the tickets.",
+		label: "",
+	},
+	{
+		id: "dev",
+		name: "Developer",
+		about: "Builds the work. Also part of the Scrum Team.",
+		label: "Ice, Devon",
+	},
+	{
+		id: "qa",
+		name: "QA",
+		about: "Checks the work before it reaches the release manager.",
+		label: "Nova, Otto, Keoni",
+	},
+	{
+		id: "rm",
+		name: "Release Manager",
+		about: "Owns the release and the final call.",
+		label: "Keoni",
+	},
+];
+
+export interface TeamMember {
+	readonly name: string;
+	readonly role: string;
+	readonly lane: LaneId;
+	/** Their step on the workflow page and what it says they do. None for
+	    a role that is not built yet. */
+	readonly step?: { readonly id: string; readonly text: string };
+	readonly notBuilt?: true;
+}
+
+export const TEAM: readonly TeamMember[] = [
+	{
+		name: "Luna",
+		role: "Business analyst",
+		lane: "scrum",
+		step: { id: "step-2", text: "Creates the fix version" },
+	},
+	{
+		name: "Piper",
+		role: "Project manager",
+		lane: "scrum",
+		step: { id: "step-1", text: "Runs sprint planning" },
+	},
+	{
+		name: "Tech sign-off",
+		role: "Technical approval",
+		lane: "scrum",
+		notBuilt: true,
+	},
+	{
+		name: "Business sign-off",
+		role: "Business approval",
+		lane: "scrum",
+		notBuilt: true,
+	},
+	{
+		name: "Ice",
+		role: "Frontend developer",
+		lane: "dev",
+		step: { id: "step-build", text: "Builds the work" },
+	},
+	{
+		name: "Devon",
+		role: "DevOps and pipeline engineer",
+		lane: "dev",
+		step: { id: "step-build", text: "Builds the work" },
+	},
+	{
+		name: "Nova",
+		role: "QA",
+		lane: "qa",
+		step: { id: "step-qa", text: "Tests, passes or kicks back" },
+	},
+	{
+		name: "Otto",
+		role: "Release engineering expert",
+		lane: "qa",
+		step: { id: "step-otto", text: "Reviews customer commitments" },
+	},
+	{
+		name: "Keoni",
+		role: "Also reviews the pages in HTML",
+		lane: "qa",
+		step: { id: "step-html", text: "Reviews the pages" },
+	},
+	{
+		name: "Keoni",
+		role: "Release manager, product owner and stakeholder",
+		lane: "rm",
+		step: { id: "step-rm", text: "Makes the go / no-go call" },
+	},
+];
+
+/* The QA group's note on the team page: where a bug goes. */
+export const QA_LOOP = {
+	lead: "When QA finds a bug:",
+	text: "it goes back to the builder, gets fixed and retested.",
+	link: { text: "See the two ways back", href: `${WORKFLOW_HREF}#kickback` },
+} as const;
+
+/*
+ * The workflow drawing: four swim lanes, thirteen steps, read left to
+ * right, drawn in one inline SVG at the mockup's coordinates. Each step
+ * is centred at x in its lane; each line is the mockup's path. Where a
+ * step is drawn and where a line goes are both data, so the unit gate
+ * can check every line joins two steps and every link has a target.
+ */
+export type StepShape = "terminator" | "step" | "decision";
+
+export interface WorkflowStep {
+	readonly id: string;
+	readonly number: number;
+	readonly lane: LaneId;
+	readonly shape: StepShape;
+	/** The label, one or two lines. */
+	readonly lines: readonly string[];
+	readonly who?: string;
+	/** The centre of the shape, left to right. */
+	readonly x: number;
+}
+
+export const WORKFLOW_STEPS: readonly WorkflowStep[] = [
+	{
+		id: "step-1",
+		number: 1,
+		lane: "scrum",
+		shape: "terminator",
+		lines: ["Sprint", "planning"],
+		x: 280,
+	},
+	{
+		id: "step-2",
+		number: 2,
+		lane: "scrum",
+		shape: "step",
+		lines: ["Create fix version", "(select tickets)"],
+		x: 420,
+	},
+	{
+		id: "step-build",
+		number: 3,
+		lane: "dev",
+		shape: "step",
+		lines: ["Build", "the work"],
+		who: "Ice, Devon",
+		x: 560,
+	},
+	{
+		id: "step-qa",
+		number: 4,
+		lane: "qa",
+		shape: "decision",
+		lines: ["QA", "passes?"],
+		who: "Nova",
+		x: 700,
+	},
+	{
+		id: "step-otto",
+		number: 5,
+		lane: "qa",
+		shape: "step",
+		lines: ["Review customer", "commitments"],
+		who: "Otto",
+		x: 840,
+	},
+	{
+		id: "step-html",
+		number: 6,
+		lane: "qa",
+		shape: "step",
+		lines: ["Review the", "pages in HTML"],
+		who: "Keoni",
+		x: 980,
+	},
+	{
+		id: "step-rm",
+		number: 7,
+		lane: "rm",
+		shape: "decision",
+		lines: ["RM review:", "go?"],
+		who: "Keoni",
+		x: 1120,
+	},
+	{
+		id: "step-merge",
+		number: 8,
+		lane: "rm",
+		shape: "step",
+		lines: ["Merge", "to main"],
+		who: "Keoni",
+		x: 1260,
+	},
+	{
+		id: "step-run",
+		number: 9,
+		lane: "dev",
+		shape: "step",
+		lines: ["Run the build", "and deploy"],
+		who: "Devon",
+		x: 1400,
+	},
+	{
+		id: "step-results",
+		number: 10,
+		lane: "rm",
+		shape: "decision",
+		lines: ["Results", "OK?"],
+		who: "Keoni",
+		x: 1540,
+	},
+	{
+		id: "step-roll",
+		number: 11,
+		lane: "dev",
+		shape: "step",
+		lines: ["Roll back"],
+		who: "Devon",
+		x: 1540,
+	},
+	{
+		id: "step-close",
+		number: 12,
+		lane: "rm",
+		shape: "step",
+		lines: ["Close", "ticket"],
+		who: "Keoni",
+		x: 1680,
+	},
+	{
+		id: "step-post",
+		number: 13,
+		lane: "rm",
+		shape: "terminator",
+		lines: ["Post-mortem", "next day"],
+		x: 1820,
+	},
+];
+
+/** "forward" is the way on (out of a diamond, yes); "kickback" goes back. */
+export type WorkflowLineKind = "forward" | "kickback";
+
+export interface WorkflowLine {
+	readonly from: string;
+	readonly to: string;
+	readonly kind: WorkflowLineKind;
+	/** The SVG path, in the drawing's coordinates. */
+	readonly d: string;
+	readonly label?: {
+		readonly text: string;
+		readonly x: number;
+		readonly y: number;
+		readonly anchor: "start" | "end";
+	};
+}
+
+export const WORKFLOW_LINES: readonly WorkflowLine[] = [
+	{ from: "step-1", to: "step-2", kind: "forward", d: "M340 99 H360" },
+	{ from: "step-2", to: "step-build", kind: "forward", d: "M480 99 H560 V202" },
+	{
+		from: "step-build",
+		to: "step-qa",
+		kind: "forward",
+		d: "M620 229 H700 V315",
+	},
+	{ from: "step-qa", to: "step-otto", kind: "forward", d: "M764 359 H780" },
+	{ from: "step-otto", to: "step-html", kind: "forward", d: "M900 359 H920" },
+	{
+		from: "step-html",
+		to: "step-rm",
+		kind: "forward",
+		d: "M1040 359 H1120 V445",
+	},
+	{ from: "step-rm", to: "step-merge", kind: "forward", d: "M1184 489 H1200" },
+	{
+		from: "step-merge",
+		to: "step-run",
+		kind: "forward",
+		d: "M1320 489 H1378 V256",
+	},
+	{
+		from: "step-run",
+		to: "step-results",
+		kind: "forward",
+		d: "M1422 256 V489 H1476",
+	},
+	{
+		from: "step-results",
+		to: "step-roll",
+		kind: "kickback",
+		d: "M1540 445 V256",
+		label: {
+			text: "Results fail: roll back",
+			x: 1550,
+			y: 363,
+			anchor: "start",
+		},
+	},
+	{
+		from: "step-results",
+		to: "step-close",
+		kind: "forward",
+		d: "M1604 489 H1620",
+	},
+	{
+		from: "step-close",
+		to: "step-post",
+		kind: "forward",
+		d: "M1740 489 H1760",
+	},
+	{
+		from: "step-roll",
+		to: "step-2",
+		kind: "kickback",
+		d: "M1540 202 V46 H440 V72",
+		label: {
+			text: "Rolled back: start over from the fix version",
+			x: 450,
+			y: 42,
+			anchor: "start",
+		},
+	},
+	{
+		from: "step-qa",
+		to: "step-build",
+		kind: "kickback",
+		d: "M636 359 H602 V256",
+		label: {
+			text: "Bug found: back to builder",
+			x: 594,
+			y: 351,
+			anchor: "end",
+		},
+	},
+	{
+		from: "step-rm",
+		to: "step-2",
+		kind: "kickback",
+		d: "M1056 489 H450 V126",
+		label: {
+			text: "No-go: back to the fix version",
+			x: 460,
+			y: 481,
+			anchor: "start",
+		},
+	},
+];
+
+export const WORKFLOW_INTRO = {
+	before:
+		"Who does what, from sprint planning to closing the ticket. Read left to right. Each lane is a group on ",
+	link: { text: TEAM_TITLE, href: TEAM_HREF },
+	after: "; click a lane name to see who is in it.",
+} as const;
+
+export const WORKFLOW_LEGEND: readonly string[] = [
+	"Oval = start or end",
+	"Rounded box = a step",
+	"Diamond = a decision",
+	"Forward",
+	"Kickback, goes back",
+	"Solid arrow out of a diamond = yes",
+];
+
+/* "Two ways back", under the drawing. A box may link its first words to
+   a group on the team page; "bad" and "ok" mark the way back and the
+   pass. */
+export interface KickbackBox {
+	readonly text: string;
+	readonly link?: { readonly text: string; readonly lane: LaneId };
+	readonly tone?: "bad" | "ok";
+}
+
+export const KICKBACK_TITLE = "Two ways back";
+export const KICKBACK_INTRO =
+	"Nothing moves forward until it passes the check in front of it.";
+export const KICKBACK_FLOW: readonly KickbackBox[] = [
+	{ link: { text: "Builder", lane: "dev" }, text: " finishes the work" },
+	{ link: { text: "Nova", lane: "qa" }, text: " tests it" },
+	{
+		text: "Bug found: kicked back to the builder, fixed, retested",
+		tone: "bad",
+	},
+	{ text: "QA passes", tone: "ok" },
+	{ link: { text: "Keoni", lane: "rm" }, text: " decides: go or no-go" },
+	{ text: "No-go, or results fail: back to the fix version", tone: "bad" },
+];
+
+/* The drawing's frame: a 34px strip over the lanes for the top label,
+   four lanes 130px tall, a 200px label column. */
+export const WORKFLOW_SIZE = { width: 1940, height: 560 } as const;
+const LANE_TOP = 34;
+const LANE_HEIGHT = 130;
+const LANE_LABEL_WIDTH = 200;
+
+/** The middle of a lane, top to bottom. */
+export function laneCentre(lane: LaneId): number {
+	const index = LANES.findIndex(({ id }) => id === lane);
+	return LANE_TOP + LANE_HEIGHT * index + LANE_HEIGHT / 2;
+}
+
+/** What is wrong with the workflow as drawn: a line to or from a step
+    that is not there, a step with no way out but the last, or a team link
+    to a step that is not drawn. Empty for a sound workflow. Pure, so the
+    unit gate holds the data to it. */
+export function workflowProblems(
+	steps: readonly WorkflowStep[],
+	lines: readonly WorkflowLine[],
+	team: readonly TeamMember[],
+): string[] {
+	const ids = new Set(steps.map(({ id }) => id));
+	const problems: string[] = [];
+	for (const line of lines) {
+		for (const end of [line.from, line.to]) {
+			if (!ids.has(end)) {
+				problems.push(`a line joins ${end}, which is not drawn`);
+			}
+		}
+	}
+	const last = steps.at(-1)?.id;
+	for (const step of steps) {
+		if (step.id !== last && !lines.some((line) => line.from === step.id)) {
+			problems.push(`${step.id} has no way out`);
+		}
+	}
+	for (const member of team) {
+		if (member.step && !ids.has(member.step.id)) {
+			problems.push(
+				`${member.name} links ${member.step.id}, which is not drawn`,
+			);
+		}
+	}
+	return problems;
+}
 
 /** "v0.6.0" for "0.6.0". */
 export function versionLabel(version: string): string {
@@ -1570,69 +2003,404 @@ export function renderLanding(root: HTMLElement): void {
 	);
 }
 
-/** The deployment rules page (ST-025): its h1 and intro, gate 1 with its
-    status next to it and its rows, every gate with its status, and the
-    single-account limit. The way back to the landing page is in the
-    footer, as on the detail page. A description list rather than a table,
-    so each row stacks at 360px instead of scrolling sideways. */
+/** The deployment rules page (ST-025, rewritten in Sprint 8): its h1,
+    centred, then each list under its heading, left aligned. The way back
+    to the landing page is in the footer, as on the detail page. */
 export function renderDeploymentRulesPage(root: HTMLElement): void {
-	const status = (text: string, testid?: string): HTMLElement =>
+	root.replaceChildren(
 		h(
-			"span",
-			{ class: "status", ...(testid ? { "data-testid": testid } : {}) },
-			text,
+			"header",
+			{ class: "intro intro--centred" },
+			h("h1", {}, DEPLOYMENT_RULES_TITLE),
+		),
+		...DEPLOYMENT_RULES.map(({ id, title, intro, rules }) =>
+			h(
+				"section",
+				{
+					class: "rules",
+					"aria-labelledby": `rules-${id}-title`,
+					"data-testid": `rules-${id}`,
+				},
+				h("h2", { id: `rules-${id}-title` }, title),
+				...(intro
+					? [h("p", { "data-testid": `rules-${id}-intro` }, intro)]
+					: []),
+				h(
+					"ul",
+					{ class: "rule-list" },
+					...rules.map((rule) => h("li", {}, rule)),
+				),
+			),
+		),
+	);
+}
+
+/** The team page (Sprint 8): its h1 and intro, then one group per lane,
+    each with its link to the lane on the workflow page and, per person,
+    the name, the role and a link to their step. A role not built yet
+    says so in place of the link. */
+export function renderTeamPage(root: HTMLElement): void {
+	const group = (lane: Lane): HTMLElement => {
+		const titleId = `team-${lane.id}-title`;
+		const people = TEAM.filter((member) => member.lane === lane.id);
+		return h(
+			"section",
+			{
+				class: `team-group lane--${lane.id}`,
+				id: lane.id,
+				"aria-labelledby": titleId,
+				"data-testid": `team-${lane.id}`,
+			},
+			h(
+				"div",
+				{ class: "team-group-head" },
+				h("h2", { id: titleId }, lane.name),
+				h(
+					"a",
+					{
+						href: `${WORKFLOW_HREF}#lane-${lane.id}`,
+						"data-testid": `team-lane-link-${lane.id}`,
+					},
+					LANE_LINK_TEXT,
+					visuallyHidden(` (${lane.name})`),
+				),
+			),
+			h("p", { class: "team-group-about" }, lane.about),
+			h(
+				"ul",
+				{ class: "team-people" },
+				...people.map((member) =>
+					h(
+						"li",
+						{ class: "team-person", "data-testid": "team-person" },
+						h("strong", {}, member.name),
+						h(
+							"span",
+							{ class: "team-role" },
+							member.role,
+							...(member.notBuilt
+								? [
+										" ",
+										h(
+											"span",
+											{ class: "pill", "data-testid": "not-built" },
+											NOT_BUILT,
+										),
+									]
+								: []),
+						),
+						...(member.step
+							? [
+									h(
+										"a",
+										{ href: `${WORKFLOW_HREF}#${member.step.id}` },
+										member.step.text,
+									),
+								]
+							: []),
+					),
+				),
+			),
+			...(lane.id === "qa"
+				? [
+						h(
+							"p",
+							{ class: "team-loop", "data-testid": "team-loop" },
+							h("strong", {}, QA_LOOP.lead),
+							` ${QA_LOOP.text} `,
+							h("a", { href: QA_LOOP.link.href }, QA_LOOP.link.text),
+						),
+					]
+				: []),
 		);
+	};
 
 	root.replaceChildren(
 		h(
 			"header",
 			{ class: "intro" },
-			h("h1", {}, DEPLOYMENT_RULES_TITLE),
-			h("p", { class: "lead", "data-testid": "rules-intro" }, RULES_INTRO),
+			h("h1", {}, TEAM_TITLE),
+			h("p", { class: "lead", "data-testid": "team-intro" }, TEAM_INTRO),
+		),
+		h("div", { class: "team-groups" }, ...LANES.map(group)),
+	);
+}
+
+function svg<K extends keyof SVGElementTagNameMap>(
+	tag: K,
+	attrs: Readonly<Record<string, string | number>> = {},
+	...children: (Node | string)[]
+): SVGElementTagNameMap[K] {
+	const node = document.createElementNS(SVG_NS, tag);
+	for (const [name, value] of Object.entries(attrs)) {
+		node.setAttribute(name, String(value));
+	}
+	node.append(...children);
+	return node;
+}
+
+const SHAPE_SAID: Record<StepShape, string> = {
+	terminator: "start or end",
+	step: "step",
+	decision: "decision",
+};
+
+/* One step: its shape, its number, its label and who does it. A group
+   with role="img" and a label that says all of it, so a screen reader
+   reads each step once, in order, as one sentence. */
+function renderWorkflowStep(step: WorkflowStep): SVGGElement {
+	const cy = laneCentre(step.lane);
+	const { x } = step;
+	const shape =
+		step.shape === "terminator"
+			? svg("ellipse", { cx: x, cy, rx: 60, ry: 25, class: "wf-shape" })
+			: step.shape === "decision"
+				? svg("polygon", {
+						points: `${x},${cy - 44} ${x + 64},${cy} ${x},${cy + 44} ${x - 64},${cy}`,
+						class: "wf-shape",
+					})
+				: svg("rect", {
+						x: x - 60,
+						y: cy - 27,
+						width: 120,
+						height: 54,
+						rx: 10,
+						class: "wf-shape",
+					});
+	const badge =
+		step.shape === "decision"
+			? { cx: x - 60, cy: cy - 28 }
+			: step.shape === "terminator"
+				? { cx: x - 56, cy: cy - 23 }
+				: { cx: x - 56, cy: cy - 25 };
+	const first = step.lines.length > 1 ? cy - 3 : cy + 4;
+	const whoY = step.shape === "decision" ? cy + 58 : cy + 41;
+	const label = `Step ${step.number}, ${SHAPE_SAID[step.shape]}: ${step.lines.join(" ")}${step.who ? `. ${step.who}` : ""}.`;
+	return svg(
+		"g",
+		{
+			id: step.id,
+			class: `wf-step lane--${step.lane}`,
+			role: "img",
+			"aria-label": label,
+			"data-shape": step.shape,
+		},
+		shape,
+		...step.lines.map((line, index) =>
+			svg(
+				"text",
+				{ x, y: first + index * 14, "text-anchor": "middle", class: "wf-text" },
+				line,
+			),
+		),
+		svg("circle", { ...badge, r: 11, class: "wf-badge" }),
+		svg(
+			"text",
+			{
+				x: badge.cx,
+				y: badge.cy + 4,
+				"text-anchor": "middle",
+				class: "wf-num",
+			},
+			String(step.number),
+		),
+		...(step.who
+			? [
+					svg(
+						"text",
+						{ x, y: whoY, "text-anchor": "middle", class: "wf-who" },
+						step.who,
+					),
+				]
+			: []),
+	);
+}
+
+/* The swim lanes, the lines and the steps, as the mockup draws them. The
+   lane labels link to their group on the team page. */
+function renderWorkflowDrawing(): SVGSVGElement {
+	const { width, height } = WORKFLOW_SIZE;
+	const head = (kind: WorkflowLineKind) =>
+		svg(
+			"marker",
+			{
+				id: `wf-head-${kind}`,
+				viewBox: "0 0 10 10",
+				refX: 9,
+				refY: 5,
+				markerWidth: 7,
+				markerHeight: 7,
+				orient: "auto-start-reverse",
+			},
+			svg("path", { d: "M0 0L10 5L0 10z", class: `wf-head wf-head--${kind}` }),
+		);
+	const lanes = LANES.flatMap((lane, index) => {
+		const y = LANE_TOP + LANE_HEIGHT * index;
+		return [
+			svg("rect", {
+				x: 0,
+				y,
+				width,
+				height: LANE_HEIGHT,
+				class: `wf-band lane--${lane.id}`,
+				"aria-hidden": "true",
+			}),
+			svg(
+				"g",
+				{ id: `lane-${lane.id}`, class: `wf-lane lane--${lane.id}` },
+				svg(
+					"a",
+					{
+						href: `${TEAM_HREF}#${lane.id}`,
+						"data-testid": `wf-lane-link-${lane.id}`,
+					},
+					svg("rect", {
+						x: 0,
+						y,
+						width: LANE_LABEL_WIDTH,
+						height: LANE_HEIGHT,
+						class: "wf-lane-label",
+					}),
+					svg("text", { x: 14, y: y + 61, class: "wf-lane-name" }, lane.name),
+					...(lane.label
+						? [
+								svg(
+									"text",
+									{
+										x: 14,
+										y: y + 81,
+										class: "wf-lane-sub",
+										"data-testid": "wf-lane-sub",
+									},
+									lane.label,
+								),
+							]
+						: []),
+				),
+			),
+		];
+	});
+	const lines = WORKFLOW_LINES.map((line) =>
+		svg(
+			"g",
+			{ class: `wf-line wf-line--${line.kind}`, "data-kind": line.kind },
+			svg("path", {
+				d: line.d,
+				class: "wf-path",
+				"marker-end": `url(#wf-head-${line.kind})`,
+				"aria-hidden": "true",
+			}),
+			...(line.label
+				? [
+						svg(
+							"text",
+							{
+								x: line.label.x,
+								y: line.label.y,
+								"text-anchor": line.label.anchor,
+								class: "wf-line-label",
+							},
+							line.label.text,
+						),
+					]
+				: []),
+		),
+	);
+	return svg(
+		"svg",
+		{
+			viewBox: `0 0 ${width} ${height}`,
+			width,
+			height,
+			role: "group",
+			"aria-labelledby": "workflow-title",
+			"data-testid": "workflow-drawing",
+		},
+		svg("defs", {}, head("forward"), head("kickback")),
+		...lanes,
+		...lines,
+		...WORKFLOW_STEPS.map(renderWorkflowStep),
+	);
+}
+
+/** The workflow page (Sprint 8): its h1 and intro, the legend, the swim
+    lanes in a board that scrolls sideways on its own (the page does not),
+    and the two ways back. */
+export function renderWorkflowPage(root: HTMLElement): void {
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "intro" },
+			h("h1", { id: "workflow-title" }, WORKFLOW_TITLE),
+			h(
+				"p",
+				{ class: "lead", "data-testid": "workflow-intro" },
+				WORKFLOW_INTRO.before,
+				h("a", { href: WORKFLOW_INTRO.link.href }, WORKFLOW_INTRO.link.text),
+				WORKFLOW_INTRO.after,
+			),
 		),
 		h(
-			"section",
-			{ "aria-labelledby": "gate-1", "data-testid": "rules-gate-1" },
-			h("h2", { id: "gate-1" }, GATE_ONE_TITLE),
-			h("p", { class: "rule-status" }, status(RULE_STATUS, "rule-status")),
-			h(
-				"dl",
-				{ class: "rule-rows", "data-testid": "rule-rows" },
-				...GATE_ONE_ROWS.map(([item, says]) =>
-					h("div", { class: "rule-row" }, h("dt", {}, item), h("dd", {}, says)),
+			"ul",
+			{ class: "wf-legend", "data-testid": "workflow-legend" },
+			...WORKFLOW_LEGEND.map((entry) =>
+				h(
+					"li",
+					entry === "Forward"
+						? { class: "wf-key wf-key--forward" }
+						: entry.startsWith("Kickback")
+							? { class: "wf-key wf-key--kickback" }
+							: {},
+					entry,
 				),
 			),
 		),
 		h(
+			"div",
+			{
+				class: "wf-board",
+				role: "region",
+				"aria-label": "Release workflow swim lanes, scrolls sideways",
+				tabindex: "0",
+			},
+			renderWorkflowDrawing(),
+		),
+		h(
 			"section",
-			{ "aria-labelledby": "every-gate" },
-			h("h2", { id: "every-gate" }, "Every gate and its status"),
+			{
+				id: "kickback",
+				class: "wf-kickback",
+				"aria-labelledby": "kickback-title",
+				"data-testid": "kickback",
+			},
+			h("h2", { id: "kickback-title" }, KICKBACK_TITLE),
+			h("p", {}, KICKBACK_INTRO),
 			h(
-				"ul",
-				{ class: "rule-gates", "data-testid": "rule-gates" },
-				...RULES_GATES.map(({ name, status: word, line }) =>
+				"ol",
+				{ class: "wf-flow" },
+				...KICKBACK_FLOW.map((box, index) =>
 					h(
 						"li",
-						{},
-						h("strong", {}, name),
-						" ",
-						status(word),
-						" ",
-						h("span", { class: "rule-line" }, line),
+						{ class: box.tone ? `wf-box wf-box--${box.tone}` : "wf-box" },
+						...(box.link
+							? [
+									h(
+										"a",
+										{ href: `${TEAM_HREF}#${box.link.lane}` },
+										box.link.text,
+									),
+								]
+							: []),
+						box.text,
+						...(index < KICKBACK_FLOW.length - 1
+							? [h("span", { class: "wf-arrow", "aria-hidden": "true" }, "→")]
+							: []),
 					),
 				),
 			),
 		),
-		h(
-			"section",
-			{ "aria-labelledby": "rules-limit" },
-			h("h2", { id: "rules-limit" }, "Limit"),
-			h("p", { "data-testid": "rules-limit-text" }, RULES_LIMIT),
-			links([RULES_LIMIT_LINK]),
-		),
 	);
 }
-
 /** The flowchart page (ST-023): its h1, then the flowchart, its key and
     the link to each step in full, as they were on the landing page. The
     way back to the landing page is in the footer, as on the detail page. */
@@ -1705,10 +2473,12 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
 /**
  * The site footer (ST-010, universal since ST-036), the same on every page
  * but for its first link: the detail page from the landing page, the way
- * back from the detail page, the flowchart page (ST-023) and the deployment
- * rules page (ST-025). Then the repository, the runbook and the releases
- * (RM-only), then the flowchart page and the deployment rules page (the two
- * links universal with the portfolio site's footer). Last, the colophon:
+ * back from the detail page, the flowchart page (ST-023), the deployment
+ * rules page (ST-025) and the team and workflow pages (Sprint 8). Then the
+ * repository, the runbook, the releases, the team page and the workflow
+ * page (RM-only), then the flowchart page and the deployment rules page (the
+ * two links universal with the portfolio site's footer, last, as ST-036 set
+ * them). Last, the colophon:
  * the version and the short commit, as the build indicator (ST-036 drops
  * the owner name and the copyright line from every footer, on both sites,
  * but keeps the commit next to the version). The commit is aria-hidden: a
@@ -1742,6 +2512,8 @@ export function renderFooter(
 				...[
 					between,
 					...FOOTER_LINKS,
+					TEAM_LINK,
+					WORKFLOW_LINK,
 					FLOWCHART_LINK,
 					DEPLOYMENT_RULES_LINK,
 				].map(({ id, text, href }) =>
@@ -1792,16 +2564,17 @@ const root =
 	typeof document === "undefined"
 		? null
 		: document.querySelector<HTMLElement>("#app");
-/* One script for every page; detail.html, flowchart.html and
-   deployment-rules.html mark their root. */
+/* One script for every page; every page but the landing page marks its
+   root. */
+const PAGES: readonly PageName[] = [
+	"detail",
+	"flowchart",
+	"deployment-rules",
+	"team",
+	"workflow",
+];
 const pageName: PageName =
-	root?.dataset.page === "detail"
-		? "detail"
-		: root?.dataset.page === "flowchart"
-			? "flowchart"
-			: root?.dataset.page === "deployment-rules"
-				? "deployment-rules"
-				: "landing";
+	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
 if (root && pageName === "detail") {
 	renderDetail(root, {
 		gates: GATES,
@@ -1816,6 +2589,10 @@ if (root && pageName === "detail") {
 	renderFlowchartPage(root);
 } else if (root && pageName === "deployment-rules") {
 	renderDeploymentRulesPage(root);
+} else if (root && pageName === "team") {
+	renderTeamPage(root);
+} else if (root && pageName === "workflow") {
+	renderWorkflowPage(root);
 } else if (root) {
 	renderLanding(root);
 }

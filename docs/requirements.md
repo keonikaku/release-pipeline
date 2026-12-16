@@ -434,7 +434,8 @@ only with that run's ID.
   ST-004 to ST-023 also the flow diagram, an ISO 5807 flowchart with a key since ST-009, which since ST-023 is on its own
   page, `flowchart.html`, linked from the header, and since ST-022 shows the publish step, the loops back and the
   release manager's keep-or-roll-back decision; since ST-025 every footer links
-  `deployment-rules.html` (the landing page note it added in `v0.13.0` was dropped after); since ST-010 its links are in a footer on every
+  `deployment-rules.html` (the landing page note it added in `v0.13.0` was dropped after); since Sprint 8 every footer also links
+  `team.html` and `workflow.html`, before the flowchart and deployment rules links, which stay last; since ST-010 its links are in a footer on every
   page, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest
@@ -478,11 +479,12 @@ The four release-manager controls that `release-gate-api` deliberately left
 out, written as checks the pipeline enforces rather than rules a person
 remembers. **The rules for all four are pending Keoni's input.** Nothing below
 is a rule yet; each line states only what the control is for. One deploy
-rule outside the four is written (ST-025): no production deploy 10:00 to
-16:00 US Eastern, Monday to Friday except US holidays, which are open,
-stated on `deployment-rules.html` with
-the status "Rule written, not enforced yet". Nothing checks it; nothing
-stops a deploy by the time of day.
+rule set outside the four is written (ST-025, rewritten in Sprint 8) on
+`deployment-rules.html`: what is restricted from deployment to prod, the
+daytime deployment rules (daytime is 10:00 to 16:00 US Eastern, Monday to
+Friday) and a portfolio freeze. The daytime rules are written policy, not
+an automated check: nothing in the pipeline looks at the time of day, and
+nothing stops a deploy by it.
 
 - **Freeze windows.** Stop changes from reaching production during periods when
   they must not ship. Rules pending Keoni's input.
