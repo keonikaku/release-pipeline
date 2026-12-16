@@ -11,7 +11,6 @@ import {
 	DEPLOYMENT_RULES,
 	DEPLOYMENT_RULES_HEADING,
 	DEPLOYMENT_RULES_HREF,
-	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
@@ -21,7 +20,6 @@ import {
 	FLOW_STEPS,
 	FLOWCHART,
 	FLOWCHART_HREF,
-	FLOWCHART_LINK,
 	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	type FooterBuild,
@@ -37,12 +35,13 @@ import {
 	LANDING_LINK_TEXT,
 	LANE_LINK_TEXT,
 	LANES,
-	LEAD,
 	LEAD_LINK,
+	LEAD_SECTIONS,
 	type LiveCheck,
 	laneCentre,
 	NOT_BUILT,
 	type PageContent,
+	paragraphWithLinks,
 	parseChangelog,
 	type Release,
 	readServerBuild,
@@ -62,7 +61,6 @@ import {
 	TEAM,
 	TEAM_HREF,
 	TEAM_INTRO,
-	TEAM_LINK,
 	TEAM_TITLE,
 	TITLE,
 	versionLabel,
@@ -209,62 +207,136 @@ describe("renderLanding", () => {
 		document.body.append(root);
 	});
 
-	it("renders the intro and nothing else: one h1, no sections", () => {
+	it("renders the intro and nothing else: one h1, the lead's three sections", () => {
 		renderLanding(root);
 
 		expect(
 			[...root.querySelectorAll("h1")].map((node) => node.textContent),
 		).toEqual([TITLE]);
-		expect(root.querySelectorAll("h2")).toHaveLength(0);
-		expect(root.querySelectorAll("section")).toHaveLength(0);
+		/* The body-links rework: the lead's three headed paragraphs are
+		   the only sections and the only h2s. */
+		expect(
+			[...root.querySelectorAll("h2")].map((node) => node.textContent),
+		).toEqual(["How we work in sprints", "The go/no-go gate", "How we deploy"]);
+		expect(root.querySelectorAll("section")).toHaveLength(3);
+		for (const section of root.querySelectorAll("section")) {
+			expect(section.closest("[data-testid='lead']")).not.toBeNull();
+			const heading = section.querySelector("h2");
+			expect(section.getAttribute("aria-labelledby")).toBe(heading?.id);
+			expect(section.querySelectorAll("p")).toHaveLength(1);
+		}
 	});
 
 	it("carries the lead and the byline exactly", () => {
 		renderLanding(root);
 
-		/* ST-050: the title and two paragraphs, Keoni's words verbatim. */
+		/* The body-links rework: Keoni's words, verbatim, from the approved
+		   mockup, in this order. */
 		expect(TITLE).toBe("This is an ongoing release-management project.");
 		const paragraphs = [...root.querySelectorAll("[data-testid='lead'] p")].map(
 			(node) => node.textContent,
 		);
 		expect(paragraphs).toEqual([
-			"I built a team of AI agents to plan, build, and ship this site, and I lead it as I would a human Scrum team. Every sprint opens with planning, where I set the goal and the scope. The agents then take on stories within their defined roles, and I review what ships at the close of each sprint. Four sprints are complete, and the fifth is in planning now.",
-			"On top of that sprint rhythm, I run the release management. I designed a set of rules and gates that copy a real release cycle: work is scoped in sprint planning, automated CI checks run on every change, and a written release policy sets when changes should go out. The final gate is mine. Every production deploy now waits for my go/no-go approval, and production here means you. The page you're reading made it through each of those gates. The full process, drawn from ITIL 4, lives in our release workflow, and I tighten it as the project grows.",
+			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team, and see the full process, drawn from ITIL 4, in our release workflow.",
+			"The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
+			"Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
 		]);
+		expect(paragraphs).toEqual(LEAD_SECTIONS.map(({ text }) => text));
 		expect(root.querySelector("[data-testid='byline']")?.textContent).toBe(
 			"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.",
 		);
-		expect(paragraphs).toEqual([...LEAD]);
 		expect(BYLINE).toBe(
 			root.querySelector("[data-testid='byline']")?.textContent,
 		);
 	});
 
-	/* ST-010: the links moved to the footer. ST-023: the flowchart, and
-	   with it the diagram's link to the flow text, moved to its own page.
-	   Links in the body are neither required nor forbidden here (Keoni:
-	   header, footer and nav checks stay loose); ST-025's note was
-	   dropped. */
-	/* ST-050: the lead's one link, its words "release workflow" in the
-	   second paragraph, in the same tab. Sprint 8 follow-up: to the
-	   workflow page, which the words name, not the flowchart page. */
-	it("links release workflow in the lead to the workflow page", () => {
+	/* The body-links rework: the links that left the footer live in the
+	   lead's prose, each in its paragraph, in the same tab. "release
+	   workflow" (ST-050) still goes to the workflow page, not the
+	   flowchart page (Sprint 8 follow-up). */
+	it("links the team and the workflow, the rules, then the pipeline and the repository", () => {
 		renderLanding(root);
-		const anchors = [...root.querySelectorAll("[data-testid='lead'] a")];
+		const linksIn = (id: string) =>
+			[...root.querySelectorAll(`[data-testid='lead-${id}'] p a`)].map((a) => ({
+				id: a.getAttribute("data-testid"),
+				text: a.textContent,
+				href: a.getAttribute("href"),
+				target: a.getAttribute("target"),
+			}));
 
-		expect(anchors).toHaveLength(1);
-		const [anchor] = anchors;
-		expect(anchor?.textContent).toBe("release workflow");
-		expect(anchor?.getAttribute("href")).toBe("workflow.html");
-		expect(anchor?.getAttribute("href")).not.toBe(FLOWCHART_HREF);
-		expect(anchor?.getAttribute("data-testid")).toBe(LEAD_LINK.id);
-		expect(anchor?.hasAttribute("target")).toBe(false);
-		expect(anchor?.closest("p")).toBe(
-			root.querySelectorAll("[data-testid='lead'] p")[1],
-		);
+		expect(linksIn("sprints")).toEqual([
+			{
+				id: "lead-team-link",
+				text: "the team",
+				href: "team.html",
+				target: null,
+			},
+			{
+				id: LEAD_LINK.id,
+				text: "release workflow",
+				href: "workflow.html",
+				target: null,
+			},
+		]);
+		expect(linksIn("gate")).toEqual([
+			{
+				id: "lead-deployment-rules-link",
+				text: "deployment rules",
+				href: "deployment-rules.html",
+				target: null,
+			},
+		]);
+		expect(linksIn("deploy")).toEqual([
+			{
+				id: "lead-flowchart-link",
+				text: "deployment pipeline",
+				href: "flowchart.html",
+				target: null,
+			},
+			{
+				id: "lead-repo-link",
+				text: "GitHub repository",
+				href: REPO,
+				target: null,
+			},
+		]);
+		expect(root.querySelectorAll("[data-testid='lead'] a")).toHaveLength(5);
+		expect(LEAD_LINK.href).not.toBe(FLOWCHART_HREF);
 	});
 
-	it("leaves its links to the footer and the flowchart to its own page", () => {
+	/* Each link's words are in its paragraph exactly once, so the link
+	   lands on the words a reader sees and nowhere else. */
+	it("finds each link's words once in its own paragraph", () => {
+		for (const { text, links } of LEAD_SECTIONS) {
+			for (const { text: words } of links) {
+				expect(text.split(words)).toHaveLength(2);
+			}
+		}
+	});
+
+	it("links words in order, after the link before, and skips words it cannot find", () => {
+		const parts = paragraphWithLinks("a b a c", [
+			{ id: "one", text: "a", href: "1.html" },
+			{ id: "two", text: "a", href: "2.html" },
+			{ id: "gone", text: "zz", href: "3.html" },
+			{ id: "end", text: "c", href: "4.html" },
+		]);
+		const shown = parts.map((part) =>
+			typeof part === "string"
+				? part
+				: `[${part.textContent}](${(part as HTMLElement).getAttribute("href")})`,
+		);
+
+		expect(shown).toEqual([
+			"[a](1.html)",
+			" b ",
+			"[a](2.html)",
+			" ",
+			"[c](4.html)",
+		]);
+	});
+
+	it("leaves the flowchart to its own page and the detail link to the footer", () => {
 		renderLanding(root);
 
 		expect(root.querySelector("[data-testid='rules-note']")).toBeNull();
@@ -275,19 +347,22 @@ describe("renderLanding", () => {
 	});
 
 	/* ST-003: the intro says what this is and how it works, not the title
-	   again, and never names a build or a run. ST-050 rewrote the lead
-	   around the sprint team, so it now names sprints and CI checks
-	   rather than GitHub Actions; still no weekly cadence. */
+	   again, and never names a build or a run. The body-links rework names
+	   GitHub Actions again, the automated checks and the go/no-go gate;
+	   still no weekly cadence. */
 	it("does not repeat the title and names no hash or run", () => {
 		renderLanding(root);
 		const intro = root.querySelector(".intro")?.textContent ?? "";
 
-		for (const paragraph of LEAD) {
-			expect(paragraph.startsWith(TITLE)).toBe(false);
-			expect(paragraph).not.toMatch(/weekly/i);
+		for (const { text } of LEAD_SECTIONS) {
+			expect(text.startsWith(TITLE)).toBe(false);
+			expect(text).not.toMatch(/weekly/i);
 		}
-		expect(LEAD[1]).toContain("automated CI checks");
-		expect(LEAD[1]).toContain("go/no-go approval");
+		expect(LEAD_SECTIONS[0]?.text).toMatch(
+			/^This site is built, tested and deployed with GitHub Actions\./,
+		);
+		expect(LEAD_SECTIONS[1]?.text).toContain("go/no-go approval");
+		expect(LEAD_SECTIONS[2]?.text).toContain("automated checks");
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
@@ -915,7 +990,7 @@ describe("renderDetail", () => {
 		renderLanding(root);
 		renderLanding(root);
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
-		expect(root.querySelectorAll("section")).toHaveLength(0);
+		expect(root.querySelectorAll("section")).toHaveLength(3);
 	});
 
 	/* The page goes on a resume. These must never appear in it. The word is
@@ -1062,7 +1137,12 @@ describe("renderDeploymentRulesPage", () => {
 
 		const header = document.createElement("header");
 		renderHeader(header);
-		for (const node of [root, header, ...everyPage()]) {
+		const footers = PAGE_NAMES.map((name) => {
+			const footer = document.createElement("footer");
+			renderFooter(footer, name, page);
+			return footer;
+		});
+		for (const node of [root, header, ...footers, ...everyPage()]) {
 			expect(node.textContent ?? "").not.toMatch(/enforc/i);
 		}
 	});
@@ -1452,118 +1532,96 @@ describe("renderFooter", () => {
 			href: a.getAttribute("href"),
 		}));
 
-	/* ST-036: the flowchart page and the deployment rules page, the two
-	   universal links, last, after the RM-only repository/runbook/releases
-	   links and (Sprint 8) the team page. The workflow page left the
-	   footer in the Sprint 8 follow-up: the lead links it. */
-	const universalLinks = [TEAM_LINK, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK].map(
-		({ id, text, href }) => ({ id, text, href }),
-	);
+	/* The body-links rework: three links on every page, the way between
+	   the pages, the runbook and the releases, nothing else. The team,
+	   the workflow, the deployment pipeline, the deployment rules and the
+	   repository are linked from the lead (renderLanding, above). */
+	const rest = [
+		{
+			id: "release-doc-link",
+			text: "Release runbook",
+			href: `${REPO}/blob/main/docs/RELEASE.md`,
+		},
+		{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
+	];
 
-	it("links the detail page, the repository, the runbook, the releases, the team, the deployment pipeline and the deployment rules on the landing page", () => {
+	it("links the detail page, the runbook and the releases on the landing page", () => {
 		renderFooter(footer, "landing", build);
 
 		expect(links()).toEqual([
 			{ id: "detail-link", text: DETAIL_LINK_TEXT, href: "detail.html" },
-			{ id: "repo-link", text: "GitHub repository", href: REPO },
-			{
-				id: "release-doc-link",
-				text: "Release runbook",
-				href: `${REPO}/blob/main/docs/RELEASE.md`,
-			},
-			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
-			{ id: "team-link", text: "The team", href: "team.html" },
-			{
-				id: "flowchart-link",
-				text: "Deployment pipeline",
-				href: "flowchart.html",
-			},
-			{
-				id: "deployment-rules-link",
-				text: "Deployment rules",
-				href: "deployment-rules.html",
-			},
+			...rest,
 		]);
+		expect(DETAIL_LINK_TEXT).toBe("The detail");
 		expect(DETAIL_HREF).toBe("detail.html");
+		expect(
+			FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
+		).toEqual(rest);
 		expect(footer.querySelector("nav")?.getAttribute("aria-label")).toBe(
 			"Site",
 		);
 	});
 
-	it("links back to the summary first on the detail page", () => {
-		renderFooter(footer, "detail", build);
-
-		expect(links()[0]).toEqual({
-			id: "landing-link",
-			text: "Back to summary",
-			href: "./",
-		});
-		expect(LANDING_LINK_TEXT).toBe("Back to summary");
-		expect(LANDING_HREF).toBe("./");
-		expect(links().slice(1)).toEqual([
-			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
-			...universalLinks,
-		]);
-	});
-
-	/* ST-023 AC 9: the flowchart page's footer starts with the way back,
-	   as the detail page's does. */
-	it("links back to the summary first on the flowchart page", () => {
-		renderFooter(footer, "flowchart", build);
-
-		expect(links()).toEqual([
-			{ id: "landing-link", text: "Back to summary", href: "./" },
-			...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
-			...universalLinks,
-		]);
-	});
-
-	/* ST-025 AC 10, ST-036: every page's footer links the deployment
-	   rules page last, the flowchart page just before it, and its own
-	   footer starts with the way back. */
-	it("links the deployment rules last on every page, back first on its own", () => {
-		for (const name of PAGE_NAMES) {
-			renderFooter(footer, name, build);
-			expect(links().at(-1)).toEqual({
-				id: "deployment-rules-link",
-				text: "Deployment rules",
-				href: "deployment-rules.html",
-			});
-			expect(links().at(-2)).toEqual({
-				id: "flowchart-link",
-				text: FLOWCHART_TITLE,
-				href: "flowchart.html",
-			});
-		}
-		expect(links()[0]).toEqual({
-			id: "landing-link",
-			text: "Back to summary",
-			href: "./",
-		});
-	});
-
-	/* Sprint 8 follow-up: no footer links the workflow page, on any page,
-	   its own included. The lead's "release workflow" link is the way in. */
-	it("links the workflow page from no footer", () => {
-		for (const name of PAGE_NAMES) {
-			renderFooter(footer, name, build);
-			expect(links().map(({ href }) => href)).not.toContain(WORKFLOW_HREF);
-			expect(links().map(({ text }) => text)).not.toContain(WORKFLOW_TITLE);
-			expect(footer.querySelector("[data-testid='workflow-link']")).toBeNull();
-		}
-	});
-
-	/* Sprint 8: the team and workflow pages' footers start with the way
-	   back, then the same links as every other page. */
-	it("links back to the summary first on the team and workflow pages", () => {
-		for (const name of ["team", "workflow"] as const) {
+	it("links back to the summary, the runbook and the releases on every other page", () => {
+		for (const name of PAGE_NAMES.filter((n) => n !== "landing")) {
 			renderFooter(footer, name, build);
 			expect(links()).toEqual([
 				{ id: "landing-link", text: "Back to summary", href: "./" },
-				...FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),
-				...universalLinks,
+				...rest,
 			]);
 		}
+		expect(LANDING_LINK_TEXT).toBe("Back to summary");
+		expect(LANDING_HREF).toBe("./");
+	});
+
+	/* What left the footer: the repository, the team, the workflow (Sprint
+	   8 follow-up), the deployment pipeline and the deployment rules, on
+	   every page. */
+	it("links none of the pages the lead links, on any page", () => {
+		const gone = [
+			REPO,
+			TEAM_HREF,
+			WORKFLOW_HREF,
+			FLOWCHART_HREF,
+			DEPLOYMENT_RULES_HREF,
+		];
+		for (const name of PAGE_NAMES) {
+			renderFooter(footer, name, build);
+			expect(links()).toHaveLength(3);
+			for (const { href } of links()) {
+				expect(gone).not.toContain(href);
+			}
+			for (const text of [
+				"GitHub repository",
+				TEAM_TITLE,
+				WORKFLOW_TITLE,
+				FLOWCHART_TITLE,
+				DEPLOYMENT_RULES_TITLE,
+			]) {
+				expect(links().map((link) => link.text)).not.toContain(text);
+			}
+			for (const id of [
+				"repo-link",
+				"team-link",
+				"workflow-link",
+				"flowchart-link",
+				"deployment-rules-link",
+			]) {
+				expect(footer.querySelector(`[data-testid='${id}']`)).toBeNull();
+			}
+		}
+	});
+
+	/* The portfolio's order: the build indicator first, at the left, the
+	   links after it, at the right edge (src/style.css). */
+	it("puts the build indicator before the links", () => {
+		renderFooter(footer, "detail", build);
+
+		expect([...footer.children].map((node) => node.tagName)).toEqual([
+			"P",
+			"NAV",
+		]);
+		expect(footer.querySelector("nav ul")?.className).toBe("footer-nav");
 	});
 
 	/* ST-036: the version and the short commit, as the build indicator. No
