@@ -433,9 +433,11 @@ p {
 /* Footer chrome, out of the link colour rule's scope (ST-038), like the
    header's nav links (ST-043): muted grey, white on hover, never
    underlined. The near-white focus outline is the global one. The
-   vertical padding widens each tap target without moving the text. */
+   vertical padding makes each tap target taller than 24px, and the
+   matching negative margin keeps the line where it would be without it. */
 .footer-nav a {
 	display: inline-block;
+	margin: -4px 0;
 	padding: 4px 0;
 }
 .footer-nav a,
