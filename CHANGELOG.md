@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/keonikaku/rm/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+
+### Features
+
+* team and workflow pages, deployment rules as plain lists ([#66](https://github.com/keonikaku/rm/issues/66)) ([a73c89e](https://github.com/keonikaku/rm/commit/a73c89e667132ffef612f8628e7d1d05ffc944bb))
+
+
+### Bug Fixes
+
+* workflow label overlap, intro wording, Deployment Rules h1 ([#68](https://github.com/keonikaku/rm/issues/68)) ([b4a79ee](https://github.com/keonikaku/rm/commit/b4a79ee378bd72bc63248dc104d99cadc3a7a780))
+
 ## [0.17.0](https://github.com/keonikaku/rm/compare/v0.16.1...v0.17.0) (2026-12-15)
 
 
