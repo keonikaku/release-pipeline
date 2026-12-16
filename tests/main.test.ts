@@ -9,6 +9,7 @@ import {
 	comparisonLine,
 	DAYTIME_WINDOW,
 	DEPLOYMENT_RULES,
+	DEPLOYMENT_RULES_HEADING,
 	DEPLOYMENT_RULES_HREF,
 	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
@@ -975,12 +976,15 @@ describe("renderDeploymentRulesPage", () => {
 			(li) => li.textContent ?? "",
 		);
 
-	it("renders its h1, Deployment rules, once, centred", () => {
+	it("renders its h1, Deployment Rules, once, centred", () => {
 		renderDeploymentRulesPage(root);
 
 		expect(
 			[...root.querySelectorAll("h1")].map((h1) => h1.textContent),
-		).toEqual([DEPLOYMENT_RULES_TITLE]);
+		).toEqual([DEPLOYMENT_RULES_HEADING]);
+		expect(DEPLOYMENT_RULES_HEADING).toBe("Deployment Rules");
+		/* The footer link and the <title> keep the older text, which the
+		   rollback smoke looks for. */
 		expect(DEPLOYMENT_RULES_TITLE).toBe("Deployment rules");
 		expect(DEPLOYMENT_RULES_HREF).toBe("deployment-rules.html");
 		expect(root.querySelector("h1")?.parentElement?.className).toContain(
@@ -1193,7 +1197,7 @@ describe("renderWorkflowPage", () => {
 		expect(WORKFLOW_HREF).toBe("workflow.html");
 		const intro = root.querySelector("[data-testid='workflow-intro']");
 		expect(intro?.textContent).toBe(
-			"Who does what, from sprint planning to closing the ticket. Read left to right. Each lane is a group on The team; click a lane name to see who is in it.",
+			"Who does what, from sprint planning to the post-mortem. Read left to right. Each lane is a group on The team; click a lane name to see who is in it.",
 		);
 		expect(intro?.querySelector("a")?.getAttribute("href")).toBe("team.html");
 		expect(
