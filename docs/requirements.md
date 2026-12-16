@@ -435,7 +435,7 @@ only with that run's ID.
   page, `flowchart.html`, linked from the header, and since ST-022 shows the publish step, the loops back and the
   release manager's keep-or-roll-back decision; since ST-025 every footer links
   `deployment-rules.html` (the landing page note it added in `v0.13.0` was dropped after); since Sprint 8 every footer also links
-  `team.html` (and until the Sprint 8 follow-up `workflow.html`), before the flowchart and deployment rules links, which stay last; since the Sprint 8 follow-up the flowchart page is titled "Deployment pipeline" (same address) and the lead's "release workflow" link goes to `workflow.html`; since ST-010 its links are in a footer on every
+  `team.html` (and until the Sprint 8 follow-up `workflow.html`), before the flowchart and deployment rules links, which stay last; since the Sprint 8 follow-up the flowchart page is titled "Deployment pipeline" (same address) and the lead's "release workflow" link goes to `workflow.html`; since the body-links rework the lead is three headed paragraphs (how we work in sprints, the go/no-go gate, how we deploy) that link the team, the release workflow, the deployment rules, the deployment pipeline and the repository, and every footer is three grey links at the right edge (the detail page or the way back, the release runbook, the releases) with the version and the short commit at the left; since ST-010 its links are in a footer on every
   page, with the version, the copyright year and the short commit, all set
   at build time), and the seven sections (`SECTIONS` in `src/main.ts`) are on `detail.html`:
   the flow, the gate set, rollbacks, proof you can click, releases, honest

@@ -136,14 +136,33 @@ h2 + h3 {
 p {
 	margin: 0 0 0.75rem;
 }
-/* ST-050: the landing page's lead is two paragraphs in one block, 1rem
-   apart, the same gap as the one below the block. */
-.lead-paragraphs {
+/* The landing page's lead (the body-links rework): three headed
+   paragraphs, each a short mono label over one paragraph. Sections, so
+   each heading names its paragraph, without the page sections' rule and
+   spacing above them. */
+.faq {
 	display: flex;
 	flex-direction: column;
-	gap: 1rem;
+	gap: 1.75rem;
+	margin: 0 0 1.5rem;
+	max-width: 46rem;
 }
-.lead-paragraphs > p {
+.faq-item {
+	border-top: 0;
+	margin: 0;
+	padding: 0;
+}
+.faq-item h2 {
+	color: var(--muted);
+	font-family: var(--mono);
+	font-size: 0.8rem;
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	margin: 0 0 0.4rem;
+	text-transform: uppercase;
+}
+.faq-item p {
+	font-size: 1.125rem;
 	margin: 0;
 }
 .summary,
@@ -372,19 +391,24 @@ p {
 	outline-offset: -2px;
 }
 
-/* The site footer (ST-010). The links, then a quieter line: the version
-   and the short commit, the build indicator since ST-036 dropped the
-   owner name and the copyright line. */
+/* The site footer (ST-010, slim since the body-links rework): the
+   portfolio site's footer treatment, as on its home and QA pages. The
+   build indicator (the version and the short commit) at the left, three
+   grey links at the right edge; one mono line at 12.5px, edge to edge
+   across the body's side padding. On a narrow screen the links wrap
+   under the build indicator and stay at the right edge. */
 .site-footer {
+	align-items: center;
 	border-top: 1px solid var(--line-soft);
 	color: var(--muted);
-	font-size: 0.85rem;
-	margin-top: 3.5rem;
-	padding-top: 1.5rem;
-}
-.site-footer .links {
-	font-size: 0.95rem;
-	margin: 0 0 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	font-family: var(--mono);
+	font-size: 12.5px;
+	gap: 16px;
+	justify-content: space-between;
+	margin: 3.5rem -1.25rem 0;
+	padding: 20px 24px 0;
 }
 .colophon {
 	align-items: baseline;
@@ -396,7 +420,34 @@ p {
 .colophon .version,
 .colophon .commit {
 	font-family: var(--mono);
-	font-size: 0.8rem;
+	font-size: 12.5px;
+}
+.footer-nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px;
+	list-style: none;
+	margin: 0 0 0 auto;
+	padding: 0;
+}
+/* Footer chrome, out of the link colour rule's scope (ST-038), like the
+   header's nav links (ST-043): muted grey, white on hover, never
+   underlined. The near-white focus outline is the global one. The
+   vertical padding makes each tap target taller than 24px, and the
+   matching negative margin keeps the line where it would be without it. */
+.footer-nav a {
+	display: inline-block;
+	margin: -4px 0;
+	padding: 4px 0;
+}
+.footer-nav a,
+.footer-nav a:visited {
+	color: var(--muted);
+	text-decoration: none;
+}
+.footer-nav a:hover {
+	color: var(--txt);
+	text-decoration: none;
 }
 /* Black on the dark background: there for a reader who highlights it, out
    of sight otherwise. Black stays the text color when highlighted, on

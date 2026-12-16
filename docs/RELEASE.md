@@ -1426,6 +1426,41 @@ control, `v0.18.0` with `EXPECT_DEPLOYMENT_PIPELINE` left unset, gave 14
 passed and 5 failed. Not yet observed: a real deploy run, or a rollback
 on the live site.
 
+**The same skip for the body links, `EXPECT_BODY_LINKS`. Built, not yet
+observed in a deploy run.** The body-links rework makes the landing
+page's lead three headed paragraphs (how we work in sprints, the go/no-go
+gate, how we deploy) that link the team, the release workflow, the
+deployment rules, the deployment pipeline and the repository, and slims
+every footer to three grey links at the right edge: the way between the
+pages ("The detail" on the landing page, "Back to summary" elsewhere),
+the runbook and the releases, with the version and the short commit at
+the left. `v0.18.1` and earlier have the two-paragraph lead and the
+seven-link footer, so `main`'s lead, footer, deployment rules and team
+`@smoke` specs would fail on a rollback to them. The marker is `<meta
+name="release-pipeline:feature" content="body-links" />` in all six
+pages; the same step greps them with one `grep -l` and expects six names.
+Found: `EXPECT_BODY_LINKS=1`, the specs expect the three headed
+paragraphs, each body link at its own address, the three-link footer on
+every page, and reach the team and deployment rules pages from the lead.
+Not found: 0, a `::notice::` ("This build predates the body links (the
+three-paragraph lead and the slim footer); the lead and the footer are
+checked against v0.18.1's shape instead."), and the specs expect
+`v0.18.1`'s lead and footer (kept in `e2e/gates.spec.ts` for that purpose
+only). Chained from `EXPECT_DEPLOYMENT_PIPELINE`: the footer it slims is
+`v0.18.1`'s. Unset (the pull request `e2e` gate) means expect the new
+shape, and "carries the markers the rollback smoke reads" fails the pull
+request if any of the six lacks the tag.
+
+What is observed, and where. Locally only: the step's shell, copied out
+of `deploy.yml`, gave `expect_body_links=0`, with its notice, on the
+stored `v0.18.1` and `v0.18.0` builds (fetched with
+`scripts/verify-release-build.sh`), and 1 on this change's build. This
+change's `@smoke` specs, served each of those stored builds with the
+step's outputs, gave 19 passed on `v0.18.1`, on `v0.18.0` and on this
+change's build; the control, `v0.18.1` with `EXPECT_BODY_LINKS` left
+unset, gave 12 passed and 7 failed. Not yet observed: a real deploy run,
+or a rollback on the live site.
+
 What is observed, and where, for both. Locally only: the step's shell,
 copied out of `deploy.yml`, gave `expect_rules_lists=0` and
 `expect_team_workflow=0`, with their notices, on the stored `v0.13.0` and

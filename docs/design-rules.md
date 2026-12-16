@@ -24,9 +24,11 @@ hyperlink written in prose, always uses it; nothing in this scope change
 narrows that. Since ST-043 the header's four nav links (LinkedIn,
 Contact, QA, RM) are muted grey (`#8b9bb0`), white on hover and not
 underlined, matching the portfolio header; that is this scope at work,
-not an exception, so neither the rule nor its check changed. The header's
-name link and every footer link are still styled `#4fd1ff` and
-underlined, by choice, not because the rule requires it. The "nothing else may use it" half is
+not an exception, so neither the rule nor its check changed. Since the
+body-links rework the footer's three links are grey the same way, as on
+the portfolio site's footer, and for the same reason. The header's name
+link is still styled `#4fd1ff` and underlined, by choice, not because
+the rule requires it. The "nothing else may use it" half is
 unaffected: a non-link element inside the header or footer still may not
 use the colour, exactly as anywhere else on the page.
 

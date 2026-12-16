@@ -54,6 +54,9 @@ describe("isLinkSelector", () => {
 		"a.repo",
 		"a#home",
 		".site-header-links a:focus-visible",
+		".footer-nav a",
+		".footer-nav a:visited",
+		".footer-nav a:hover",
 		"nav > a",
 		"li + a",
 		"p ~ a",
@@ -95,6 +98,28 @@ describe("scanCss", () => {
 				":root{--link:#4fd1ff}a{color:var(--link)}a:hover,a:visited{color:var(--link);text-decoration-color:#4FD1FF}.site a:focus-visible{outline:2px solid var(--link)}",
 			),
 		).toEqual([]);
+	});
+
+	/* ST-038, ST-043 and the body-links rework: the header's nav links
+	   and the footer's links are app chrome, grey rather than the link
+	   colour, and that is no finding. Chrome is out of the rule's scope,
+	   not out of its check: a non-link inside the header or the footer
+	   that uses the colour is still caught. */
+	it("allows grey chrome links in the header and the footer, and still catches a non-link there", () => {
+		expect(
+			scan(
+				":root{--link:#4fd1ff;--muted:#8b9bb0;--txt:#eef2f7}a{color:var(--link)}.site-header-links a,.site-header-links a:visited{color:var(--muted);text-decoration:none}.site-header-links a:hover{color:var(--txt)}.footer-nav a,.footer-nav a:visited{color:var(--muted);text-decoration:none}.footer-nav a:hover{color:var(--txt)}.site-footer{color:var(--muted)}",
+			),
+		).toEqual([]);
+		expect(
+			scan(
+				":root{--link:#4fd1ff}.footer-nav a{color:var(--link)}.footer-nav{border-top:1px solid var(--link)}.site-footer .colophon{color:#4fd1ff}.site-header{border-color:#4FD1FF}",
+			),
+		).toEqual([
+			".footer-nav { border-top }",
+			".site-footer .colophon { color }",
+			".site-header { border-color }",
+		]);
 	});
 
 	it("does not count defining a custom property as using it", () => {

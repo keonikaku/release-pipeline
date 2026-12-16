@@ -8,8 +8,9 @@
  * Sprint 8, the team and the release workflow.
  * All six
  * share the header (ST-018: Home, QA, Flowchart and LinkedIn) and the
- * footer (ST-010: the links, the version and the build). The landing page
- * is the short version: the title and the intro (ST-003: the lead and the
+ * footer (ST-010: the version and the build, then three links). The
+ * landing page is the short version: the title and the intro (ST-003: the
+ * lead, three headed paragraphs since the body-links rework, and the
  * byline). The flowchart page has the release flow drawn as an ISO 5807
  * flowchart (ST-009, corrected by ST-022), which was on the landing page
  * until ST-023 moved it. The detail page has
@@ -303,15 +304,8 @@ export function releaseCountLine(count: number): string {
  * on the same strings the page renders, rather than a second copy of them.
  */
 
-/* ST-050: the title and the two paragraphs of the lead, Keoni's words,
-   verbatim. The second paragraph links its words "release workflow"
-   (LEAD_LINK, below) to the workflow page; the string here is the
-   paragraph's full text, link words included, as a reader sees it. */
+/* ST-050: the title, Keoni's words, verbatim. */
 export const TITLE = "This is an ongoing release-management project.";
-export const LEAD: readonly [string, string] = [
-	"I built a team of AI agents to plan, build, and ship this site, and I lead it as I would a human Scrum team. Every sprint opens with planning, where I set the goal and the scope. The agents then take on stories within their defined roles, and I review what ships at the close of each sprint. Four sprints are complete, and the fifth is in planning now.",
-	"On top of that sprint rhythm, I run the release management. I designed a set of rules and gates that copy a real release cycle: work is scoped in sprint planning, automated CI checks run on every change, and a written release policy sets when changes should go out. The final gate is mine. Every production deploy now waits for my go/no-go approval, and production here means you. The page you're reading made it through each of those gates. The full process, drawn from ITIL 4, lives in our release workflow, and I tighten it as the project grows.",
-];
 export const BYLINE =
 	"Release manager and product owner: Keoni Kakugawa. Built by an AI agent team under his direction.";
 
@@ -342,32 +336,96 @@ export const DETAIL_TITLE = "The detail";
    flowchart"; e2e/gates.spec.ts keeps that text for rollbacks to them. */
 export const FLOWCHART_HREF = "flowchart.html";
 export const FLOWCHART_TITLE = "Deployment pipeline";
-/* The workflow page (Sprint 8), declared here so LEAD_LINK can use it. */
+/* The workflow page (Sprint 8), declared here so the lead can link it. */
 export const WORKFLOW_HREF = "workflow.html";
 export const WORKFLOW_TITLE = "Release workflow";
-/* The lead's one link (ST-050): its words "release workflow", in the
-   second paragraph, to the workflow page (Sprint 8 follow-up: it went to
-   the flowchart page until then, which the words did not describe). The
-   way in to the workflow page, now that the footer no longer links it. A
-   body-content link, so it keeps the link colour and the underline
-   (docs/design-rules.md). */
-export const LEAD_LINK = {
+/* Declared here, rather than with their pages below, so the lead can
+   link them. */
+export const TEAM_HREF = "team.html";
+export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
+
+/** A link inside a lead paragraph: its words, exactly as they appear in
+    the paragraph, and where they go. */
+export interface LeadLink extends EvidenceLink {
+	readonly id: string;
+}
+
+export interface LeadSection {
+	/** The section's id and test id suffix: lead-<id>. */
+	readonly id: "sprints" | "gate" | "deploy";
+	readonly title: string;
+	/** The paragraph's full text, link words included, as a reader sees it. */
+	readonly text: string;
+	/** The paragraph's links, in reading order. */
+	readonly links: readonly LeadLink[];
+}
+
+/* The lead's link to the workflow page (ST-050, to workflow.html since
+   the Sprint 8 follow-up). The way in to the workflow page: no footer
+   links it. */
+export const LEAD_LINK: LeadLink = {
 	id: "lead-workflow-link",
 	text: "release workflow",
 	href: WORKFLOW_HREF,
-} as const;
+};
+
+/* The landing page's lead (the body-links rework, Keoni's approved
+   mockup): three headed paragraphs, his words verbatim, in this order.
+   The links that were in every footer until v0.18.1 (the team, the
+   deployment rules, the deployment pipeline and the repository) now live
+   here, in the prose, where they say what they are; with the workflow
+   page, that is every way off the landing page but the footer's three.
+   Body-content links, so they keep the link colour and the underline
+   (docs/design-rules.md). Same tab: no target attribute. */
+export const LEAD_SECTIONS: readonly LeadSection[] = [
+	{
+		id: "sprints",
+		title: "How we work in sprints",
+		text: "This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team, and see the full process, drawn from ITIL 4, in our release workflow.",
+		links: [
+			{ id: "lead-team-link", text: "the team", href: TEAM_HREF },
+			LEAD_LINK,
+		],
+	},
+	{
+		id: "gate",
+		title: "The go/no-go gate",
+		text: "The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
+		links: [
+			{
+				id: "lead-deployment-rules-link",
+				text: "deployment rules",
+				href: DEPLOYMENT_RULES_HREF,
+			},
+		],
+	},
+	{
+		id: "deploy",
+		title: "How we deploy",
+		text: "Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
+		links: [
+			{
+				id: "lead-flowchart-link",
+				text: "deployment pipeline",
+				href: FLOWCHART_HREF,
+			},
+			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
+		],
+	},
+];
+
 /* The footer's way between the pages (ST-010): to the detail page on the
-   landing page, back to the landing page on the detail page. */
+   landing page, back to the landing page on every other page. */
 export const DETAIL_LINK_TEXT = "The detail";
 export const LANDING_LINK_TEXT = "Back to summary";
 
-/* The footer's other links (ST-010, moved there from ST-003's intro), each
-   to the real thing on GitHub. Absolute, unlike the two above: none of them
-   is on this site. */
+/* The footer's other two links (ST-010), each to the real thing on
+   GitHub, absolute: neither is on this site. Since the body-links rework
+   the footer is these and the link between the pages, nothing else, as on
+   the portfolio site's home and QA pages. */
 export const FOOTER_LINKS: readonly (EvidenceLink & {
 	readonly id: string;
 })[] = [
-	{ id: "repo-link", text: "GitHub repository", href: REPO },
 	{
 		id: "release-doc-link",
 		text: "Release runbook",
@@ -375,16 +433,6 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 	},
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 ];
-
-/* The flowchart page's footer link (ST-036): its permanent nav home now
-   that ST-032 dropped it from the header. Kept out of FOOTER_LINKS, like
-   DEPLOYMENT_RULES_LINK below, so the specs can tell a build without it
-   (v0.13.1 and earlier) from one with it. */
-export const FLOWCHART_LINK = {
-	id: "flowchart-link",
-	text: FLOWCHART_TITLE,
-	href: FLOWCHART_HREF,
-} as const;
 
 /* The footer's owner line (moved up from below, ST-032: the header's name
    link needs it too). The repository is MIT licensed, so the copyright
@@ -453,20 +501,13 @@ export type PageName =
  * the pipeline looks at the time of day, and no page may say it does
  * (tests/main.test.ts checks that "enforced" appears on no page).
  */
-export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
+/* DEPLOYMENT_RULES_HREF is declared with the lead, above, which links
+   the page. */
 export const DEPLOYMENT_RULES_TITLE = "Deployment rules";
-/* The page's h1, as Keoni wrote it (Sprint 8). The footer link and the
-   <title> keep DEPLOYMENT_RULES_TITLE: the rollback smoke and the specs
-   for older builds look for that text. */
+/* The page's h1, as Keoni wrote it (Sprint 8). The <title> keeps
+   DEPLOYMENT_RULES_TITLE: the rollback smoke and the specs for older
+   builds, whose footers link the page under that text, look for it. */
 export const DEPLOYMENT_RULES_HEADING = "Deployment Rules";
-/* Linked from every page's footer, last (ST-025, ST-036). Kept out of
-   FOOTER_LINKS so the specs can tell a build without the page (v0.12.0
-   and earlier) from one with it. */
-export const DEPLOYMENT_RULES_LINK = {
-	id: "deployment-rules-link",
-	text: DEPLOYMENT_RULES_TITLE,
-	href: DEPLOYMENT_RULES_HREF,
-} as const;
 
 /* The daytime window, one sentence, the same words README.md,
    docs/requirements.md and docs/RELEASE.md use. */
@@ -521,20 +562,13 @@ export const DEPLOYMENT_RULES: readonly RuleList[] = [
 /*
  * The team page and the workflow page (Sprint 8, Keoni's approved
  * mockups). The team is grouped by lane; each lane is a lane on the
- * workflow page, and each person links to their step there. The team
- * page is linked from every footer, before the two links universal with
- * the portfolio site's footer, so those stay last (ST-036). The workflow
- * page is not in the footer since the Sprint 8 follow-up: the lead's
- * "release workflow" link (LEAD_LINK) and the team page lead to it.
- * WORKFLOW_HREF and WORKFLOW_TITLE are declared with LEAD_LINK, above.
+ * workflow page, and each person links to their step there. Neither page
+ * is in the footer since the body-links rework: the lead's "the team" and
+ * "release workflow" links lead to them, and they link each other.
+ * TEAM_HREF, WORKFLOW_HREF and WORKFLOW_TITLE are declared with the lead,
+ * above.
  */
-export const TEAM_HREF = "team.html";
 export const TEAM_TITLE = "The team";
-export const TEAM_LINK = {
-	id: "team-link",
-	text: TEAM_TITLE,
-	href: TEAM_HREF,
-} as const;
 
 export const TEAM_INTRO =
 	"Keoni leads a team of AI agents as he would a human Scrum team. Each group below is a lane in the release workflow. Follow a link to see where that group works in the flow.";
@@ -1979,26 +2013,33 @@ function renderFlowDiagram(): HTMLElement {
 	);
 }
 
-/** The lead's second paragraph with its words "release workflow" as the
-    link to the workflow page (ST-050): the text before them, the link,
-    the text after. */
-function leadWithLink(paragraph: string): Child[] {
-	const at = paragraph.indexOf(LEAD_LINK.text);
-	return [
-		paragraph.slice(0, at),
-		h(
-			"a",
-			{ href: LEAD_LINK.href, "data-testid": LEAD_LINK.id },
-			LEAD_LINK.text,
-		),
-		paragraph.slice(at + LEAD_LINK.text.length),
-	];
+/** A lead paragraph with each of its links' words made the link: the
+    text between them as text, in order. Each link's words are looked for
+    after the one before, so the same words earlier in the paragraph are
+    not linked by mistake; tests/main.test.ts checks each appears once. */
+export function paragraphWithLinks(
+	text: string,
+	items: readonly LeadLink[],
+): Child[] {
+	const out: Child[] = [];
+	let from = 0;
+	for (const { id, text: words, href } of items) {
+		const at = text.indexOf(words, from);
+		if (at < 0) {
+			continue;
+		}
+		out.push(text.slice(from, at), h("a", { href, "data-testid": id }, words));
+		from = at + words.length;
+	}
+	out.push(text.slice(from));
+	return out.filter((part) => part !== "");
 }
 
-/** The landing page: the intro, and nothing else since the flowchart
-    moved to its own page (ST-023), linked from the header. The links are
-    in the footer (ST-010). No full commit hash: the build line lives with
-    the live check, and the footer shows only the short commit. */
+/** The landing page: the title, the lead as three headed paragraphs (the
+    body-links rework) and the byline, nothing else. Every way off the
+    page but the footer's is a link in the lead's prose. No full commit
+    hash: the build line lives with the live check, and the footer shows
+    only the short commit. */
 export function renderLanding(root: HTMLElement): void {
 	root.replaceChildren(
 		h(
@@ -2007,9 +2048,19 @@ export function renderLanding(root: HTMLElement): void {
 			h("h1", {}, TITLE),
 			h(
 				"div",
-				{ class: "lead lead-paragraphs", "data-testid": "lead" },
-				h("p", {}, LEAD[0]),
-				h("p", {}, ...leadWithLink(LEAD[1])),
+				{ class: "faq", "data-testid": "lead" },
+				...LEAD_SECTIONS.map(({ id, title, text, links: items }) =>
+					h(
+						"section",
+						{
+							class: "faq-item",
+							"aria-labelledby": `lead-${id}-title`,
+							"data-testid": `lead-${id}`,
+						},
+						h("h2", { id: `lead-${id}-title` }, title),
+						h("p", {}, ...paragraphWithLinks(text, items)),
+					),
+				),
 			),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
 		),
@@ -2484,21 +2535,21 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
 }
 
 /**
- * The site footer (ST-010, universal since ST-036), the same on every page
- * but for its first link: the detail page from the landing page, the way
- * back from the detail page, the flowchart page (ST-023), the deployment
- * rules page (ST-025) and the team and workflow pages (Sprint 8). Then the
- * repository, the runbook, the releases and the team page (RM-only), then
- * the flowchart page ("Deployment pipeline") and the deployment rules page
- * (the two links universal with the portfolio site's footer, last, as
- * ST-036 set them). No workflow page link since the Sprint 8 follow-up:
- * the lead links it. Last, the colophon:
- * the version and the short commit, as the build indicator (ST-036 drops
- * the owner name and the copyright line from every footer, on both sites,
- * but keeps the commit next to the version). The commit is aria-hidden: a
- * screen reader would otherwise read seven characters of noise. Nothing but
- * the seven characters goes in its element, and the separators are CSS, so
- * copying a highlighted commit pastes exactly those seven characters.
+ * The site footer (ST-010, universal since ST-036, slim since the
+ * body-links rework), the same on every page but for its first link. At
+ * the left, the colophon: the version and the short commit, as the build
+ * indicator (ST-036 drops the owner name and the copyright line from every
+ * footer, on both sites, but keeps the commit next to the version). At the
+ * right edge, three grey links, like the footer on the portfolio site's
+ * home and QA pages: the detail page from the landing page ("The detail")
+ * or the way back from every other page ("Back to summary"), then the
+ * runbook and the releases. The team, the workflow, the deployment
+ * pipeline, the deployment rules and the repository are linked from the
+ * landing page's lead instead (LEAD_SECTIONS). The commit is aria-hidden:
+ * a screen reader would otherwise read seven characters of noise. Nothing
+ * but the seven characters goes in its element, and the separators are
+ * CSS, so copying a highlighted commit pastes exactly those seven
+ * characters.
  */
 export function renderFooter(
 	footer: HTMLElement,
@@ -2518,23 +2569,6 @@ export function renderFooter(
 
 	footer.replaceChildren(
 		h(
-			"nav",
-			{ "aria-label": "Site" },
-			h(
-				"ul",
-				{ class: "links", "data-testid": "footer-links" },
-				...[
-					between,
-					...FOOTER_LINKS,
-					TEAM_LINK,
-					FLOWCHART_LINK,
-					DEPLOYMENT_RULES_LINK,
-				].map(({ id, text, href }) =>
-					h("li", {}, h("a", { href, "data-testid": id }, text)),
-				),
-			),
-		),
-		h(
 			"p",
 			{ class: "colophon" },
 			...spaced(
@@ -2551,6 +2585,17 @@ export function renderFooter(
 						"data-testid": "footer-commit",
 					},
 					shortCommit(build.commit),
+				),
+			),
+		),
+		h(
+			"nav",
+			{ "aria-label": "Site" },
+			h(
+				"ul",
+				{ class: "footer-nav", "data-testid": "footer-links" },
+				...[between, ...FOOTER_LINKS].map(({ id, text, href }) =>
+					h("li", {}, h("a", { href, "data-testid": id }, text)),
 				),
 			),
 		),

@@ -15,7 +15,6 @@ import {
 	DEPLOYMENT_RULES,
 	DEPLOYMENT_RULES_HEADING,
 	DEPLOYMENT_RULES_HREF,
-	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
@@ -26,7 +25,6 @@ import {
 	FLOW_KEY,
 	FLOWCHART,
 	FLOWCHART_HREF,
-	FLOWCHART_LINK,
 	FLOWCHART_TITLE,
 	FOOTER_LINKS,
 	GATES,
@@ -37,8 +35,8 @@ import {
 	LANDING_HREF,
 	LANDING_LINK_TEXT,
 	LANES,
-	LEAD,
 	LEAD_LINK,
+	LEAD_SECTIONS,
 	NOT_BUILT,
 	OWNER,
 	PORTFOLIO_URL,
@@ -49,7 +47,6 @@ import {
 	summaryLine,
 	TEAM,
 	TEAM_HREF,
-	TEAM_LINK,
 	TEAM_TITLE,
 	TITLE,
 	WORKFLOW_HREF,
@@ -315,7 +312,48 @@ const LEGACY_FLOWCHART_TITLE = "The release flowchart";
 const builtFlowchartTitle = legacyDeploymentPipeline
 	? LEGACY_FLOWCHART_TITLE
 	: FLOWCHART_TITLE;
-const builtFlowchartLink = { ...FLOWCHART_LINK, text: builtFlowchartTitle };
+/* The footer links v0.14.0 to v0.18.1 carry and the body-links rework
+   moved into the landing page's lead, kept here only so a rollback to one
+   of them is checked against what that build shows. */
+const LEGACY_REPO_LINK = {
+	id: "repo-link",
+	text: "GitHub repository",
+	href: REPO,
+} as const;
+const LEGACY_TEAM_LINK = {
+	id: "team-link",
+	text: TEAM_TITLE,
+	href: TEAM_HREF,
+} as const;
+const LEGACY_FLOWCHART_LINK = {
+	id: "flowchart-link",
+	text: FLOWCHART_TITLE,
+	href: FLOWCHART_HREF,
+} as const;
+const LEGACY_DEPLOYMENT_RULES_LINK = {
+	id: "deployment-rules-link",
+	text: DEPLOYMENT_RULES_TITLE,
+	href: DEPLOYMENT_RULES_HREF,
+} as const;
+const builtFlowchartLink = {
+	...LEGACY_FLOWCHART_LINK,
+	text: builtFlowchartTitle,
+};
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (the body-links rework): 0 when that build has the
+   two-paragraph lead and the seven-link footer (v0.18.1 and earlier)
+   rather than the lead's three headed paragraphs, which link the team,
+   the workflow, the deployment rules, the deployment pipeline and the
+   repository, and the slim footer, three links on every page. Its marker
+   is <meta name="release-pipeline:feature" content="body-links" /> in
+   all six pages. Unset in the e2e gate, and unset means expect the new
+   shape. The footer it slims is v0.18.1's, so EXPECT_DEPLOYMENT_PIPELINE=0
+   implies it. */
+const expectBodyLinks =
+	expectDeploymentPipeline && process.env.EXPECT_BODY_LINKS !== "0";
+/* Every link in the lead, in reading order. */
+const LEAD_LINKS = LEAD_SECTIONS.flatMap(({ links }) => links);
 /* v0.18.0's footer link to the workflow page, dropped since. */
 const LEGACY_WORKFLOW_LINK = {
 	id: "workflow-link",
@@ -353,7 +391,11 @@ const asBuilt = (href: string): string => {
 		? `${LEGACY_REPO}${href.slice(REPO.length)}`
 		: href;
 };
-const builtFooterLinks = FOOTER_LINKS.map((link) => ({
+/* The footer's runbook and releases links, and before the body-links
+   rework the repository link ahead of them. */
+const builtFooterLinks = (
+	expectBodyLinks ? FOOTER_LINKS : [LEGACY_REPO_LINK, ...FOOTER_LINKS]
+).map((link) => ({
 	...link,
 	href: asBuilt(link.href),
 }));
@@ -386,24 +428,62 @@ const expectSprintLead =
 const LEGACY_TITLE = "An ongoing release-management project";
 const LEGACY_LEAD =
 	"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.";
+/* The two-paragraph lead ST-050 wrote, v0.17.0 to v0.18.1's, kept here
+   only so a rollback to one of them is checked against what that build
+   shows. Its second paragraph links "release workflow". */
+const LEGACY_SPRINT_LEAD = [
+	"I built a team of AI agents to plan, build, and ship this site, and I lead it as I would a human Scrum team. Every sprint opens with planning, where I set the goal and the scope. The agents then take on stories within their defined roles, and I review what ships at the close of each sprint. Four sprints are complete, and the fifth is in planning now.",
+	"On top of that sprint rhythm, I run the release management. I designed a set of rules and gates that copy a real release cycle: work is scoped in sprint planning, automated CI checks run on every change, and a written release policy sets when changes should go out. The final gate is mine. Every production deploy now waits for my go/no-go approval, and production here means you. The page you're reading made it through each of those gates. The full process, drawn from ITIL 4, lives in our release workflow, and I tighten it as the project grows.",
+] as const;
 const builtTitle = expectSprintLead ? TITLE : LEGACY_TITLE;
-/* The lead as the build under test writes it: since ST-050 two
-   paragraphs, the second linking "release workflow" to the workflow page
-   (to the flowchart page in v0.17.0 and v0.18.0); before, one paragraph
-   and no link. */
+/* The lead as the build under test writes it: since the body-links
+   rework three headed paragraphs, each a region named by its heading,
+   with exactly its links, each to its own address (the href is read,
+   not only followed); from ST-050 to v0.18.1 two paragraphs, the second
+   linking "release workflow" to the workflow page (to the flowchart page
+   in v0.17.0 and v0.18.0); before, one paragraph and no link. */
 const expectBuiltLead = async (page: Page): Promise<void> => {
 	const lead = page.getByTestId("lead");
 	if (!expectSprintLead) {
 		await expect(lead).toHaveText(LEGACY_LEAD);
 		return;
 	}
-	await expect(lead.locator("p")).toHaveText([...LEAD]);
-	const link = lead.getByRole("link", { name: LEAD_LINK.text, exact: true });
-	await expect(link).toHaveCount(1);
-	await expect(link).toHaveAttribute(
-		"href",
-		legacyDeploymentPipeline ? FLOWCHART_HREF : LEAD_LINK.href,
+	if (!expectBodyLinks) {
+		await expect(lead.locator("p")).toHaveText([...LEGACY_SPRINT_LEAD]);
+		const link = lead.getByRole("link", { name: LEAD_LINK.text, exact: true });
+		await expect(link).toHaveCount(1);
+		await expect(link).toHaveAttribute(
+			"href",
+			legacyDeploymentPipeline ? FLOWCHART_HREF : LEAD_LINK.href,
+		);
+		return;
+	}
+	await expect(lead.getByRole("heading", { level: 2 })).toHaveText(
+		LEAD_SECTIONS.map(({ title }) => title),
 	);
+	await expect(lead.locator("p")).toHaveText(
+		LEAD_SECTIONS.map(({ text }) => text),
+	);
+	for (const { title, text, links } of LEAD_SECTIONS) {
+		const region = lead.getByRole("region", { name: title, exact: true });
+		await expect(region.locator("p")).toHaveText(text);
+		await expect(region.getByRole("link")).toHaveText(
+			links.map(({ text: words }) => words),
+		);
+		for (const { id, href } of links) {
+			const link = region.getByTestId(id);
+			await expect(link).toHaveAttribute("href", href);
+			await expect(link).not.toHaveAttribute("target", /.*/);
+		}
+	}
+	/* Every link in the lead is one of these, none added and none lost. */
+	expect(
+		await lead
+			.getByRole("link")
+			.evaluateAll((anchors) =>
+				anchors.map((anchor) => anchor.getAttribute("href") ?? ""),
+			),
+	).toEqual(LEAD_LINKS.map(({ href }) => asBuilt(href)));
 };
 
 /* What the build under test draws, where, and what its header links. */
@@ -442,21 +522,32 @@ const sitePages = [
 ];
 /* The footer's links after its first, per build (ST-025, ST-036,
    Sprint 8 and its follow-up). */
-const footerLinks = expectDeploymentPipeline
-	? [...builtFooterLinks, TEAM_LINK, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
-	: expectTeamWorkflow
+const footerLinks = expectBodyLinks
+	? builtFooterLinks
+	: expectDeploymentPipeline
 		? [
 				...builtFooterLinks,
-				TEAM_LINK,
-				LEGACY_WORKFLOW_LINK,
-				builtFlowchartLink,
-				DEPLOYMENT_RULES_LINK,
+				LEGACY_TEAM_LINK,
+				LEGACY_FLOWCHART_LINK,
+				LEGACY_DEPLOYMENT_RULES_LINK,
 			]
-		: expectUniversalFooter
-			? [...builtFooterLinks, builtFlowchartLink, DEPLOYMENT_RULES_LINK]
-			: expectDeploymentRules
-				? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
-				: builtFooterLinks;
+		: expectTeamWorkflow
+			? [
+					...builtFooterLinks,
+					LEGACY_TEAM_LINK,
+					LEGACY_WORKFLOW_LINK,
+					builtFlowchartLink,
+					LEGACY_DEPLOYMENT_RULES_LINK,
+				]
+			: expectUniversalFooter
+				? [
+						...builtFooterLinks,
+						builtFlowchartLink,
+						LEGACY_DEPLOYMENT_RULES_LINK,
+					]
+				: expectDeploymentRules
+					? [...builtFooterLinks, LEGACY_DEPLOYMENT_RULES_LINK]
+					: builtFooterLinks;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -816,7 +907,11 @@ test.describe("the gate set page", () => {
 		test.skip(!expectNewLayout, newLayoutSkipReason);
 
 		await page.goto("./");
-		await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+		/* No section headings on the landing page, but for the lead's
+		   three since the body-links rework. */
+		await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+			expectBodyLinks ? LEAD_SECTIONS.map(({ title }) => title) : [],
+		);
 		await page.getByTestId("detail-link").click();
 		await expect(page).toHaveURL(/\/detail\.html$/);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -832,9 +927,11 @@ test.describe("the gate set page", () => {
 
 	/* ST-003: the landing page's links, each to the real place on GitHub.
 	   In the intro before ST-010, in the footer since; the same data-testid
-	   either way, and the runbook's label per expectSiteFooter. The hrefs
-	   are checked rather than followed, so the gate does not depend on
-	   github.com; the detail link is followed above. */
+	   either way, and the runbook's label per expectSiteFooter. Since the
+	   body-links rework the repository is linked from the lead's last
+	   paragraph instead, under its own test id. The hrefs are checked
+	   rather than followed, so the gate does not depend on github.com; the
+	   detail link is followed above. */
 	test("links the repository, docs/RELEASE.md and the releases @smoke", async ({
 		page,
 	}) => {
@@ -848,6 +945,15 @@ test.describe("the gate set page", () => {
 			await expect(link).toBeVisible();
 			await expect(link).toHaveText(linkText(id, text));
 			await expect(link).toHaveAttribute("href", href);
+		}
+		if (expectBodyLinks) {
+			const repo = page
+				.getByTestId("lead-deploy")
+				.getByTestId("lead-repo-link");
+			await expect(repo).toBeVisible();
+			await expect(repo).toHaveText("GitHub repository");
+			await expect(repo).toHaveAttribute("href", REPO);
+			await expect(page.getByTestId(LEGACY_REPO_LINK.id)).toHaveCount(0);
 		}
 	});
 
@@ -901,13 +1007,44 @@ test.describe("the gate set page", () => {
 			for (const { id, href } of expected) {
 				await expect(nav.getByTestId(id)).toHaveAttribute("href", href);
 			}
+			/* The body-links rework: exactly three links, in that order
+			   (checked above), at the right edge of the footer, with the
+			   build indicator at its left, as on the portfolio site. */
+			if (expectBodyLinks) {
+				expect(expected).toHaveLength(3);
+				const edges = await footer.evaluate((node) => {
+					const style = getComputedStyle(node);
+					const box = node.getBoundingClientRect();
+					const navBox = node.querySelector("nav")?.getBoundingClientRect();
+					const last = node
+						.querySelector("nav li:last-child a")
+						?.getBoundingClientRect();
+					const build = node
+						.querySelector(".colophon")
+						?.getBoundingClientRect();
+					return {
+						left: box.left + Number.parseFloat(style.paddingLeft),
+						right: box.right - Number.parseFloat(style.paddingRight),
+						navRight: navBox?.right ?? -1,
+						lastRight: last?.right ?? -1,
+						buildLeft: build?.left ?? -1,
+					};
+				});
+				expect(Math.abs(edges.navRight - edges.right)).toBeLessThanOrEqual(1);
+				expect(Math.abs(edges.lastRight - edges.right)).toBeLessThanOrEqual(1);
+				expect(Math.abs(edges.buildLeft - edges.left)).toBeLessThanOrEqual(1);
+			}
 
 			const body = await bodyHrefs();
 			if (path === "./") {
 				/* The landing page body: links neither required nor
 				   forbidden (Keoni: header, footer and nav checks stay
 				   loose). v0.13.0 has ST-025's note there, later builds do
-				   not, and both pass. */
+				   not, and both pass. Since the body-links rework the lead
+				   is checked link by link by expectBuiltLead. */
+				if (expectBodyLinks) {
+					await expectBuiltLead(page);
+				}
 			} else if (path === DEPLOYMENT_RULES_HREF) {
 				/* Sprint 8's lists link nothing; ST-025's page linked the
 				   detail page's limits. */
@@ -1358,29 +1495,44 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-025: the deployment rules page, reached from every footer,
-	   followed by clicking. Since Sprint 8 the page is three bullet lists:
+	/* ST-025: the deployment rules page, reached from every footer until
+	   the body-links rework and from the lead's "deployment rules" link
+	   since, followed by clicking. Since Sprint 8 the page is three bullet lists:
 	   restricted from deployment to prod, the daytime rules and the
 	   portfolio freeze, with no status, no "why" and no table, and
 	   "enforced" nowhere. A build from before (EXPECT_RULES_LISTS=0) has
 	   ST-025's gate 1 and its status instead. The header is unchanged: no
 	   link to the page, none marked current. */
-	test("shows the deployment rules page, linked from every footer @smoke", async ({
+	test("shows the deployment rules page, linked from the footer or the lead @smoke", async ({
 		page,
 	}) => {
 		test.skip(!expectDeploymentRules, deploymentRulesSkipReason);
 
-		for (const from of [
-			"./",
-			DETAIL_HREF,
-			FLOWCHART_HREF,
-			...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
-		]) {
+		const ways = expectBodyLinks
+			? [
+					[
+						"./",
+						page.getByTestId("lead").getByTestId("lead-deployment-rules-link"),
+					] as const,
+				]
+			: [
+					"./",
+					DETAIL_HREF,
+					FLOWCHART_HREF,
+					...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
+				].map(
+					(from) =>
+						[
+							from,
+							page.getByRole("contentinfo").getByRole("link", {
+								name: DEPLOYMENT_RULES_TITLE,
+								exact: true,
+							}),
+						] as const,
+				);
+		for (const [from, link] of ways) {
 			await page.goto(from);
-			await page
-				.getByRole("contentinfo")
-				.getByRole("link", { name: DEPLOYMENT_RULES_TITLE, exact: true })
-				.click();
+			await link.click();
 			await expect(page).toHaveURL(/\/deployment-rules\.html$/);
 			/* "Deployment Rules" since Sprint 8; a rolled-back build reads
 			   "Deployment rules", so the case is not checked here. The unit
@@ -1439,12 +1591,16 @@ test.describe("the gate set page", () => {
 	}) => {
 		test.skip(!expectTeamWorkflow, teamWorkflowSkipReason);
 
-		/* The team page from the footer; the workflow page from the lead's
-		   "release workflow" link since the Sprint 8 follow-up, and from the
-		   footer before it (v0.18.0). */
+		/* The team page from the lead's "the team" link since the
+		   body-links rework, and from the footer before it (v0.18.1 and
+		   earlier); the workflow page from the lead's "release workflow"
+		   link since the Sprint 8 follow-up, and from the footer before it
+		   (v0.18.0). */
 		for (const [link, href, title] of [
 			[
-				page.getByRole("contentinfo").getByTestId(TEAM_LINK.id),
+				expectBodyLinks
+					? page.getByTestId("lead").getByTestId("lead-team-link")
+					: page.getByRole("contentinfo").getByTestId(LEGACY_TEAM_LINK.id),
 				TEAM_HREF,
 				TEAM_TITLE,
 			],
@@ -1638,11 +1794,13 @@ test.describe("the gate set page", () => {
 	   governs body links - an in-text hyperlink, "something.com" written
 	   in prose - not header or footer navigation, which is app chrome
 	   (an in-app page, a mailto, or an outer link) and may use its own
-	   colour. This build styles the header's name link and the footer's
-	   links #4fd1ff by choice (checked below, by id, not by this blanket
-	   scan); since ST-043 the header's four nav links are muted grey,
-	   white on hover, not underlined, like the portfolio header (checked
-	   below too, as the only links that differ). That nothing else uses the color
+	   colour. This build styles the header's name link #4fd1ff by choice
+	   (checked below, by id, not by this blanket scan), as it did the
+	   footer's links until the body-links rework; since ST-043 the
+	   header's four nav links, and since the body-links rework the
+	   footer's three, are muted grey, white on hover, not underlined, like
+	   the portfolio header and footer (checked below too, as the only
+	   links that differ). That nothing else uses the color
 	   is the link colour rule's check (ST-020), next, on every built
 	   page - that check is unaffected: it already flags only non-link
 	   elements, header and footer included. Not @smoke: it depends only
@@ -1673,7 +1831,9 @@ test.describe("the gate set page", () => {
 			}
 
 			/* A 1px underline at rest, 2px on hover, the color unchanged:
-			   a header link and a footer link alike. */
+			   the header's name link, and a footer link until the
+			   body-links rework (v0.18.1 and earlier); since then every
+			   link in the landing page's lead instead, as body content. */
 			const underline = (id: string) =>
 				page.getByTestId(id).evaluate((a) => {
 					const style = getComputedStyle(a);
@@ -1683,18 +1843,31 @@ test.describe("the gate set page", () => {
 						style.textDecorationThickness,
 					];
 				});
-			for (const id of [firstHeaderLinkId, "repo-link"] as const) {
+			const underlined = expectBodyLinks
+				? [
+						firstHeaderLinkId,
+						...(path === "./" ? LEAD_LINKS.map(({ id }) => id) : []),
+					]
+				: [firstHeaderLinkId, LEGACY_REPO_LINK.id];
+			for (const id of underlined) {
 				await page.mouse.move(0, 400);
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "1px"]);
 				await page.getByTestId(id).hover();
 				expect(await underline(id)).toEqual([LINK_RGB, "underline", "2px"]);
 			}
 
-			/* ST-043: the four nav links, and only they, are grey
-			   (--muted, #8b9bb0) at rest and near-white (--txt, #eef2f7)
-			   on hover, never underlined. */
+			/* ST-043: the four nav links are grey (--muted, #8b9bb0) at
+			   rest and near-white (--txt, #eef2f7) on hover, never
+			   underlined. Since the body-links rework so are the footer's
+			   three, the same chrome treatment as the portfolio footer. */
 			if (expectUnifiedHeader) {
-				for (const { id } of HEADER_LINKS) {
+				const footerFirst = path === "./" ? "detail-link" : "landing-link";
+				for (const id of [
+					...HEADER_LINKS.map((link) => link.id),
+					...(expectBodyLinks
+						? [footerFirst, ...FOOTER_LINKS.map((link) => link.id)]
+						: []),
+				]) {
 					await page.mouse.move(0, 400);
 					const at = (link: string) =>
 						page.getByTestId(link).evaluate((a) => {
@@ -1907,13 +2080,15 @@ test.describe("the gate set page", () => {
 				(headerBox?.y ?? 0) + (headerBox?.height ?? 0),
 			);
 
-			/* Scrolled, where the page is long enough to scroll: since
-			   ST-023 the landing page is the intro alone and fits in the
-			   window at this size. The detail and flowchart pages scroll. */
+			/* Scrolled, where the page is long enough to scroll: from
+			   ST-023 to v0.18.1 the landing page is the intro alone and fits
+			   in the window at this size; since the body-links rework its
+			   three headed paragraphs run past it, so it scrolls too. The
+			   detail and flowchart pages scroll. */
 			const scrolls = await page.evaluate(
 				() => document.documentElement.scrollHeight > window.innerHeight,
 			);
-			expect(scrolls).toBe(path !== "./");
+			expect(scrolls).toBe(expectBodyLinks || path !== "./");
 			if (scrolls) {
 				await page.mouse.wheel(0, 900);
 				await expect
@@ -2152,6 +2327,20 @@ test.describe("the gate set page", () => {
 			);
 		}
 		expect(await workflowPage.text()).not.toContain("deployment-pipeline");
+		/* The body-links rework: its marker in all six pages, all of
+		   which deploy.yml greps. */
+		for (const served of [
+			landing,
+			detailPage,
+			chartPage,
+			rulesPage,
+			teamPage,
+			workflowPage,
+		]) {
+			expect(await served.text()).toContain(
+				'<meta name="release-pipeline:feature" content="body-links" />',
+			);
+		}
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll

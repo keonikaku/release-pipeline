@@ -82,6 +82,16 @@
          page is kept as it was. Do not rename it or reorder its
          attributes. -->
     <meta name="release-pipeline:feature" content="deployment-pipeline" />
+    <!-- Contract with deploy.yml (the body-links rework): the rollback
+         smoke greps the stored build's index.html, detail.html,
+         flowchart.html, deployment-rules.html, team.html and
+         workflow.html, all six, for this exact tag to decide whether to
+         expect the landing page's three headed paragraphs, with the team,
+         workflow, deployment rules, deployment pipeline and repository
+         links in them, and the slim three-link footer on every page.
+         v0.18.1 and earlier have none of them. Do not rename it or
+         reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="body-links" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -91,8 +101,9 @@
     <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
          what the script produced and not on markup shipped alongside it. -->
     <main id="app" data-page="detail"></main>
-    <!-- Rendered by src/main.ts (ST-010, universal since ST-036): the
-         links, the version and the commit, set at build time. -->
+    <!-- Rendered by src/main.ts (ST-010, slim since the body-links
+         rework): the version and the commit, set at build time, then
+         three links. -->
     <footer id="site-footer" class="site-footer"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

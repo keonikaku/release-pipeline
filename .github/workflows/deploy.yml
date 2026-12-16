@@ -382,6 +382,18 @@ jobs:
       # link to flowchart.html. Renaming it makes a new build look like
       # v0.18.0, so smoke fails on every deploy of a build that has it,
       # with the notice naming it.
+      #
+      # The same again for the body-links rework: the landing page's lead
+      # is three headed paragraphs that link the team, the workflow, the
+      # deployment rules, the deployment pipeline and the repository, and
+      # every footer is slim, three links (the detail or the way back, the
+      # runbook, the releases). v0.18.1 and earlier have the two-paragraph
+      # lead and the seven-link footer. Its marker is <meta
+      # name="release-pipeline:feature" content="body-links" /> in all six
+      # pages; one grep -l, six names. Without it the specs expect the old
+      # lead and footer. Renaming it makes a new build look like v0.18.1,
+      # so smoke fails on every deploy of a build that has it, with the
+      # notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -511,6 +523,12 @@ jobs:
             echo "expect_deployment_pipeline=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the Deployment pipeline title (Sprint 8 follow-up); the flowchart page, the footer and the lead link are checked against v0.18.0's shape instead."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="body-links"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html stored-site/team.html stored-site/workflow.html 2>/dev/null | wc -l)" -eq 6 ]; then
+            echo "expect_body_links=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_body_links=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the body links (the three-paragraph lead and the slim footer); the lead and the footer are checked against v0.18.1's shape instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -561,6 +579,7 @@ jobs:
           EXPECT_RULES_LISTS: ${{ steps.features.outputs.expect_rules_lists }}
           EXPECT_TEAM_WORKFLOW: ${{ steps.features.outputs.expect_team_workflow }}
           EXPECT_DEPLOYMENT_PIPELINE: ${{ steps.features.outputs.expect_deployment_pipeline }}
+          EXPECT_BODY_LINKS: ${{ steps.features.outputs.expect_body_links }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact
