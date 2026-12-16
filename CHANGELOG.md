@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/keonikaku/rm/compare/v0.19.0...v0.19.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* freeze line, phone header fit, workflow caption crossings, stakeholder card ([#73](https://github.com/keonikaku/rm/issues/73)) ([335ef29](https://github.com/keonikaku/rm/commit/335ef296410c8a2fe96ad240d9ca19c642571367))
+
 ## [0.19.0](https://github.com/keonikaku/rm/compare/v0.18.1...v0.19.0) (2026-12-16)
 
 
