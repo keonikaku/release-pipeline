@@ -1729,6 +1729,90 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-082: the fixed site header fits inside the screen at phone
+	   widths: every header link ends inside the viewport and stays a tap
+	   target of at least 24px square. A fixed header adds nothing to the
+	   page's scroll width, so this measures the links themselves. Not
+	   @smoke: a rolled-back build still has the old, too-wide header. */
+	test("fits the site header inside a phone screen", async ({ page }) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		for (const width of [320, 360, 375]) {
+			await page.setViewportSize({ width, height: 800 });
+			for (const path of sitePages) {
+				await page.goto(path);
+				const boxes = await page
+					.locator(".site-header a")
+					.evaluateAll((links) =>
+						links.map((a) => {
+							const box = a.getBoundingClientRect();
+							return {
+								text: a.textContent ?? "",
+								right: box.right,
+								width: box.width,
+								height: box.height,
+							};
+						}),
+					);
+				expect(boxes.length).toBeGreaterThan(0);
+				for (const box of boxes) {
+					expect(
+						box.right,
+						`${path} at ${width}px: "${box.text}" runs off the right edge`,
+					).toBeLessThanOrEqual(width);
+					expect(
+						box.width,
+						`${path} "${box.text}" tap width`,
+					).toBeGreaterThanOrEqual(24);
+					expect(
+						box.height,
+						`${path} "${box.text}" tap height`,
+					).toBeGreaterThanOrEqual(24);
+				}
+			}
+		}
+	});
+
+	/* ST-070: no workflow line passes through a person's caption (the
+	   grey name under a step). Measured on the rendered paths, not the
+	   code constants, so a path edit that crosses a caption fails here.
+	   Not @smoke: a rolled-back build may still draw the old line. */
+	test("draws no workflow line through a step caption", async ({ page }) => {
+		test.skip(!expectTeamWorkflow, teamWorkflowSkipReason);
+
+		await page.setViewportSize({ width: 1920, height: 1080 });
+		await page.goto(WORKFLOW_HREF);
+		const drawing = page.getByTestId("workflow-drawing");
+		const crossings = await drawing.evaluate((svg) => {
+			const clear = 2;
+			const hits: string[] = [];
+			const captions = [...svg.querySelectorAll<SVGTextElement>(".wf-who")];
+			for (const caption of captions) {
+				const box = caption.getBBox();
+				for (const path of svg.querySelectorAll<SVGPathElement>(".wf-path")) {
+					const length = path.getTotalLength();
+					for (let at = 0; at <= length; at += 1) {
+						const point = path.getPointAtLength(at);
+						if (
+							point.x >= box.x - clear &&
+							point.x <= box.x + box.width + clear &&
+							point.y >= box.y - clear &&
+							point.y <= box.y + box.height + clear
+						) {
+							hits.push(
+								`${path.getAttribute("d")} crosses "${caption.textContent}"`,
+							);
+							break;
+						}
+					}
+				}
+			}
+			return { captions: captions.length, hits };
+		});
+		expect(crossings.captions).toBeGreaterThan(0);
+		expect(crossings.hits).toEqual([]);
+	});
+
 	/* ST-032 (was ST-018): the site header on every page. A name link at
 	   the left edge (ST-032) or Home (pre-ST-032, see headerLinks), then
 	   the rest of headerLinks at the right, each to its address in the

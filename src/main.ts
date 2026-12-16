@@ -681,9 +681,14 @@ export const TEAM: readonly TeamMember[] = [
 	},
 	{
 		name: "Keoni",
-		role: "Release manager, product owner and stakeholder",
+		role: "Release manager and product owner",
 		lane: "rm",
 		step: { id: "step-rm", text: "Makes the go / no-go call" },
+	},
+	{
+		name: "Keoni",
+		role: "Stakeholder",
+		lane: "rm",
 	},
 ];
 
@@ -871,19 +876,19 @@ export const WORKFLOW_LINES: readonly WorkflowLine[] = [
 		from: "step-merge",
 		to: "step-run",
 		kind: "forward",
-		d: "M1320 489 H1378 V256",
+		d: "M1320 489 H1360 V256",
 	},
 	{
 		from: "step-run",
 		to: "step-results",
 		kind: "forward",
-		d: "M1422 256 V489 H1476",
+		d: "M1440 256 V489 H1476",
 	},
 	{
 		from: "step-results",
 		to: "step-roll",
 		kind: "kickback",
-		d: "M1540 445 V256",
+		d: "M1540 445 V300 H1580 V256",
 		label: {
 			text: "Results fail: roll back",
 			x: 1550,
@@ -1038,8 +1043,11 @@ export function shortCommit(commit: string): string {
 	return commit.slice(0, 7);
 }
 
+/* The freeze rule is written on the Deployment rules page (ST-081); this
+   line says it in a sentence and links there. Written policy, not a check. */
 export const FREEZE_LINE =
-	"Freeze window: planned - rules being written by the release manager.";
+	"Freeze window: no deployments while an interview with a company is pending. This is written policy, not an automated check. See ";
+export const FREEZE_LINK_TEXT = "Deployment rules";
 
 const FLOW: readonly (readonly [string, string])[] = [
 	[
@@ -1634,7 +1642,13 @@ function renderGates(gates: readonly Gate[]): HTMLElement {
 				),
 			),
 		),
-		h("p", { class: "freeze", "data-testid": "freeze" }, FREEZE_LINE),
+		h(
+			"p",
+			{ class: "freeze", "data-testid": "freeze" },
+			FREEZE_LINE,
+			h("a", { href: DEPLOYMENT_RULES_HREF }, FREEZE_LINK_TEXT),
+			".",
+		),
 		links([
 			{ text: "ci.yml", href: fileUrl(".github/workflows/ci.yml") },
 			{ text: "deploy.yml", href: fileUrl(".github/workflows/deploy.yml") },
