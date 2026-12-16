@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/keonikaku/rm/compare/v0.18.0...v0.18.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* rename flowchart to Deployment pipeline, point release workflow link at workflow page ([#69](https://github.com/keonikaku/rm/issues/69)) ([dac2a33](https://github.com/keonikaku/rm/commit/dac2a331936c806d1df81549a3d3b98a15a68077))
+
 ## [0.18.0](https://github.com/keonikaku/rm/compare/v0.17.0...v0.18.0) (2026-12-16)
 
 
