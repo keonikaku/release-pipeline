@@ -13,6 +13,7 @@ import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
 import {
 	BYLINE,
 	DEPLOYMENT_RULES,
+	DEPLOYMENT_RULES_HEADING,
 	DEPLOYMENT_RULES_HREF,
 	DEPLOYMENT_RULES_LINK,
 	DEPLOYMENT_RULES_TITLE,
@@ -52,6 +53,7 @@ import {
 	TEAM_TITLE,
 	TITLE,
 	WORKFLOW_HREF,
+	WORKFLOW_LINES,
 	WORKFLOW_LINK,
 	WORKFLOW_STEPS,
 	WORKFLOW_TITLE,
@@ -1345,8 +1347,11 @@ test.describe("the gate set page", () => {
 				.getByRole("link", { name: DEPLOYMENT_RULES_TITLE, exact: true })
 				.click();
 			await expect(page).toHaveURL(/\/deployment-rules\.html$/);
+			/* "Deployment Rules" since Sprint 8; a rolled-back build reads
+			   "Deployment rules", so the case is not checked here. The unit
+			   gate pins the exact text. */
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-				DEPLOYMENT_RULES_TITLE,
+				new RegExp(`^${DEPLOYMENT_RULES_HEADING}$`, "i"),
 			);
 		}
 		expect(page.context().pages()).toHaveLength(1);
@@ -1452,6 +1457,72 @@ test.describe("the gate set page", () => {
 		await page.getByTestId("wf-lane-link-rm").click();
 		await expect(page).toHaveURL(/\/team\.html#rm$/);
 		await expect(page.locator("#rm h2")).toHaveText("Release Manager");
+	});
+
+	/* Sprint 8 follow-up: no line in the workflow drawing runs through a
+	   line's label. The "No-go" kickback once ran up through the B of
+	   "Bug found: back to builder". Each path is M, H and V only, so its
+	   pieces are straight; each must stay 2px clear of every label's box,
+	   as drawn at full width. Not @smoke: a rolled-back build may still
+	   draw the old line. */
+	test("draws no workflow line through a line label", async ({ page }) => {
+		test.skip(!expectTeamWorkflow, teamWorkflowSkipReason);
+
+		await page.setViewportSize({ width: 1920, height: 1080 });
+		await page.goto(WORKFLOW_HREF);
+		const drawing = page.getByTestId("workflow-drawing");
+		const labels = await drawing
+			.locator(".wf-line-label")
+			.evaluateAll((texts) =>
+				texts.map((t) => {
+					const box = (t as SVGTextElement).getBBox();
+					return {
+						text: t.textContent ?? "",
+						l: box.x,
+						r: box.x + box.width,
+						t: box.y,
+						b: box.y + box.height,
+					};
+				}),
+			);
+		expect(labels).toHaveLength(
+			WORKFLOW_LINES.filter(({ label }) => label).length,
+		);
+
+		const clear = 2;
+		for (const { d, from, to } of WORKFLOW_LINES) {
+			let x = 0;
+			let y = 0;
+			for (const [, op, value] of d.matchAll(
+				/([MHV])\s*([\d.]+(?:\s+[\d.]+)?)/g,
+			)) {
+				const [a = 0, b = 0] = (value ?? "").split(/\s+/).map(Number);
+				const [x0, y0] = [x, y];
+				if (op === "M") {
+					[x, y] = [a, b];
+					continue;
+				}
+				if (op === "H") x = a;
+				else y = a;
+				const piece = {
+					l: Math.min(x0, x) - clear,
+					r: Math.max(x0, x) + clear,
+					t: Math.min(y0, y) - clear,
+					b: Math.max(y0, y) + clear,
+				};
+				for (const label of labels) {
+					const crosses =
+						piece.l < label.r &&
+						piece.r > label.l &&
+						piece.t < label.b &&
+						piece.b > label.t;
+					expect(
+						crosses,
+						`${from} to ${to} (${op}${a}) crosses "${label.text}"`,
+					).toBe(false);
+				}
+			}
+		}
 	});
 
 	/* ST-032 (was ST-018): the site header on every page. A name link at

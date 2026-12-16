@@ -442,6 +442,10 @@ export type PageName =
  */
 export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
 export const DEPLOYMENT_RULES_TITLE = "Deployment rules";
+/* The page's h1, as Keoni wrote it (Sprint 8). The footer link and the
+   <title> keep DEPLOYMENT_RULES_TITLE: the rollback smoke and the specs
+   for older builds look for that text. */
+export const DEPLOYMENT_RULES_HEADING = "Deployment Rules";
 /* Linked from every page's footer, last (ST-025, ST-036). Kept out of
    FOOTER_LINKS so the specs can tell a build without the page (v0.12.0
    and earlier) from one with it. */
@@ -884,10 +888,10 @@ export const WORKFLOW_LINES: readonly WorkflowLine[] = [
 		from: "step-rm",
 		to: "step-2",
 		kind: "kickback",
-		d: "M1056 489 H450 V126",
+		d: "M1056 489 H420 V126",
 		label: {
 			text: "No-go: back to the fix version",
-			x: 460,
+			x: 430,
 			y: 481,
 			anchor: "start",
 		},
@@ -896,7 +900,7 @@ export const WORKFLOW_LINES: readonly WorkflowLine[] = [
 
 export const WORKFLOW_INTRO = {
 	before:
-		"Who does what, from sprint planning to closing the ticket. Read left to right. Each lane is a group on ",
+		"Who does what, from sprint planning to the post-mortem. Read left to right. Each lane is a group on ",
 	link: { text: TEAM_TITLE, href: TEAM_HREF },
 	after: "; click a lane name to see who is in it.",
 } as const;
@@ -2011,7 +2015,7 @@ export function renderDeploymentRulesPage(root: HTMLElement): void {
 		h(
 			"header",
 			{ class: "intro intro--centred" },
-			h("h1", {}, DEPLOYMENT_RULES_TITLE),
+			h("h1", {}, DEPLOYMENT_RULES_HEADING),
 		),
 		...DEPLOYMENT_RULES.map(({ id, title, intro, rules }) =>
 			h(
