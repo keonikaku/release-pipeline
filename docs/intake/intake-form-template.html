@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intake form (draft)</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#111;color:#e8e8e8;max-width:44rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.5rem;margin:0}.sub{color:#999;margin:.25rem 0 1.5rem}
+.badge{display:inline-block;border:1px solid #777;border-radius:4px;padding:0 .4rem;font-size:.75rem;color:#bbb;margin-left:.5rem;vertical-align:middle}
+label{display:block;font-weight:700;margin-top:1.1rem}.req::after{content:" *"}
+.hint{color:#999;font-size:.85rem;font-weight:400;display:block}
+input,select,textarea{width:100%;box-sizing:border-box;background:#1c1c1c;color:#e8e8e8;border:1px solid #555;border-radius:4px;padding:.5rem;font:inherit;margin-top:.3rem}
+textarea{min-height:4.5rem}
+p.note{margin-top:2rem;color:#999;font-size:.85rem;border-top:1px solid #333;padding-top:1rem}
+</style></head><body>
+<h1>Intake form <span class="badge">DRAFT, template only, never used</span></h1>
+<p class="sub">ST-066. A new request for the backlog. Fields marked * are required.</p>
+<label class="req" for="t">Title<span class="hint">Short. Starts with a verb.</span></label><input id="t">
+<label class="req" for="c">Component</label>
+<select id="c"><option>Landing page</option><option>Detail page</option><option>Team page</option><option>Workflow page</option><option>Deployment rules page</option><option>Deployment pipeline page</option><option>Header</option><option>Footer</option><option>Build or deploy workflow</option><option>Other</option></select>
+<label class="req" for="d">Deployment type</label>
+<select id="d"><option>Normal (waits for the next release)</option><option>Urgent fix (released on its own)</option><option>Rollback (go back to an older release)</option></select>
+<label class="req" for="w">What is changing<span class="hint">One or two sentences. What the visitor or the pipeline will do differently.</span></label><textarea id="w"></textarea>
+<label class="req" for="r">Rollback plan<span class="hint">One sentence. Default: run the Deploy workflow again with the previous release.</span></label><textarea id="r"></textarea>
+<label class="req" for="x">How we will test it<span class="hint">The one thing QA should look at to say it worked.</span></label><textarea id="x"></textarea>
+<label for="by">Requested by</label><input id="by" value="Keoni">
+<label for="fv">Iteration / sprint target<span class="hint">Which iteration and sprint this should land in, for example Iteration 1, Sprint 10. Leave blank until it is planned.</span></label><input id="fv" placeholder="Iteration 1, Sprint 10">
+<label class="req" for="rd">Requested release date and time<span class="hint">US Eastern. When you want it live, for example Tuesday 11:00 AM. Keoni checks it against the Deployment rules (daytime window, freeze).</span></label><input id="rd" type="datetime-local">
+<p class="note">Draft, open to correction. Component list, deployment types, the rollback default and the release date and time field are assumptions.</p>
+</body></html>
