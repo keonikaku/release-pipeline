@@ -69,7 +69,6 @@ import {
 	WORKFLOW_HREF,
 	WORKFLOW_LEGEND,
 	WORKFLOW_LINES,
-	WORKFLOW_LINK,
 	WORKFLOW_STEPS,
 	WORKFLOW_TITLE,
 	workflowProblems,
@@ -247,15 +246,17 @@ describe("renderLanding", () => {
 	   header, footer and nav checks stay loose); ST-025's note was
 	   dropped. */
 	/* ST-050: the lead's one link, its words "release workflow" in the
-	   second paragraph, to the flowchart page, in the same tab. */
-	it("links release workflow in the lead to the flowchart page", () => {
+	   second paragraph, in the same tab. Sprint 8 follow-up: to the
+	   workflow page, which the words name, not the flowchart page. */
+	it("links release workflow in the lead to the workflow page", () => {
 		renderLanding(root);
 		const anchors = [...root.querySelectorAll("[data-testid='lead'] a")];
 
 		expect(anchors).toHaveLength(1);
 		const [anchor] = anchors;
 		expect(anchor?.textContent).toBe("release workflow");
-		expect(anchor?.getAttribute("href")).toBe(FLOWCHART_HREF);
+		expect(anchor?.getAttribute("href")).toBe("workflow.html");
+		expect(anchor?.getAttribute("href")).not.toBe(FLOWCHART_HREF);
 		expect(anchor?.getAttribute("data-testid")).toBe(LEAD_LINK.id);
 		expect(anchor?.hasAttribute("target")).toBe(false);
 		expect(anchor?.closest("p")).toBe(
@@ -320,6 +321,8 @@ describe("renderFlowchartPage", () => {
 		expect(
 			[...root.querySelectorAll("h1")].map((h1) => h1.textContent),
 		).toEqual([FLOWCHART_TITLE]);
+		/* Sprint 8 follow-up: renamed for readers, address kept. */
+		expect(FLOWCHART_TITLE).toBe("Deployment pipeline");
 		expect(root.querySelectorAll("h2")).toHaveLength(0);
 		expect(root.querySelectorAll("section")).toHaveLength(0);
 		expect(root.querySelectorAll("figure")).toHaveLength(1);
@@ -1451,15 +1454,13 @@ describe("renderFooter", () => {
 
 	/* ST-036: the flowchart page and the deployment rules page, the two
 	   universal links, last, after the RM-only repository/runbook/releases
-	   links and (Sprint 8) the team and workflow pages. */
-	const universalLinks = [
-		TEAM_LINK,
-		WORKFLOW_LINK,
-		FLOWCHART_LINK,
-		DEPLOYMENT_RULES_LINK,
-	].map(({ id, text, href }) => ({ id, text, href }));
+	   links and (Sprint 8) the team page. The workflow page left the
+	   footer in the Sprint 8 follow-up: the lead links it. */
+	const universalLinks = [TEAM_LINK, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK].map(
+		({ id, text, href }) => ({ id, text, href }),
+	);
 
-	it("links the detail page, the repository, the runbook, the releases, the team, the workflow, the flowchart page and the deployment rules on the landing page", () => {
+	it("links the detail page, the repository, the runbook, the releases, the team, the deployment pipeline and the deployment rules on the landing page", () => {
 		renderFooter(footer, "landing", build);
 
 		expect(links()).toEqual([
@@ -1473,13 +1474,8 @@ describe("renderFooter", () => {
 			{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
 			{ id: "team-link", text: "The team", href: "team.html" },
 			{
-				id: "workflow-link",
-				text: "Release workflow",
-				href: "workflow.html",
-			},
-			{
 				id: "flowchart-link",
-				text: FLOWCHART_TITLE,
+				text: "Deployment pipeline",
 				href: "flowchart.html",
 			},
 			{
@@ -1546,8 +1542,19 @@ describe("renderFooter", () => {
 		});
 	});
 
+	/* Sprint 8 follow-up: no footer links the workflow page, on any page,
+	   its own included. The lead's "release workflow" link is the way in. */
+	it("links the workflow page from no footer", () => {
+		for (const name of PAGE_NAMES) {
+			renderFooter(footer, name, build);
+			expect(links().map(({ href }) => href)).not.toContain(WORKFLOW_HREF);
+			expect(links().map(({ text }) => text)).not.toContain(WORKFLOW_TITLE);
+			expect(footer.querySelector("[data-testid='workflow-link']")).toBeNull();
+		}
+	});
+
 	/* Sprint 8: the team and workflow pages' footers start with the way
-	   back, and link each other before the two universal links. */
+	   back, then the same links as every other page. */
 	it("links back to the summary first on the team and workflow pages", () => {
 		for (const name of ["team", "workflow"] as const) {
 			renderFooter(footer, name, build);
