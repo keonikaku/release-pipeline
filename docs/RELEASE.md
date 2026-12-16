@@ -1383,6 +1383,49 @@ gate) means expect both, and "carries the markers the rollback smoke
 reads" fails the pull request if any of the five lacks the tag, or if
 `flowchart.html` gains it.
 
+**The same skip for the Deployment pipeline rename,
+`EXPECT_DEPLOYMENT_PIPELINE`. Built, not yet observed in a deploy run.**
+The Sprint 8 follow-up titles `flowchart.html` "Deployment pipeline" (its
+`<title>`, its `h1` and its footer link; it was "The release flowchart"),
+drops the workflow page's link from every footer (the footer now runs:
+the way between the pages, the repository, the runbook, the releases,
+the team, Deployment pipeline, Deployment rules), and points the landing
+page's "release workflow" link at `workflow.html` instead of
+`flowchart.html`. The file name, its address and every marker tag in it
+stay. `v0.18.0` and earlier have the old title, and `v0.18.0` the
+footer's workflow link, so `main`'s footer, flowchart page and lead
+`@smoke` specs would fail on a rollback to them. The marker is `<meta
+name="release-pipeline:feature" content="deployment-pipeline" />` in
+`index.html`, `detail.html`, `flowchart.html`, `deployment-rules.html`
+and `team.html`, all five; the same step greps them with one `grep -l`
+and expects five names. `workflow.html` is left out on purpose, so that
+page stays as it was. Found: `EXPECT_DEPLOYMENT_PIPELINE=1`, the specs
+expect the new title, the footer without the workflow link, and the
+lead's link to `workflow.html`, which the team and workflow pages' spec
+follows to reach the workflow page. Not found: 0, a `::notice::` ("This
+build predates the Deployment pipeline title (Sprint 8 follow-up); the
+flowchart page, the footer and the lead link are checked against
+v0.18.0's shape instead."), the specs expect "The release flowchart"
+(kept in `e2e/gates.spec.ts` for that purpose only), `v0.18.0`'s footer
+and the lead's link to `flowchart.html`. The title and the lead link are
+read from the variable itself, since builds without the team pages have
+the old title too; the footer shape is chained from
+`EXPECT_TEAM_WORKFLOW`. Unset (the pull request `e2e` gate) means expect
+the new shape, and "carries the markers the rollback smoke reads" fails
+the pull request if any of the five lacks the tag, or if `workflow.html`
+gains it.
+
+What is observed, and where. Locally only: the step's shell, copied out
+of `deploy.yml`, gave `expect_deployment_pipeline=0`, with its notice, on
+the stored `v0.18.0`, `v0.17.0` and `v0.13.0` builds (fetched with
+`scripts/verify-release-build.sh`), and 1 on this change's build. This
+change's `@smoke` specs, served each of those stored builds with the
+step's outputs, gave 19 passed on `v0.18.0`, 18 passed and 1 skipped on
+`v0.17.0` and on `v0.13.0`, and 19 passed on this change's build; the
+control, `v0.18.0` with `EXPECT_DEPLOYMENT_PIPELINE` left unset, gave 14
+passed and 5 failed. Not yet observed: a real deploy run, or a rollback
+on the live site.
+
 What is observed, and where, for both. Locally only: the step's shell,
 copied out of `deploy.yml`, gave `expect_rules_lists=0` and
 `expect_team_workflow=0`, with their notices, on the stored `v0.13.0` and

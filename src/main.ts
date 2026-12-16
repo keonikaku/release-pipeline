@@ -3,8 +3,9 @@
  * docs/decisions/0001-a-separate-repository-and-a-trivial-application.md
  *
  * It renders six pages: the landing page and the detail page (ST-001),
- * the release flowchart on a page of its own (ST-023), the deployment
- * rules (ST-025) and, since Sprint 8, the team and the release workflow.
+ * the release flowchart on a page of its own (ST-023, titled "Deployment
+ * pipeline" since Sprint 8), the deployment rules (ST-025) and, since
+ * Sprint 8, the team and the release workflow.
  * All six
  * share the header (ST-018: Home, QA, Flowchart and LinkedIn) and the
  * footer (ST-010: the links, the version and the build). The landing page
@@ -304,7 +305,7 @@ export function releaseCountLine(count: number): string {
 
 /* ST-050: the title and the two paragraphs of the lead, Keoni's words,
    verbatim. The second paragraph links its words "release workflow"
-   (LEAD_LINK, below) to the flowchart page; the string here is the
+   (LEAD_LINK, below) to the workflow page; the string here is the
    paragraph's full text, link words included, as a reader sees it. */
 export const TITLE = "This is an ongoing release-management project.";
 export const LEAD: readonly [string, string] = [
@@ -332,16 +333,28 @@ export const SECTIONS = [
 export const DETAIL_HREF = "detail.html";
 export const LANDING_HREF = "./";
 export const DETAIL_TITLE = "The detail";
-/* The flowchart's own page (ST-023), next to the detail page. */
+/* The flowchart's own page (ST-023), next to the detail page. Titled
+   "Deployment pipeline" since Sprint 8 (Keoni's call): it draws only the
+   deployment steps, where the workflow page draws sprint planning to the
+   post-mortem. The file name and its address stay flowchart.html, and
+   every marker tag in it stays, for links already out there and for the
+   rollback smoke. Builds from v0.11.1 to v0.18.0 title it "The release
+   flowchart"; e2e/gates.spec.ts keeps that text for rollbacks to them. */
 export const FLOWCHART_HREF = "flowchart.html";
-export const FLOWCHART_TITLE = "The release flowchart";
+export const FLOWCHART_TITLE = "Deployment pipeline";
+/* The workflow page (Sprint 8), declared here so LEAD_LINK can use it. */
+export const WORKFLOW_HREF = "workflow.html";
+export const WORKFLOW_TITLE = "Release workflow";
 /* The lead's one link (ST-050): its words "release workflow", in the
-   second paragraph, to the flowchart page. A body-content link, so it
-   keeps the link colour and the underline (docs/design-rules.md). */
+   second paragraph, to the workflow page (Sprint 8 follow-up: it went to
+   the flowchart page until then, which the words did not describe). The
+   way in to the workflow page, now that the footer no longer links it. A
+   body-content link, so it keeps the link colour and the underline
+   (docs/design-rules.md). */
 export const LEAD_LINK = {
 	id: "lead-workflow-link",
 	text: "release workflow",
-	href: FLOWCHART_HREF,
+	href: WORKFLOW_HREF,
 } as const;
 /* The footer's way between the pages (ST-010): to the detail page on the
    landing page, back to the landing page on the detail page. */
@@ -508,23 +521,19 @@ export const DEPLOYMENT_RULES: readonly RuleList[] = [
 /*
  * The team page and the workflow page (Sprint 8, Keoni's approved
  * mockups). The team is grouped by lane; each lane is a lane on the
- * workflow page, and each person links to their step there. Linked from
- * every footer, before the two links universal with the portfolio site's
- * footer, so those stay last (ST-036).
+ * workflow page, and each person links to their step there. The team
+ * page is linked from every footer, before the two links universal with
+ * the portfolio site's footer, so those stay last (ST-036). The workflow
+ * page is not in the footer since the Sprint 8 follow-up: the lead's
+ * "release workflow" link (LEAD_LINK) and the team page lead to it.
+ * WORKFLOW_HREF and WORKFLOW_TITLE are declared with LEAD_LINK, above.
  */
 export const TEAM_HREF = "team.html";
 export const TEAM_TITLE = "The team";
-export const WORKFLOW_HREF = "workflow.html";
-export const WORKFLOW_TITLE = "Release workflow";
 export const TEAM_LINK = {
 	id: "team-link",
 	text: TEAM_TITLE,
 	href: TEAM_HREF,
-} as const;
-export const WORKFLOW_LINK = {
-	id: "workflow-link",
-	text: WORKFLOW_TITLE,
-	href: WORKFLOW_HREF,
 } as const;
 
 export const TEAM_INTRO =
@@ -1971,7 +1980,7 @@ function renderFlowDiagram(): HTMLElement {
 }
 
 /** The lead's second paragraph with its words "release workflow" as the
-    link to the flowchart page (ST-050): the text before them, the link,
+    link to the workflow page (ST-050): the text before them, the link,
     the text after. */
 function leadWithLink(paragraph: string): Child[] {
 	const at = paragraph.indexOf(LEAD_LINK.text);
@@ -2479,10 +2488,11 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
  * but for its first link: the detail page from the landing page, the way
  * back from the detail page, the flowchart page (ST-023), the deployment
  * rules page (ST-025) and the team and workflow pages (Sprint 8). Then the
- * repository, the runbook, the releases, the team page and the workflow
- * page (RM-only), then the flowchart page and the deployment rules page (the
- * two links universal with the portfolio site's footer, last, as ST-036 set
- * them). Last, the colophon:
+ * repository, the runbook, the releases and the team page (RM-only), then
+ * the flowchart page ("Deployment pipeline") and the deployment rules page
+ * (the two links universal with the portfolio site's footer, last, as
+ * ST-036 set them). No workflow page link since the Sprint 8 follow-up:
+ * the lead links it. Last, the colophon:
  * the version and the short commit, as the build indicator (ST-036 drops
  * the owner name and the copyright line from every footer, on both sites,
  * but keeps the commit next to the version). The commit is aria-hidden: a
@@ -2517,7 +2527,6 @@ export function renderFooter(
 					between,
 					...FOOTER_LINKS,
 					TEAM_LINK,
-					WORKFLOW_LINK,
 					FLOWCHART_LINK,
 					DEPLOYMENT_RULES_LINK,
 				].map(({ id, text, href }) =>

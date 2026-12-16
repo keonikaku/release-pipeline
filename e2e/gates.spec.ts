@@ -54,7 +54,6 @@ import {
 	TITLE,
 	WORKFLOW_HREF,
 	WORKFLOW_LINES,
-	WORKFLOW_LINK,
 	WORKFLOW_STEPS,
 	WORKFLOW_TITLE,
 } from "../src/main";
@@ -295,6 +294,36 @@ const teamWorkflowSkipReason =
 	"the deployed build predates the team and workflow pages (EXPECT_TEAM_WORKFLOW=0, read from the stored build)";
 
 /* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Sprint 8 follow-up): 0 when that build titles the flowchart
+   page "The release flowchart", links the workflow page from its footer
+   and links the lead's "release workflow" to flowchart.html (v0.18.0 and
+   earlier). Its marker is <meta name="release-pipeline:feature"
+   content="deployment-pipeline" /> in index.html, detail.html,
+   flowchart.html, deployment-rules.html and team.html, all five
+   (workflow.html is kept as it was). Unset in the e2e gate, and unset
+   means expect the new shape. The footer change needs the team and
+   workflow pages, so EXPECT_TEAM_WORKFLOW=0 implies it for the footer.
+   The title and the lead link are read from the env var itself, since
+   v0.11.1 to v0.17.0 have the old title, and v0.17.0 the lead link to
+   flowchart.html, without the team pages. */
+const expectDeploymentPipeline =
+	expectTeamWorkflow && process.env.EXPECT_DEPLOYMENT_PIPELINE !== "0";
+const legacyDeploymentPipeline = process.env.EXPECT_DEPLOYMENT_PIPELINE === "0";
+/* What v0.11.1 to v0.18.0 call the flowchart page, kept here only so a
+   rollback to one of them is checked against what that build shows. */
+const LEGACY_FLOWCHART_TITLE = "The release flowchart";
+const builtFlowchartTitle = legacyDeploymentPipeline
+	? LEGACY_FLOWCHART_TITLE
+	: FLOWCHART_TITLE;
+const builtFlowchartLink = { ...FLOWCHART_LINK, text: builtFlowchartTitle };
+/* v0.18.0's footer link to the workflow page, dropped since. */
+const LEGACY_WORKFLOW_LINK = {
+	id: "workflow-link",
+	text: WORKFLOW_TITLE,
+	href: WORKFLOW_HREF,
+} as const;
+
+/* Set by deploy.yml for the live smoke, read from the stored build the
    same way (ST-040): 0 when that build links the repository under its old
    name, keonikaku/release-pipeline, rather than keonikaku/rm. Its marker
    is <meta name="release-pipeline:feature" content="rm-url" />, in
@@ -359,8 +388,9 @@ const LEGACY_LEAD =
 	"A release pipeline for a small site. Every change runs automated checks in GitHub Actions before it merges, and a person approves each release before it goes to production.";
 const builtTitle = expectSprintLead ? TITLE : LEGACY_TITLE;
 /* The lead as the build under test writes it: since ST-050 two
-   paragraphs, the second linking "release workflow" to the flowchart page;
-   before, one paragraph and no link. */
+   paragraphs, the second linking "release workflow" to the workflow page
+   (to the flowchart page in v0.17.0 and v0.18.0); before, one paragraph
+   and no link. */
 const expectBuiltLead = async (page: Page): Promise<void> => {
 	const lead = page.getByTestId("lead");
 	if (!expectSprintLead) {
@@ -370,7 +400,10 @@ const expectBuiltLead = async (page: Page): Promise<void> => {
 	await expect(lead.locator("p")).toHaveText([...LEAD]);
 	const link = lead.getByRole("link", { name: LEAD_LINK.text, exact: true });
 	await expect(link).toHaveCount(1);
-	await expect(link).toHaveAttribute("href", LEAD_LINK.href);
+	await expect(link).toHaveAttribute(
+		"href",
+		legacyDeploymentPipeline ? FLOWCHART_HREF : LEAD_LINK.href,
+	);
 };
 
 /* What the build under test draws, where, and what its header links. */
@@ -408,20 +441,22 @@ const sitePages = [
 	...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
 ];
 /* The footer's links after its first, per build (ST-025, ST-036,
-   Sprint 8). */
-const footerLinks = expectTeamWorkflow
-	? [
-			...builtFooterLinks,
-			TEAM_LINK,
-			WORKFLOW_LINK,
-			FLOWCHART_LINK,
-			DEPLOYMENT_RULES_LINK,
-		]
-	: expectUniversalFooter
-		? [...builtFooterLinks, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
-		: expectDeploymentRules
-			? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
-			: builtFooterLinks;
+   Sprint 8 and its follow-up). */
+const footerLinks = expectDeploymentPipeline
+	? [...builtFooterLinks, TEAM_LINK, FLOWCHART_LINK, DEPLOYMENT_RULES_LINK]
+	: expectTeamWorkflow
+		? [
+				...builtFooterLinks,
+				TEAM_LINK,
+				LEGACY_WORKFLOW_LINK,
+				builtFlowchartLink,
+				DEPLOYMENT_RULES_LINK,
+			]
+		: expectUniversalFooter
+			? [...builtFooterLinks, builtFlowchartLink, DEPLOYMENT_RULES_LINK]
+			: expectDeploymentRules
+				? [...builtFooterLinks, DEPLOYMENT_RULES_LINK]
+				: builtFooterLinks;
 
 /* ST-020, the link colour rule (docs/design-rules.md). Its check reads
    the build output the e2e gate serves, so every page the site builds is
@@ -1215,9 +1250,9 @@ test.describe("the gate set page", () => {
 		   is reached by its own URL, not a header click. */
 		await page.goto(FLOWCHART_HREF);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			FLOWCHART_TITLE,
+			builtFlowchartTitle,
 		);
-		await expect(page).toHaveTitle(`${FLOWCHART_TITLE} | release-pipeline`);
+		await expect(page).toHaveTitle(`${builtFlowchartTitle} | release-pipeline`);
 		const diagram = page.getByRole("figure", {
 			name: /How a change reaches production/,
 		});
@@ -1404,12 +1439,25 @@ test.describe("the gate set page", () => {
 	}) => {
 		test.skip(!expectTeamWorkflow, teamWorkflowSkipReason);
 
+		/* The team page from the footer; the workflow page from the lead's
+		   "release workflow" link since the Sprint 8 follow-up, and from the
+		   footer before it (v0.18.0). */
 		for (const [link, href, title] of [
-			[TEAM_LINK, TEAM_HREF, TEAM_TITLE],
-			[WORKFLOW_LINK, WORKFLOW_HREF, WORKFLOW_TITLE],
+			[
+				page.getByRole("contentinfo").getByTestId(TEAM_LINK.id),
+				TEAM_HREF,
+				TEAM_TITLE,
+			],
+			[
+				expectDeploymentPipeline
+					? page.getByTestId("lead").getByTestId(LEAD_LINK.id)
+					: page.getByRole("contentinfo").getByTestId(LEGACY_WORKFLOW_LINK.id),
+				WORKFLOW_HREF,
+				WORKFLOW_TITLE,
+			],
 		] as const) {
 			await page.goto("./");
-			await page.getByRole("contentinfo").getByTestId(link.id).click();
+			await link.click();
 			await expect(page).toHaveURL(new RegExp(`/${href.replace(".", "\\.")}$`));
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 			await expect(page).toHaveTitle(`${title} | release-pipeline`);
@@ -2089,6 +2137,21 @@ test.describe("the gate set page", () => {
 			);
 		}
 		expect(await chartPage.text()).not.toContain("team-workflow");
+		/* Sprint 8 follow-up: the Deployment pipeline marker in the five
+		   files deploy.yml greps, and not in workflow.html, which is kept
+		   as it was. */
+		for (const served of [
+			landing,
+			detailPage,
+			chartPage,
+			rulesPage,
+			teamPage,
+		]) {
+			expect(await served.text()).toContain(
+				'<meta name="release-pipeline:feature" content="deployment-pipeline" />',
+			);
+		}
+		expect(await workflowPage.text()).not.toContain("deployment-pipeline");
 	});
 
 	/* 360px is the narrowest common phone width. Neither page may scroll

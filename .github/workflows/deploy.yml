@@ -368,6 +368,20 @@ jobs:
       # older links and the pages' own spec skips. Renaming it makes a new
       # build look like v0.17.0, so smoke fails on every deploy of a build
       # that has it, with the notice naming it.
+      #
+      # The same again for the Sprint 8 follow-up: the flowchart page is
+      # titled "Deployment pipeline" (it was "The release flowchart"), the
+      # footer no longer links the workflow page, and the lead's "release
+      # workflow" link goes to workflow.html rather than flowchart.html.
+      # v0.18.0 and earlier have none of that. Its marker is <meta
+      # name="release-pipeline:feature" content="deployment-pipeline" /> in
+      # index.html, detail.html, flowchart.html, deployment-rules.html and
+      # team.html, all five; one grep -l, five names. workflow.html is left
+      # out on purpose: that page is kept as it was. Without it the specs
+      # expect the old title, the footer's workflow link and the lead's
+      # link to flowchart.html. Renaming it makes a new build look like
+      # v0.18.0, so smoke fails on every deploy of a build that has it,
+      # with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -491,6 +505,12 @@ jobs:
             echo "expect_team_workflow=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the team and workflow pages (Sprint 8); their smoke spec is skipped and the footer is checked without their links."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="deployment-pipeline"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html stored-site/team.html 2>/dev/null | wc -l)" -eq 5 ]; then
+            echo "expect_deployment_pipeline=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_deployment_pipeline=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the Deployment pipeline title (Sprint 8 follow-up); the flowchart page, the footer and the lead link are checked against v0.18.0's shape instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -540,6 +560,7 @@ jobs:
           EXPECT_SPRINT_LEAD: ${{ steps.features.outputs.expect_sprint_lead }}
           EXPECT_RULES_LISTS: ${{ steps.features.outputs.expect_rules_lists }}
           EXPECT_TEAM_WORKFLOW: ${{ steps.features.outputs.expect_team_workflow }}
+          EXPECT_DEPLOYMENT_PIPELINE: ${{ steps.features.outputs.expect_deployment_pipeline }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

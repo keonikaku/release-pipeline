@@ -4,8 +4,10 @@ A deliberately small web application, and the path a change to it has to take to
 reach production.
 
 The application is six small pages: a short landing page, a detail page,
-the release flowchart, the deployment rules, the team and the release
-workflow.
+the deployment pipeline (the release flowchart, at `flowchart.html`), the
+deployment rules, the team and the release workflow. The landing page's
+"release workflow" link leads to the workflow page; the footer links the
+rest.
 That is on purpose. What this repository is about is the gate set in front of
 `main`, the release procedure written down before the automation that
 performs it, and the branch rules kept as configuration in the

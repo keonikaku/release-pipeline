@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>The release flowchart | release-pipeline</title>
+    <title>Deployment pipeline | release-pipeline</title>
     <meta
       name="description"
-      content="How a change reaches production, step by step: every check, approval and way back, drawn as an ISO 5807 flowchart."
+      content="The deployment pipeline: how a change reaches production, step by step, with every check, approval and way back, drawn as an ISO 5807 flowchart."
     />
     <!-- Contract with deploy.yml (ST-023): the rollback smoke greps the
          stored build's flowchart.html for this exact tag to decide whether
@@ -67,6 +67,16 @@
          are recognised by their unified-header tag instead. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (Sprint 8 follow-up): the rollback smoke
+         greps the stored build's index.html, detail.html, flowchart.html,
+         deployment-rules.html and team.html for this exact tag to decide
+         whether to expect the flowchart page titled "Deployment pipeline",
+         a footer without the workflow page's link, and the lead's
+         "release workflow" link to workflow.html. v0.18.0 and earlier
+         have none of them. workflow.html is left out on purpose: that
+         page is kept as it was. Do not rename it or reorder its
+         attributes. -->
+    <meta name="release-pipeline:feature" content="deployment-pipeline" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
