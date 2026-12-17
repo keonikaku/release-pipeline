@@ -2069,6 +2069,7 @@ describe("renderOnboardingPage", () => {
 		renderOnboardingPage(root);
 
 		expect(root.querySelectorAll("table")).toHaveLength(3);
+		expect(root.textContent).toContain("daily stand-up");
 		expect(root.querySelectorAll(".onboarding-note")).toHaveLength(4);
 		expect(
 			root.querySelector("[data-testid='onboarding-after'] .onboarding-note")
