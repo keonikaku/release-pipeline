@@ -97,6 +97,7 @@ const PAGE_NAMES = [
 	"deployment-rules",
 	"team",
 	"workflow",
+	"template",
 ] as const;
 
 const page: BuildId = {
@@ -1088,6 +1089,22 @@ describe("renderDetail", () => {
 	});
 });
 
+describe("renderFooter on the template pages", () => {
+	it("climbs out of docs/intake/ to reach the landing page", () => {
+		const footer = document.createElement("footer");
+		renderFooter(footer, "template", {
+			version: "1.2.3",
+			commit: "a".repeat(40),
+		});
+
+		expect(
+			footer
+				.querySelector("[data-testid='landing-link']")
+				?.getAttribute("href"),
+		).toBe("../../");
+	});
+});
+
 describe("renderDeploymentRulesPage", () => {
 	let root: HTMLElement;
 
@@ -1614,7 +1631,9 @@ describe("renderFooter", () => {
 	});
 
 	it("links back to the summary, the runbook and the releases on every other page", () => {
-		for (const name of PAGE_NAMES.filter((n) => n !== "landing")) {
+		for (const name of PAGE_NAMES.filter(
+			(n) => n !== "landing" && n !== "template",
+		)) {
 			renderFooter(footer, name, build);
 			expect(links()).toEqual([
 				{ id: "landing-link", text: "Back to summary", href: "./" },

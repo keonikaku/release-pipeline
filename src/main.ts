@@ -500,6 +500,7 @@ export interface FooterBuild {
 }
 
 export type PageName =
+	| "template"
 	| "landing"
 	| "detail"
 	| "flowchart"
@@ -2661,10 +2662,16 @@ export function renderFooter(
 	page: PageName,
 	build: FooterBuild,
 ): void {
+	/* The templates sit two folders down (docs/intake/), so their way back
+	   to the landing page climbs out of them. */
 	const between =
 		page === "landing"
 			? { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }
-			: { id: "landing-link", text: LANDING_LINK_TEXT, href: LANDING_HREF };
+			: {
+					id: "landing-link",
+					text: LANDING_LINK_TEXT,
+					href: page === "template" ? "../../" : LANDING_HREF,
+				};
 
 	/* A space between the version and the commit, so the footer's text
 	   reads as words to a screen reader and to textContent. In the flex
@@ -2730,6 +2737,7 @@ const root =
 /* One script for every page; every page but the landing page marks its
    root. */
 const PAGES: readonly PageName[] = [
+	"template",
 	"detail",
 	"flowchart",
 	"deployment-rules",
@@ -2738,7 +2746,10 @@ const PAGES: readonly PageName[] = [
 ];
 const pageName: PageName =
 	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
-if (root && pageName === "detail") {
+if (root && pageName === "template") {
+	/* The templates under docs/intake/ and the field guide: static
+	   markup in the page itself, with only the header and footer rendered. */
+} else if (root && pageName === "detail") {
 	renderDetail(root, {
 		gates: GATES,
 		releases: __RELEASES__,
