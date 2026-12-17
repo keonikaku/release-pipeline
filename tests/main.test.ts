@@ -43,6 +43,7 @@ import {
 	laneCentre,
 	NOT_BUILT,
 	ONBOARDING_SECTIONS,
+	ONBOARDING_SUMMARY,
 	ONBOARDING_TITLE,
 	type PageContent,
 	paragraphWithLinks,
@@ -2015,11 +2016,14 @@ describe("renderOnboardingPage", () => {
 		document.body.append(root);
 	});
 
-	it("renders the title, then the headed sections in order", () => {
+	it("renders the title, a summary, then the headed sections in order", () => {
 		renderOnboardingPage(root);
 
 		expect(root.querySelector("h1")?.textContent).toBe(ONBOARDING_TITLE);
 		expect(ONBOARDING_TITLE).toBe("Welcome to the scrum team");
+		expect(
+			root.querySelector("[data-testid='onboarding-summary']")?.textContent,
+		).toBe(ONBOARDING_SUMMARY);
 		expect(
 			[...root.querySelectorAll("h2")].map((h2) => h2.textContent),
 		).toEqual(ONBOARDING_SECTIONS.map((section) => section.title));
@@ -2029,16 +2033,42 @@ describe("renderOnboardingPage", () => {
 			"flow",
 			"bug",
 			"story",
-			"checkouts",
+			"after",
 		]);
 	});
 
-	it("lists the four steps of the basic flow", () => {
+	it("has a contents list whose links point at each section", () => {
 		renderOnboardingPage(root);
 
+		const contents = [
+			...root.querySelectorAll("[data-testid='onboarding-contents'] a"),
+		];
+		expect(contents.map((a) => a.textContent)).toEqual(
+			ONBOARDING_SECTIONS.map((section) => section.title),
+		);
+		for (const a of contents) {
+			expect(root.querySelector(a.getAttribute("href") ?? "")).not.toBeNull();
+		}
+	});
+
+	it("tabulates the four steps, then lists the whole workflow", () => {
+		renderOnboardingPage(root);
+
+		const flow = root.querySelector("[data-testid='onboarding-flow']");
+		expect(flow?.querySelectorAll("tbody tr")).toHaveLength(4);
+		expect(flow?.querySelectorAll("ol.onboarding-steps li")).toHaveLength(13);
+		expect(flow?.textContent).toContain("our own short version");
+	});
+
+	it("shows a table and an info note where a section has them", () => {
+		renderOnboardingPage(root);
+
+		expect(root.querySelectorAll("table")).toHaveLength(3);
+		expect(root.querySelectorAll(".onboarding-note")).toHaveLength(4);
 		expect(
-			[...root.querySelectorAll("[data-testid='onboarding-flow'] li")].length,
-		).toBe(4);
+			root.querySelector("[data-testid='onboarding-after'] .onboarding-note")
+				?.textContent,
+		).toContain("not built yet");
 	});
 
 	it("links the bug, story and epic templates, each once", () => {
@@ -2049,6 +2079,8 @@ describe("renderOnboardingPage", () => {
 		expect(hrefs("onboarding-bug-link")).toBe(BUG_TEMPLATE_HREF);
 		expect(hrefs("onboarding-story-link")).toBe(STORY_TEMPLATE_HREF);
 		expect(hrefs("onboarding-epic-link")).toBe(EPIC_TEMPLATE_HREF);
-		expect(root.querySelectorAll("a")).toHaveLength(3);
+		expect(
+			root.querySelectorAll("[data-testid^='onboarding-'][href]"),
+		).toHaveLength(3);
 	});
 });

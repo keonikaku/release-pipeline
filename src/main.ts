@@ -2303,45 +2303,134 @@ export const BUG_TEMPLATE_HREF = "docs/intake/bug-template.html";
 export const STORY_TEMPLATE_HREF = "docs/intake/story-template.html";
 export const EPIC_TEMPLATE_HREF = "docs/intake/epic-template.html";
 
+export interface OnboardingTable {
+	readonly head: readonly string[];
+	readonly rows: readonly (readonly string[])[];
+}
+
 export interface OnboardingSection {
 	readonly id: string;
 	readonly title: string;
-	/** The paragraph's full text, link words included. */
-	readonly text: string;
+	/** Paragraphs, link words included, as a reader sees them. */
+	readonly paragraphs: readonly string[];
+	/** The links in the paragraphs, in reading order. */
 	readonly links: readonly LeadLink[];
-	/** Optional short list after the paragraph. */
+	readonly table?: OnboardingTable;
+	/** A numbered list after the table, with the sentence that leads it. */
+	readonly stepsLead?: string;
 	readonly steps?: readonly string[];
+	/** An info panel, as in a team wiki page. */
+	readonly note?: { readonly label: string; readonly text: string };
 }
+
+/* The copy is a DRAFT for Keoni to correct. Mira wrote it; Otto checked the
+   release facts and Niko the Scrum words (Iteration 2, Sprint 2). Scrum
+   terms are the Scrum Guide's. The flow is our own short version, and the
+   page says so. */
+export const ONBOARDING_SUMMARY =
+	"How our scrum team plans a sprint, moves work from backlog to production, and closes out a release, and where to start on your first day.";
 
 export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 	{
 		id: "welcome",
-		title: "Start here",
-		text: "This is how we work, on day one, with no jargon. You do not need to know the tools yet. Read this page once, then ask the product owner when something is unclear.",
+		title: "Welcome",
+		paragraphs: [
+			"Welcome to the team. You might be a person or an AI agent. Either way, you are joining a scrum team that works in short sprints and ships one release at a time. Keoni is our product owner and release manager. He sets the goal for each sprint, decides what matters most in the backlog, and approves every release before it reaches production.",
+			"Use your first day to read, not to ship. Read this page from top to bottom, open the three templates linked below, and take any questions to Keoni. Nobody expects you to know the tools yet.",
+		],
 		links: [],
+		note: {
+			label: "Info",
+			text: "You will get your first work at sprint planning. Until then, you do not need to pick anything up on your own.",
+		},
 	},
 	{
 		id: "planning",
-		title: "How we plan",
-		text: "Work is planned in iterations, and an iteration is a short run of sprints. Every sprint opens with planning. The product owner sets the goal, then we pull in the stories and bugs that fit, and agree what is in and what is out. Nothing starts before planning, and nothing is added in the middle unless the product owner says so.",
+		title: "How we plan a sprint",
+		paragraphs: [
+			"We work in sprints, and we group sprints into iterations, so you will see names like Iteration 2, Sprint 1. Every sprint opens with sprint planning. Keoni sets the sprint goal and the scope. Then we pull two lists from the product backlog: the bugs to fix and the stories for the next release. Keoni sets the priority, so the order of the backlog is his call.",
+			"What we agree at planning becomes the sprint backlog. No work starts before planning. Nothing joins the sprint midway: if priorities change, Keoni and the team agree the scope without breaking the sprint goal. At the close of each sprint, Keoni reviews what shipped.",
+		],
 		links: [],
+		table: {
+			head: ["Term", "What it means here"],
+			rows: [
+				[
+					"Product backlog",
+					"Every bug and story waiting to be done, in Keoni's priority order",
+				],
+				["Sprint goal", "The one outcome Keoni sets for the sprint"],
+				["Sprint backlog", "The bugs and stories we commit to at planning"],
+				[
+					"Iteration",
+					"A run of several sprints, named Iteration 2, Iteration 3 and so on",
+				],
+			],
+		},
+		note: {
+			label: "Note",
+			text: "In SAFe, an iteration and a sprint mean the same thing. Here, an iteration is a run of several sprints.",
+		},
 	},
 	{
 		id: "flow",
-		title: "The basic flow",
-		text: "Every piece of work follows the same four steps:",
+		title: "How work flows",
+		paragraphs: [
+			"Every story and every bug moves through the same four steps. Scrum does not prescribe these steps. They are our own short version, and each one lines up with a Scrum event or artifact.",
+		],
 		links: [],
+		table: {
+			head: ["Step", "What happens", "In Scrum terms"],
+			rows: [
+				[
+					"1. Pull it in",
+					"Stories and bugs are chosen at sprint planning",
+					"Sprint Planning; the work becomes the Sprint Backlog",
+				],
+				[
+					"2. Work it",
+					"The owner builds the story or fixes the bug",
+					"The Sprint",
+				],
+				[
+					"3. QA it",
+					"Someone other than the builder checks the work against its acceptance criteria, or confirms the bug is gone. A failed check sends it back to step 2.",
+					"Acceptance criteria and the Definition of Done",
+				],
+				[
+					"4. Release it",
+					"Keoni gives the go or no go, then the work is merged, released and deployed",
+					"Deploying the Increment",
+				],
+			],
+		},
+		note: {
+			label: "Info",
+			text: "Work is done when it passes QA, the tech checkout and the business checkout. That is our Definition of Done, and it applies to every story and bug, apart from each one's own acceptance criteria.",
+		},
+		stepsLead: "The full workflow behind the four steps, in order:",
 		steps: [
-			"Pull it in. Stories and bugs for the sprint are chosen at planning.",
-			"Work it. The owner builds the story or fixes the bug.",
-			"QA it. Someone other than the builder checks it against the story's acceptance criteria, or confirms the bug is gone.",
-			"Release it. The finished work ships, and the product owner approves the go.",
+			"Sprint planning",
+			"Create the fix version: the set of tickets chosen to ship together in one release",
+			"Build the work",
+			"QA passes? If not, it goes back to build",
+			"Review customer commitments",
+			"Review the pages in HTML",
+			"Release manager review: go or no go",
+			"Merge to main",
+			"Run the build and deploy",
+			"Results OK?",
+			"Roll back, if they are not",
+			"Close the ticket",
+			"Post-mortem, the next day",
 		],
 	},
 	{
 		id: "bug",
 		title: "How to write a bug",
-		text: "One bug, one form. Say how to see it (steps, starting from a link or a version), what you expected and what happened instead. Rate it from 1 to 4 and say whether it blocks the release. Use the bug template.",
+		paragraphs: [
+			"One bug, one form. Start with how to see it: the steps, beginning from a link or a version. Then say what you expected and what happened instead. Rate it from 1 (most severe) to 4, and say whether it blocks the release. QA writes bugs and the business analyst files them. Use the bug template.",
+		],
 		links: [
 			{
 				id: "onboarding-bug-link",
@@ -2353,7 +2442,9 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 	{
 		id: "story",
 		title: "How to write a story or an epic",
-		text: "A story is one piece of work that can be built, tested and shipped on its own: who wants it, what they want, why, and checks that pass or fail. An epic is a bigger goal that is split into stories. Use the story template or the epic template.",
+		paragraphs: [
+			"A story is one piece of work that can be built, tested and shipped on its own. It says who wants it, what they want and why. It also lists acceptance criteria, which are checks that either pass or fail. An epic is a bigger goal that we split into stories. The business analyst writes stories with Keoni. Use the story template or the epic template.",
+		],
 		links: [
 			{
 				id: "onboarding-story-link",
@@ -2368,42 +2459,147 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		],
 	},
 	{
-		id: "checkouts",
-		title: "After a release: the checkouts",
-		text: "Once a release is live, two checks close it out. The tech checkout confirms the automated checks were green and the release is what we meant to ship. The business checkout confirms on the live site that the change does what the story asked for. Both are written down. This is the intended process; it is not fully built yet.",
+		id: "after",
+		title: "After a release: checkouts and post-mortem",
+		paragraphs: [
+			"A release is not finished when it deploys. Once it is live, two checkouts and a smoke check close it out. A post-mortem follows the next day.",
+		],
 		links: [],
+		table: {
+			head: ["Check", "Who and what"],
+			rows: [
+				[
+					"Tech checkout",
+					"Confirms the automated checks were green and the live site runs the exact version and commit we released",
+				],
+				[
+					"Business checkout",
+					"The business analyst checks the live site, confirms the change does what the story asked for, and sends sign-off",
+				],
+				[
+					"Production smoke check",
+					"The business analyst runs a quick check of the live site after each release",
+				],
+				["Post-mortem", "The next day: what happened, why, and what we change"],
+			],
+		},
+		note: {
+			label: "Note",
+			text: "Status: this is the intended process. The checkouts, the business analyst's smoke check and the post-mortem template are not built yet; Sprint 3 builds the checkouts. Two things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
+		},
 	},
 ];
 
 export function renderOnboardingPage(root: HTMLElement): void {
+	const sectionId = (id: string) => `onboarding-${id}-title`;
 	root.replaceChildren(
 		h(
 			"header",
 			{ class: "intro" },
 			h("h1", {}, ONBOARDING_TITLE),
 			h(
+				"p",
+				{ class: "onboarding-summary", "data-testid": "onboarding-summary" },
+				ONBOARDING_SUMMARY,
+			),
+			h(
+				"nav",
+				{ class: "onboarding-contents", "aria-label": "On this page" },
+				h("p", { class: "onboarding-contents-title" }, "Contents"),
+				h(
+					"ol",
+					{ "data-testid": "onboarding-contents" },
+					...ONBOARDING_SECTIONS.map(({ id, title }) =>
+						h("li", {}, h("a", { href: `#${sectionId(id)}` }, title)),
+					),
+				),
+			),
+			h(
 				"div",
 				{ class: "faq", "data-testid": "onboarding" },
-				...ONBOARDING_SECTIONS.map(({ id, title, text, links: items, steps }) =>
-					h(
-						"section",
-						{
-							class: "faq-item",
-							"aria-labelledby": `onboarding-${id}-title`,
-							"data-testid": `onboarding-${id}`,
-						},
-						h("h2", { id: `onboarding-${id}-title` }, title),
-						h("p", {}, ...paragraphWithLinks(text, items)),
-						...(steps
-							? [
-									h(
-										"ol",
-										{ class: "onboarding-steps" },
-										...steps.map((step) => h("li", {}, step)),
-									),
-								]
-							: []),
-					),
+				...ONBOARDING_SECTIONS.map(
+					({
+						id,
+						title,
+						paragraphs,
+						links: items,
+						table,
+						stepsLead,
+						steps,
+						note,
+					}) => {
+						let from = 0;
+						return h(
+							"section",
+							{
+								class: "faq-item",
+								"aria-labelledby": sectionId(id),
+								"data-testid": `onboarding-${id}`,
+							},
+							h("h2", { id: sectionId(id) }, title),
+							...paragraphs.map((text) => {
+								const here = items.filter(
+									(item, index) => index >= from && text.includes(item.text),
+								);
+								from += here.length;
+								return h("p", {}, ...paragraphWithLinks(text, here));
+							}),
+							...(table
+								? [
+										h(
+											"table",
+											{ class: "onboarding-table" },
+											h(
+												"thead",
+												{},
+												h(
+													"tr",
+													{},
+													...table.head.map((cell) =>
+														h("th", { scope: "col" }, cell),
+													),
+												),
+											),
+											h(
+												"tbody",
+												{},
+												...table.rows.map((row) =>
+													h(
+														"tr",
+														{},
+														...row.map((cell, index) =>
+															index === 0
+																? h("th", { scope: "row" }, cell)
+																: h("td", {}, cell),
+														),
+													),
+												),
+											),
+										),
+									]
+								: []),
+							...(steps
+								? [
+										h("p", {}, stepsLead ?? ""),
+										h(
+											"ol",
+											{ class: "onboarding-steps" },
+											...steps.map((step) => h("li", {}, step)),
+										),
+									]
+								: []),
+							...(note
+								? [
+										h(
+											"p",
+											{ class: "onboarding-note" },
+											h("strong", {}, `${note.label}: `),
+											note.text,
+										),
+									]
+								: []),
+						);
+					},
 				),
 			),
 		),
