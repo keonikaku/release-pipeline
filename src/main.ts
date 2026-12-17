@@ -2341,7 +2341,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		links: [],
 		note: {
 			label: "Info",
-			text: "You will get your first work at sprint planning. Until then, you do not need to pick anything up on your own.",
+			text: "You will get your first work at sprint planning. Until then, you do not need to pick anything up on your own. This page describes the process we intend to run; parts of it are not built yet, and the notes say which.",
 		},
 	},
 	{
@@ -2349,7 +2349,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		title: "How we plan a sprint",
 		paragraphs: [
 			"We work in sprints, and we group sprints into iterations, so you will see names like Iteration 2, Sprint 1. Every sprint opens with sprint planning. Keoni sets the sprint goal and the scope. Then we pull two lists from the product backlog: the bugs to fix and the stories for the next release. Keoni sets the priority, so the order of the backlog is his call.",
-			"What we agree at planning becomes the sprint backlog. No work starts before planning. Nothing joins the sprint midway: if priorities change, Keoni and the team agree the scope without breaking the sprint goal. At the close of each sprint, Keoni reviews what shipped.",
+			"What we agree at planning becomes the sprint backlog. No work starts before planning. Nothing joins the sprint midway: if priorities change, Keoni and the team agree the scope without breaking the sprint goal. At the close of each sprint, Keoni reviews what shipped. During the sprint we hold a daily stand-up, a short check-in on what each of us did, what we do next and what is blocking us.",
 		],
 		links: [],
 		table: {
@@ -2360,6 +2360,10 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 					"Every bug and story waiting to be done, in Keoni's priority order",
 				],
 				["Sprint goal", "The one outcome Keoni sets for the sprint"],
+				[
+					"Daily stand-up",
+					"A short daily check-in: what you did, what you do next, what is blocking you",
+				],
 				["Sprint backlog", "The bugs and stories we commit to at planning"],
 				[
 					"Iteration",
@@ -2422,7 +2426,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 			"Results OK?",
 			"Roll back, if they are not",
 			"Close the ticket",
-			"Post-mortem, the next day",
+			"Post-mortem, the next day, after every release",
 		],
 	},
 	{
@@ -2462,7 +2466,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		id: "after",
 		title: "After a release: checkouts and post-mortem",
 		paragraphs: [
-			"A release is not finished when it deploys. Once it is live, two checkouts and a smoke check close it out. A post-mortem follows the next day.",
+			"A release is not finished when it deploys. Once it is live, two checkouts and a smoke check close it out. A post-mortem follows after every release.",
 		],
 		links: [],
 		table: {
@@ -2480,12 +2484,15 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 					"Production smoke check",
 					"The business analyst runs a quick check of the live site after each release",
 				],
-				["Post-mortem", "The next day: what happened, why, and what we change"],
+				[
+					"Post-mortem",
+					"After every release, the next day: what happened, why, and what we change",
+				],
 			],
 		},
 		note: {
 			label: "Note",
-			text: "Status: this is the intended process. The checkouts, the business analyst's smoke check and the post-mortem template are not built yet; Sprint 3 builds the checkouts. Two things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
+			text: "Status: this is the intended process. The checkouts, the business analyst's smoke check and the post-mortem are not built yet; Sprint 3 builds the checkouts. Two things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
 		},
 	},
 ];
