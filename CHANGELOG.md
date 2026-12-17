@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.0](https://github.com/keonikaku/rm/compare/v0.20.0...v0.21.0) (2026-12-17)
+
+
+### Features
+
+* HTML bug, story and epic templates (Iteration 2, Sprint 2) ([#79](https://github.com/keonikaku/rm/issues/79)) ([35183e9](https://github.com/keonikaku/rm/commit/35183e932c3f7ea8e04e5577e394fda267ef2fcc))
+* index of the team, templates and Field guide on the onboarding page (ST-049) ([#83](https://github.com/keonikaku/rm/issues/83)) ([a9e85a0](https://github.com/keonikaku/rm/commit/a9e85a0c82330da562753651268561b6b29d678a))
+* Join the team paragraph on the landing page with a rollback marker (Iteration 2, Sprint 2) ([#84](https://github.com/keonikaku/rm/issues/84)) ([58bba6d](https://github.com/keonikaku/rm/commit/58bba6def7d83a0f246192b01ed92cf91348adb4))
+* onboarding page, Welcome to the scrum team (Iteration 2, Sprint 2) ([#80](https://github.com/keonikaku/rm/issues/80)) ([91530e0](https://github.com/keonikaku/rm/commit/91530e096bd83d58cf3fc63c28bf46d596376a83))
+
 ## [0.20.0](https://github.com/keonikaku/rm/compare/v0.19.1...v0.20.0) (2026-12-17)
 
 
