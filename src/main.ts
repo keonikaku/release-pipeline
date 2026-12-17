@@ -2375,6 +2375,30 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 	},
 ];
 
+/* The index (ST-049, Iteration 2, Sprint 2): the team and the templates in
+   one list. The team page already names every agent and role, so it is
+   linked, not copied: which agents are listed stays that page's call. The
+   intake form is not listed: it stays on file, not linked from the site. */
+export const ONBOARDING_INDEX_TITLE = "Index: the team and the templates";
+export const ONBOARDING_INDEX: readonly LeadLink[] = [
+	{ id: "onboarding-index-team", text: "The team", href: TEAM_HREF },
+	{
+		id: "onboarding-index-bug",
+		text: "Bug template",
+		href: BUG_TEMPLATE_HREF,
+	},
+	{
+		id: "onboarding-index-story",
+		text: "Story template",
+		href: STORY_TEMPLATE_HREF,
+	},
+	{
+		id: "onboarding-index-epic",
+		text: "Epic template",
+		href: EPIC_TEMPLATE_HREF,
+	},
+];
+
 export function renderOnboardingPage(root: HTMLElement): void {
 	root.replaceChildren(
 		h(
@@ -2403,6 +2427,22 @@ export function renderOnboardingPage(root: HTMLElement): void {
 									),
 								]
 							: []),
+					),
+				),
+				h(
+					"section",
+					{
+						class: "faq-item",
+						"aria-labelledby": "onboarding-index-title",
+						"data-testid": "onboarding-index",
+					},
+					h("h2", { id: "onboarding-index-title" }, ONBOARDING_INDEX_TITLE),
+					h(
+						"ul",
+						{ class: "onboarding-index" },
+						...ONBOARDING_INDEX.map(({ id, text, href }) =>
+							h("li", {}, h("a", { href, "data-testid": id }, text)),
+						),
 					),
 				),
 			),
