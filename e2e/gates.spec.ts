@@ -1784,9 +1784,8 @@ test.describe("the gate set page", () => {
 	/* Iteration 2, Sprint 1: the release workflow is the lead's last
 	   paragraph and its link opens the swim-lane in place. Collapsed at
 	   first, open on a click, closed on a second, open on the fragment,
-	   the drawing inside the page's width at phone and laptop sizes, and
-	   no workflow line through a caption in it (the ST-070 check, run on
-	   the landing page's copy). Not @smoke: older builds have no panel. */
+	   and the page not scrolling sideways at phone and laptop sizes with it
+	   open. Not @smoke: older builds have no panel. */
 	test("opens the release workflow in place on the landing page", async ({
 		page,
 	}) => {
