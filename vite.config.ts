@@ -106,6 +106,7 @@ export default defineConfig({
 				"deployment-rules": "deployment-rules.html",
 				team: "team.html",
 				workflow: "workflow.html",
+				onboarding: "onboarding.html",
 				/* Sprint 2: the bug, story and epic templates, served so the
 				   onboarding page can link them. The intake form is not
 				   listed: it stays on file, not linked from the site. */

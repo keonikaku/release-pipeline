@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to the scrum team | release-pipeline</title>
+    <meta
+      name="description"
+      content="How we work, on day one: how we plan, the basic flow, how to write a bug, a story or an epic, and the checkouts after a release."
+    />
+    <!-- The page's own marker (Iteration 2, Sprint 2). Not grepped by deploy.yml: the
+         team-workflow feature tag below is what the rollback smoke reads.
+         Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:page" content="onboarding" />
+    <!-- The site footer (ST-010), the site header (ST-018, unified by
+         ST-032), the deployment rules link (ST-025), the universal footer
+         (ST-036), the repository's name (ST-040) and the QA link (ST-033),
+         as on the other pages. deploy.yml greps these in the older pages;
+         they are here so the page says what it has. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
+    <meta name="release-pipeline:feature" content="site-header" />
+    <meta name="release-pipeline:feature" content="unified-header" />
+    <meta name="release-pipeline:feature" content="deployment-rules" />
+    <meta name="release-pipeline:feature" content="universal-footer" />
+    <meta name="release-pipeline:feature" content="rm-url" />
+    <meta name="release-pipeline:feature" content="qa-page-link" />
+    <!-- Contract with deploy.yml (Sprint 8): the rollback smoke greps the
+         stored build's index.html, detail.html, deployment-rules.html,
+         team.html and workflow.html for this exact tag to decide whether
+         to expect the team page, the workflow page and their two footer
+         links. v0.17.0 and earlier have none of them. flowchart.html is
+         left out on purpose: that page is kept as it was. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="team-workflow" />
+    <!-- Contract with deploy.yml (Sprint 8 follow-up): the rollback smoke
+         greps the stored build's index.html, detail.html, flowchart.html,
+         deployment-rules.html and team.html for this exact tag to decide
+         whether to expect the flowchart page titled "Deployment pipeline",
+         a footer without the workflow page's link, and the lead's
+         "release workflow" link to workflow.html. v0.18.0 and earlier
+         have none of them. workflow.html is left out on purpose: that
+         page is kept as it was. Do not rename it or reorder its
+         attributes. -->
+    <meta name="release-pipeline:feature" content="deployment-pipeline" />
+    <!-- Contract with deploy.yml (the body-links rework): the rollback
+         smoke greps the stored build's index.html, detail.html,
+         flowchart.html, deployment-rules.html, team.html and
+         workflow.html, all six, for this exact tag to decide whether to
+         expect the landing page's three headed paragraphs, with the team,
+         workflow, deployment rules, deployment pipeline and repository
+         links in them, and the slim three-link footer on every page.
+         v0.18.1 and earlier have none of them. Do not rename it or
+         reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="body-links" />
+    <!-- Contract with deploy.yml (Iteration 2, Sprint 1): the rollback
+         smoke greps the stored build's six pages for this exact tag to
+         decide whether the footer's links read "Details", "Runbook" and
+         "Releases" (with a white line between them) or, in v0.19.1 and
+         earlier, "The detail", "Release runbook" and "Releases". Do not
+         rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="footer-words" />
+    <!-- Contract with deploy.yml (Iteration 2, Sprint 1): the rollback
+         smoke greps the stored build's six pages for this exact tag to
+         decide whether the landing page's lead is four headed paragraphs,
+         the last one "The release workflow" with a link that opens the
+         swim-lane in place, or, in v0.19.1 and earlier, three, with the
+         "release workflow" link closing the first. Do not rename it or
+         reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="workflow-inline" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Rendered by src/main.ts (ST-032): the name, then LinkedIn,
+         Contact, QA and RM, fixed at the top of the page. -->
+    <header id="site-header" class="site-header"></header>
+    <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
+         what the script produced and not on markup shipped alongside it. -->
+    <main id="app" data-page="onboarding"></main>
+    <!-- Rendered by src/main.ts (ST-010, slim since the body-links
+         rework): the version and the commit, set at build time, then
+         three links. -->
+    <footer id="site-footer" class="site-footer"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
