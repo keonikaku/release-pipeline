@@ -2346,7 +2346,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 	},
 	{
 		id: "planning",
-		title: "How we plan a sprint",
+		title: "This is how our scrum teams plan",
 		paragraphs: [
 			"We work in sprints, and we group sprints into iterations, so you will see names like Iteration 2, Sprint 1. Every sprint opens with sprint planning. Keoni sets the sprint goal and the scope. Then we pull two lists from the product backlog: the bugs to fix and the stories for the next release. Keoni sets the priority, so the order of the backlog is his call.",
 			"What we agree at planning becomes the sprint backlog. No work starts before planning. Nothing joins the sprint midway: if priorities change, Keoni and the team agree the scope without breaking the sprint goal. At the close of each sprint, Keoni reviews what shipped. During the sprint we hold a daily stand-up, a short check-in on what each of us did, what we do next and what is blocking us.",
