@@ -1761,10 +1761,32 @@ test.describe("the gate set page", () => {
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
-		for (const width of [320, 375, 1280]) {
+		for (const width of [320, 360, 375, 1280]) {
 			await page.setViewportSize({ width, height: 800 });
 			for (const path of sitePages) {
 				await page.goto(path);
+				/* The white line between the links: on from 23rem (368px),
+				   off below it, and never at the start of a line. */
+				const lines = await page.locator("footer nav li").evaluateAll((items) =>
+					items.map((li) => ({
+						line: Number.parseFloat(getComputedStyle(li).borderLeftWidth),
+						top: Math.round(li.getBoundingClientRect().top),
+					})),
+				);
+				const at = `${path} at ${width}px`;
+				expect(
+					lines
+						.slice(1)
+						.every(({ line }) => (width >= 368 ? line === 1 : line === 0)),
+					`${at}: dividers should be ${width >= 368 ? "on" : "off"}`,
+				).toBe(true);
+				for (const [index, item] of lines.entries()) {
+					if (item.line > 0) {
+						expect(item.top, `${at}: a divider starts a wrapped line`).toBe(
+							lines[index - 1]?.top,
+						);
+					}
+				}
 				const found = await page.locator("footer").evaluate((node) => {
 					const style = getComputedStyle(node);
 					const links = [...node.querySelectorAll("nav a")];

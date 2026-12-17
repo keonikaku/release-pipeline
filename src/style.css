@@ -462,12 +462,23 @@ p {
    vertical padding makes each tap target taller than 24px, and the
    matching negative margin keeps the line where it would be without it. */
 /* A white line between the links (Iteration 2, Sprint 1, Keoni's call):
-   the near-white --txt, 1px, as tall as the link text. Off below 22rem,
-   where a wrapped link would start a line with a stray line at its left. */
-@media (min-width: 22rem) {
+   the near-white --txt, 1px, as tall as the link text. Below 30rem the
+   spacing tightens so the three links, "Back to summary" included, stay
+   on one line at phone widths; below the width where even that wraps
+   (23rem, 368px) the lines go, so a wrapped link never starts a line
+   with a stray line at its left. */
+@media (min-width: 23rem) {
 	.footer-nav li + li {
 		border-left: 1px solid var(--txt);
 		padding-left: 20px;
+	}
+}
+@media (min-width: 23rem) and (max-width: 30rem) {
+	.footer-nav {
+		gap: 10px;
+	}
+	.footer-nav li + li {
+		padding-left: 10px;
 	}
 }
 .footer-nav a {
