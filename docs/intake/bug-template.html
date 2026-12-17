@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bug report template | release-pipeline</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>
+.tpl *{box-sizing:border-box}
+.tpl h1{font-size:1.4rem;letter-spacing:0;line-height:1.3;margin:0}
+.tpl h2{font-size:1.2rem;margin:2rem 0 .25rem}
+.tpl h3{font-size:1rem;margin:1.25rem 0 .25rem}
+.tpl label,.tpl legend{display:block;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:1.1rem;padding:0}
+.tpl fieldset{border:0;margin:0;padding:0}
+.tpl input,.tpl select,.tpl textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--muted-dim);border-radius:4px;padding:.55rem .6rem;font:inherit;margin-top:.3rem}
+.tpl textarea{min-height:6rem;resize:vertical}
+.tpl table{width:100%;border-collapse:collapse;margin-top:.5rem}
+.tpl th,.tpl td{border:1px solid var(--line);padding:.35rem;text-align:left;font-weight:400}
+.tpl th{font-weight:700;background:var(--panel)}
+.tpl p{margin:.25rem 0}
+.tpl dt{font-weight:700;margin-top:.6rem}
+.tpl dd{margin:.25rem 0}
+.tpl button{font:inherit;font-weight:600;border-radius:6px;padding:.55rem 1.1rem}
+.tpl button[disabled]{background:var(--line-soft);color:var(--muted-dim);border:1px solid var(--line);cursor:not-allowed}
+.tpl .band{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:0 0 1.5rem;padding:1rem}
+.tpl .badge{display:inline-block;border:1px solid var(--muted-dim);border-radius:4px;padding:0 .4rem;font-size:.75rem;color:var(--txt);margin-left:.5rem;vertical-align:middle}
+.tpl .sub{color:var(--muted);margin:.15rem 0 0;font-size:.9rem}
+.tpl .idbox{display:flex;align-items:center;gap:.5rem;font-weight:700}
+.tpl .idbox input{width:9rem;margin:0}
+.tpl .layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+.tpl .req::after{content:" *";color:#f85149}
+.tpl .tall{min-height:11rem}
+.tpl .side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem}
+.tpl .side h2{font-size:.95rem;margin:0 0 .25rem}
+.tpl .actions{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+.tpl .jump a{margin-right:1rem}
+@media (max-width:700px){.tpl .layout{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header id="site-header" class="site-header"></header>
+<main id="app" data-page="template" class="tpl">
+<header class="band"><div><h1>Bug report <span class="badge">Template, draft 4</span></h1>
+<p class="sub">One form per bug. Fields marked * are required.</p></div>
+<div class="idbox"><label class="req" for="id" style="margin:0">RP-</label><input id="id" name="id" required></div></header>
+<form onsubmit="return false">
+<div class="layout"><div class="main">
+<label class="req" for="title">Title</label><input id="title" name="title" required><label class="req" for="steps">Steps to reproduce</label><textarea id="steps" name="steps" class="tall" required></textarea><label for="expected">Expected behavior</label><textarea id="expected" name="expected"></textarea><label class="req" for="actual">Actual behavior</label><textarea id="actual" name="actual" required></textarea><label for="evidence">Evidence (link)</label><input id="evidence" name="evidence"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea>
+</div>
+<aside class="side"><h2>Details</h2>
+<label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>New</option><option>Triaged</option><option>In progress</option><option>Fixed</option><option>Verified</option><option>Closed</option><option>Reopened</option><option>Duplicate</option><option>Cannot reproduce</option><option>Won&#x27;t fix</option></select><label class="req" for="severity">Severity (1-4)</label><select id="severity" name="severity" required><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option></select><label class="req" for="release_blocking">Release-blocking</label><select id="release_blocking" name="release_blocking" required><option value=""></option><option>Yes</option><option>No</option></select><label class="req" for="date_found">Date found</label><input id="date_found" name="date_found" required><label for="owner">Owner</label><input id="owner" name="owner"><label for="version_seen">Version seen</label><input id="version_seen" name="version_seen"><label for="browser_device">Browser and device</label><input id="browser_device" name="browser_device"><label for="fix_pr_link">Fix PR link</label><input id="fix_pr_link" name="fix_pr_link"><label for="fixed_in_version">Fixed in version</label><input id="fixed_in_version" name="fixed_in_version">
+</aside></div>
+<div class="actions"><a href="field-guide.html#bug">Field guide</a><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
+</form>
+</main>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
