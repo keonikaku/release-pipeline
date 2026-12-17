@@ -410,9 +410,10 @@ p {
 /* The site footer (ST-010, slim since the body-links rework): the
    portfolio site's footer treatment, as on its home and QA pages. The
    build indicator (the version and the short commit) at the left, three
-   grey links at the right edge; one mono line at 12.5px, edge to edge
-   across the body's side padding. On a narrow screen the links wrap
-   under the build indicator and stay at the right edge. */
+   links at the right edge; one light mono line at 15px (Sprint 1 of
+   Iteration 2: bigger and lighter than the 12.5px regular it was), edge
+   to edge across the body's side padding. On a narrow screen the links
+   wrap under the build indicator and stay at the right edge. */
 .site-footer {
 	align-items: center;
 	border-top: 1px solid var(--line-soft);
@@ -420,7 +421,8 @@ p {
 	display: flex;
 	flex-wrap: wrap;
 	font-family: var(--mono);
-	font-size: 12.5px;
+	font-size: 15px;
+	font-weight: 300;
 	gap: 16px;
 	justify-content: space-between;
 	margin: 3.5rem -1.25rem 0;
@@ -436,19 +438,27 @@ p {
 .colophon .version,
 .colophon .commit {
 	font-family: var(--mono);
-	font-size: 12.5px;
+	font-size: 15px;
+}
+/* ST-083: the nav box itself goes to the right edge, and the links in
+   it lie against its right side, so a wrapped line of links stays at the
+   right edge on a phone instead of starting at the left. */
+.site-footer nav {
+	margin-left: auto;
 }
 .footer-nav {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 18px;
+	gap: 20px;
+	justify-content: flex-end;
 	list-style: none;
 	margin: 0 0 0 auto;
 	padding: 0;
 }
 /* Footer chrome, out of the link colour rule's scope (ST-038), like the
-   header's nav links (ST-043): muted grey, white on hover, never
-   underlined. The near-white focus outline is the global one. The
+   header's nav links (ST-043): never underlined, white on hover. Since
+   Sprint 1 of Iteration 2 the footer's links are the link blue, the
+   colour of the header's name (Keoni's call), where they were grey. The near-white focus outline is the global one. The
    vertical padding makes each tap target taller than 24px, and the
    matching negative margin keeps the line where it would be without it. */
 .footer-nav a {
@@ -458,7 +468,7 @@ p {
 }
 .footer-nav a,
 .footer-nav a:visited {
-	color: var(--muted);
+	color: var(--link);
 	text-decoration: none;
 }
 .footer-nav a:hover {

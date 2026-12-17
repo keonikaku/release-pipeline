@@ -25,8 +25,10 @@ narrows that. Since ST-043 the header's four nav links (LinkedIn,
 Contact, QA, RM) are muted grey (`#8b9bb0`), white on hover and not
 underlined, matching the portfolio header; that is this scope at work,
 not an exception, so neither the rule nor its check changed. Since the
-body-links rework the footer's three links are grey the same way, as on
-the portfolio site's footer, and for the same reason. The header's name
+body-links rework the footer's three links were grey the same way, as on
+the portfolio site's footer; since Sprint 1 of Iteration 2 (Keoni's call,
+2026-12-16) they use the link colour, like the header's name, not
+underlined. Still chrome, still out of the rule's scope. The header's name
 link is still styled `#4fd1ff` and underlined, by choice, not because
 the rule requires it. The "nothing else may use it" half is
 unaffected: a non-link element inside the header or footer still may not

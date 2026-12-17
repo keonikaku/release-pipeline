@@ -1734,6 +1734,53 @@ test.describe("the gate set page", () => {
 	   target of at least 24px square. A fixed header adds nothing to the
 	   page's scroll width, so this measures the links themselves. Not
 	   @smoke: a rolled-back build still has the old, too-wide header. */
+	/* ST-083 and the Iteration 2 footer restyle: on every page and at phone
+	   and laptop widths, the footer's last link ends at the footer's right
+	   edge, the page does not scroll sideways, and the links are the link
+	   blue at 15px or more. Not @smoke: an older build's footer is grey and
+	   small, and a rollback to it must still pass. */
+	test("keeps the footer links at the right edge in the link blue", async ({
+		page,
+	}) => {
+		test.skip(!expectSiteHeader, siteHeaderSkipReason);
+
+		for (const width of [320, 375, 1280]) {
+			await page.setViewportSize({ width, height: 800 });
+			for (const path of sitePages) {
+				await page.goto(path);
+				const found = await page.locator("footer").evaluate((node) => {
+					const style = getComputedStyle(node);
+					const links = [...node.querySelectorAll("nav a")];
+					const last = links.at(-1)?.getBoundingClientRect();
+					return {
+						edge:
+							node.getBoundingClientRect().right -
+							Number.parseFloat(style.paddingRight),
+						lastRight: last?.right ?? -1,
+						colour: getComputedStyle(links[0] as Element).color,
+						size: Number.parseFloat(style.fontSize),
+						scrollWidth: document.documentElement.scrollWidth,
+					};
+				});
+				const where = `${path} at ${width}px`;
+				expect(
+					Math.abs(found.lastRight - found.edge),
+					`${where}: last footer link is off the right edge`,
+				).toBeLessThanOrEqual(1);
+				expect(found.colour, `${where}: footer link colour`).toBe(
+					"rgb(79, 209, 255)",
+				);
+				expect(found.size, `${where}: footer text size`).toBeGreaterThanOrEqual(
+					15,
+				);
+				expect(
+					found.scrollWidth,
+					`${where}: page scrolls sideways`,
+				).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+
 	test("fits the site header inside a phone screen", async ({ page }) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
@@ -1942,23 +1989,28 @@ test.describe("the gate set page", () => {
 
 			/* ST-043: the four nav links are grey (--muted, #8b9bb0) at
 			   rest and near-white (--txt, #eef2f7) on hover, never
-			   underlined. Since the body-links rework so are the footer's
-			   three, the same chrome treatment as the portfolio footer. */
+			   underlined. The footer's three links (and the first, the way
+			   between the pages) are the same chrome but, since Iteration 2
+			   Sprint 1, the link blue at rest, near-white on hover, never
+			   underlined (Keoni's call, 2026-12-16). */
 			if (expectUnifiedHeader) {
 				const footerFirst = path === "./" ? "detail-link" : "landing-link";
-				for (const id of [
-					...HEADER_LINKS.map((link) => link.id),
+				const chrome = [
+					...HEADER_LINKS.map((link) => [link.id, NAV_REST_RGB] as const),
 					...(expectBodyLinks
-						? [footerFirst, ...FOOTER_LINKS.map((link) => link.id)]
+						? [footerFirst, ...FOOTER_LINKS.map((link) => link.id)].map(
+								(id) => [id, LINK_RGB] as const,
+							)
 						: []),
-				]) {
+				];
+				for (const [id, rest] of chrome) {
 					await page.mouse.move(0, 400);
 					const at = (link: string) =>
 						page.getByTestId(link).evaluate((a) => {
 							const style = getComputedStyle(a);
 							return [style.color, style.textDecorationLine];
 						});
-					expect(await at(id)).toEqual([NAV_REST_RGB, "none"]);
+					expect(await at(id)).toEqual([rest, "none"]);
 					await page.getByTestId(id).hover();
 					expect(await at(id)).toEqual([NAV_HOVER_RGB, "none"]);
 				}
