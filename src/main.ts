@@ -415,7 +415,7 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 	{
 		id: "join",
 		title: "Join the team",
-		text: "If you would like to join our team, please visit our onboarding page.",
+		text: "If you would like to join our team, please visit the onboarding page.",
 		links: [
 			{
 				id: "lead-onboarding-link",
