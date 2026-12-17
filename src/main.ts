@@ -31,7 +31,9 @@ import {
 	evidenceFor,
 	fileUrl,
 	REPO,
+	type ReleaseReviews,
 	releaseUrl,
+	withReleaseReviews,
 } from "./evidence";
 
 /** When a gate runs. `pull-request` gates have nothing to check on a push. */
@@ -3106,6 +3108,9 @@ export function renderFooter(
    from CHANGELOG.md. */
 declare const __BUILD__: BuildId;
 declare const __RELEASES__: readonly Release[];
+/* And the release pull requests' review record, read from the GitHub API
+   (ST-053). null only outside a build: a dev server or a unit test. */
+declare const __RELEASE_REVIEWS__: ReleaseReviews | null;
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -3141,7 +3146,7 @@ if (root && pageName === "template") {
 	renderDetail(root, {
 		gates: GATES,
 		releases: __RELEASES__,
-		evidence: EVIDENCE,
+		evidence: withReleaseReviews(EVIDENCE, __RELEASE_REVIEWS__),
 		live: {
 			build: __BUILD__,
 			read: () => readServerBuild(fetch.bind(window)),

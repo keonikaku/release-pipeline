@@ -9,7 +9,12 @@ import {
 	LINK_RGB_CHANNELS,
 	scanBuiltFile,
 } from "../src/design-rules";
-import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
+import {
+	EVIDENCE,
+	type EvidenceSection,
+	REPO,
+	UNAPPROVED_RELEASES_LINK,
+} from "../src/evidence";
 import {
 	BYLINE,
 	DEPLOYMENT_RULES,
@@ -384,6 +389,15 @@ const detailLinkText = expectFooterWords
    and unset means expect the paragraph. */
 const expectOnboardingLink =
 	expectWorkflowInline && process.env.EXPECT_ONBOARDING_LINK !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-053): 0 when that build's Honest limits have no generated
+   entry counting the release pull requests' approving reviews (v0.21.0
+   and earlier, which say by hand that release pull requests are approved).
+   Its marker is <meta name="release-pipeline:feature"
+   content="release-review-counts" /> in detail.html. Unset in the e2e
+   gate, and unset means expect the entry. */
+const expectReleaseReviewCounts =
+	expectOnboardingLink && process.env.EXPECT_RELEASE_REVIEW_COUNTS !== "0";
 const currentLead = LEAD_SECTIONS.filter(
 	({ id }) => expectOnboardingLink || id !== "join",
 );
@@ -2708,9 +2722,16 @@ test.describe("the gate set page", () => {
 
 		const sections: readonly EvidenceSection[] = ["rollback", "proof", "limit"];
 		for (const section of sections) {
-			const expected = EVIDENCE.filter(
-				(entry) => entry.section === section,
-			).flatMap((entry) => entry.links.map((link) => asBuilt(link.href)));
+			const generated =
+				section === "limit" && expectReleaseReviewCounts
+					? [asBuilt(UNAPPROVED_RELEASES_LINK.href)]
+					: [];
+			const expected = [
+				...EVIDENCE.filter((entry) => entry.section === section).flatMap(
+					(entry) => entry.links.map((link) => asBuilt(link.href)),
+				),
+				...generated,
+			];
 			expect(expected.length).toBeGreaterThan(0);
 
 			const shown = await page
@@ -2725,6 +2746,44 @@ test.describe("the gate set page", () => {
 				expect(href.startsWith(`${builtRepo}/`)).toBe(true);
 			}
 		}
+	});
+
+	/* ST-053: the release pull requests' review counts are generated from
+	   the GitHub API at build time, never typed. The last honest limit
+	   states them; its counts add up, and every pull request it names as
+	   unreviewed is a number. The numbers themselves come from the build,
+	   so only their shape is checked here. A build from before
+	   (EXPECT_RELEASE_REVIEW_COUNTS=0) has no such entry. */
+	test("counts the release pull requests' approving reviews @smoke", async ({
+		page,
+	}) => {
+		test.skip(
+			!expectReleaseReviewCounts,
+			"the build predates the release review counts",
+		);
+
+		await page.goto(detail);
+
+		const entry = page
+			.getByTestId("evidence-limit")
+			.locator(":scope > li")
+			.last();
+		const text = (await entry.locator("p").nth(1).textContent()) ?? "";
+		const match =
+			/^(\d+) release pull requests?, authored by the release App, (?:has|have) been merged: (\d+) with an approving review and (\d+) with none(?:, pull requests? ([\d, and]+))?\. Counted from the GitHub API when this page was built\.$/.exec(
+				text,
+			);
+		expect(match, text).not.toBeNull();
+		const [, total, approved, none, named] = match ?? [];
+		expect(Number(approved) + Number(none)).toBe(Number(total));
+		expect(named?.match(/\d+/g)?.length ?? 0).toBe(Number(none));
+		await expect(entry).toHaveAttribute("data-tag", "observed");
+		await expect(
+			entry.getByRole("link", { name: UNAPPROVED_RELEASES_LINK.text }),
+		).toHaveAttribute("href", asBuilt(UNAPPROVED_RELEASES_LINK.href));
+		await expect(page.getByTestId("evidence-limit")).not.toContainText(
+			"merged without a bypass",
+		);
 	});
 
 	/* The page's claim is that what is served is what was tested. Anything
