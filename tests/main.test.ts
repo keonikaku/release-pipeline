@@ -260,7 +260,7 @@ describe("renderLanding", () => {
 			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team.",
 			"The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
 			"Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
-			"If you would like to join our team, please visit: Welcome to the scrum team",
+			"If you would like to join our team, please visit our onboarding page.",
 			"See the full process of my release workflow:",
 		]);
 		expect(paragraphs).toEqual(LEAD_SECTIONS.map(({ text }) => text));
@@ -305,7 +305,7 @@ describe("renderLanding", () => {
 		expect(linksIn("join")).toEqual([
 			{
 				id: "lead-onboarding-link",
-				text: "Welcome to the scrum team",
+				text: "onboarding page",
 				href: "onboarding.html",
 				target: null,
 			},
