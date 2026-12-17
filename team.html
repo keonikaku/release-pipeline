@@ -52,6 +52,13 @@
          v0.18.1 and earlier have none of them. Do not rename it or
          reorder its attributes. -->
     <meta name="release-pipeline:feature" content="body-links" />
+    <!-- Contract with deploy.yml (Iteration 2, Sprint 1): the rollback
+         smoke greps the stored build's six pages for this exact tag to
+         decide whether the footer's links read "Details", "Runbook" and
+         "Releases" (with a white line between them) or, in v0.19.1 and
+         earlier, "The detail", "Release runbook" and "Releases". Do not
+         rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="footer-words" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
