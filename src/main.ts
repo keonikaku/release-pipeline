@@ -417,7 +417,7 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 	{
 		id: "workflow",
 		title: "The release workflow",
-		text: "See the full process, drawn from ITIL 4, in our release workflow.",
+		text: "See the full process, my own release process, in our release workflow.",
 		links: [LEAD_LINK],
 	},
 ];
