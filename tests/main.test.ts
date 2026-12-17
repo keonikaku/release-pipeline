@@ -1545,7 +1545,7 @@ describe("renderFooter", () => {
 	const rest = [
 		{
 			id: "release-doc-link",
-			text: "Release runbook",
+			text: "Runbook",
 			href: `${REPO}/blob/main/docs/RELEASE.md`,
 		},
 		{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
@@ -1558,7 +1558,7 @@ describe("renderFooter", () => {
 			{ id: "detail-link", text: DETAIL_LINK_TEXT, href: "detail.html" },
 			...rest,
 		]);
-		expect(DETAIL_LINK_TEXT).toBe("The detail");
+		expect(DETAIL_LINK_TEXT).toBe("Details");
 		expect(DETAIL_HREF).toBe("detail.html");
 		expect(
 			FOOTER_LINKS.map(({ id, text, href }) => ({ id, text, href })),

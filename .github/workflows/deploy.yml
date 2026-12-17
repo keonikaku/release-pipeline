@@ -394,6 +394,14 @@ jobs:
       # lead and footer. Renaming it makes a new build look like v0.18.1,
       # so smoke fails on every deploy of a build that has it, with the
       # notice naming it.
+      # The same again for the footer words (Iteration 2, Sprint 1): the
+      # footer's links read "Details", "Runbook" and "Releases". v0.19.1
+      # and earlier read "The detail", "Release runbook" and "Releases".
+      # Its marker is <meta name="release-pipeline:feature"
+      # content="footer-words" /> in all six pages. Without it the specs
+      # expect the old words. Renaming it makes a new build look old, so
+      # smoke fails on every deploy of a build that has it, with the
+      # notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -529,6 +537,12 @@ jobs:
             echo "expect_body_links=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the body links (the three-paragraph lead and the slim footer); the lead and the footer are checked against v0.18.1's shape instead."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="footer-words"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html stored-site/team.html stored-site/workflow.html 2>/dev/null | wc -l)" -eq 6 ]; then
+            echo "expect_footer_words=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_footer_words=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the footer words (Details, Runbook, Releases); the footer is checked against v0.19.1's wording instead."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -580,6 +594,7 @@ jobs:
           EXPECT_TEAM_WORKFLOW: ${{ steps.features.outputs.expect_team_workflow }}
           EXPECT_DEPLOYMENT_PIPELINE: ${{ steps.features.outputs.expect_deployment_pipeline }}
           EXPECT_BODY_LINKS: ${{ steps.features.outputs.expect_body_links }}
+          EXPECT_FOOTER_WORDS: ${{ steps.features.outputs.expect_footer_words }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

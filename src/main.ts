@@ -416,7 +416,7 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 
 /* The footer's way between the pages (ST-010): to the detail page on the
    landing page, back to the landing page on every other page. */
-export const DETAIL_LINK_TEXT = "The detail";
+export const DETAIL_LINK_TEXT = "Details";
 export const LANDING_LINK_TEXT = "Back to summary";
 
 /* The footer's other two links (ST-010), each to the real thing on
@@ -428,7 +428,7 @@ export const FOOTER_LINKS: readonly (EvidenceLink & {
 })[] = [
 	{
 		id: "release-doc-link",
-		text: "Release runbook",
+		text: "Runbook",
 		href: fileUrl("docs/RELEASE.md"),
 	},
 	{ id: "releases-link", text: "Releases", href: `${REPO}/releases` },
@@ -2555,7 +2555,7 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
  * indicator (ST-036 drops the owner name and the copyright line from every
  * footer, on both sites, but keeps the commit next to the version). At the
  * right edge, three grey links, like the footer on the portfolio site's
- * home and QA pages: the detail page from the landing page ("The detail")
+ * home and QA pages: the detail page from the landing page ("Details")
  * or the way back from every other page ("Back to summary"), then the
  * runbook and the releases. The team, the workflow, the deployment
  * pipeline, the deployment rules and the repository are linked from the

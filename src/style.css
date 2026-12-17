@@ -461,6 +461,15 @@ p {
    colour of the header's name (Keoni's call), where they were grey. The near-white focus outline is the global one. The
    vertical padding makes each tap target taller than 24px, and the
    matching negative margin keeps the line where it would be without it. */
+/* A white line between the links (Iteration 2, Sprint 1, Keoni's call):
+   the near-white --txt, 1px, as tall as the link text. Off below 22rem,
+   where a wrapped link would start a line with a stray line at its left. */
+@media (min-width: 22rem) {
+	.footer-nav li + li {
+		border-left: 1px solid var(--txt);
+		padding-left: 20px;
+	}
+}
 .footer-nav a {
 	display: inline-block;
 	margin: -4px 0;

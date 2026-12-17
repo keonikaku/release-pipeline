@@ -352,6 +352,19 @@ const builtFlowchartLink = {
    implies it. */
 const expectBodyLinks =
 	expectDeploymentPipeline && process.env.EXPECT_BODY_LINKS !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Iteration 2, Sprint 1): 0 when that build's footer reads "The
+   detail", "Release runbook" and "Releases" (v0.19.1 and earlier) rather
+   than "Details", "Runbook" and "Releases". Its marker is <meta
+   name="release-pipeline:feature" content="footer-words" /> in all six
+   pages. Unset in the e2e gate, and unset means expect the new words. */
+const expectFooterWords =
+	expectBodyLinks && process.env.EXPECT_FOOTER_WORDS !== "0";
+const LEGACY_DETAIL_LINK_TEXT = "The detail";
+const LEGACY_RUNBOOK_TEXT = "Release runbook";
+const detailLinkText = expectFooterWords
+	? DETAIL_LINK_TEXT
+	: LEGACY_DETAIL_LINK_TEXT;
 /* Every link in the lead, in reading order. */
 const LEAD_LINKS = LEAD_SECTIONS.flatMap(({ links }) => links);
 /* v0.18.0's footer link to the workflow page, dropped since. */
@@ -397,6 +410,10 @@ const builtFooterLinks = (
 	expectBodyLinks ? FOOTER_LINKS : [LEGACY_REPO_LINK, ...FOOTER_LINKS]
 ).map((link) => ({
 	...link,
+	text:
+		!expectFooterWords && link.id === "release-doc-link"
+			? LEGACY_RUNBOOK_TEXT
+			: link.text,
 	href: asBuilt(link.href),
 }));
 
@@ -982,7 +999,7 @@ test.describe("the gate set page", () => {
 			href: LANDING_HREF,
 		};
 		for (const [path, first] of [
-			["./", { id: "detail-link", text: DETAIL_LINK_TEXT, href: DETAIL_HREF }],
+			["./", { id: "detail-link", text: detailLinkText, href: DETAIL_HREF }],
 			[DETAIL_HREF, back],
 			/* ST-023: the flowchart page's footer starts with the way back. */
 			...(expectFlowchartPage ? [[FLOWCHART_HREF, back] as const] : []),
