@@ -17,6 +17,7 @@ import {
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
 	EPIC_TEMPLATE_HREF,
+	FIELD_GUIDE_HREF,
 	FLOW_BYPASS_TEXT,
 	FLOW_KEY,
 	FLOW_STEPS,
@@ -42,6 +43,8 @@ import {
 	type LiveCheck,
 	laneCentre,
 	NOT_BUILT,
+	ONBOARDING_INDEX,
+	ONBOARDING_INDEX_TITLE,
 	ONBOARDING_SECTIONS,
 	ONBOARDING_SUMMARY,
 	ONBOARDING_TITLE,
@@ -2045,7 +2048,10 @@ describe("renderOnboardingPage", () => {
 		).toBe(ONBOARDING_SUMMARY);
 		expect(
 			[...root.querySelectorAll("h2")].map((h2) => h2.textContent),
-		).toEqual(ONBOARDING_SECTIONS.map((section) => section.title));
+		).toEqual([
+			...ONBOARDING_SECTIONS.map((section) => section.title),
+			ONBOARDING_INDEX_TITLE,
+		]);
 		expect(ONBOARDING_SECTIONS.map((section) => section.id)).toEqual([
 			"welcome",
 			"planning",
@@ -2100,7 +2106,28 @@ describe("renderOnboardingPage", () => {
 		expect(hrefs("onboarding-story-link")).toBe(STORY_TEMPLATE_HREF);
 		expect(hrefs("onboarding-epic-link")).toBe(EPIC_TEMPLATE_HREF);
 		expect(
-			root.querySelectorAll("[data-testid^='onboarding-'][href]"),
+			root.querySelectorAll(
+				"[data-testid^='onboarding-bug'][href], [data-testid^='onboarding-story'][href], [data-testid^='onboarding-epic'][href]",
+			),
 		).toHaveLength(3);
+	});
+
+	it("ends with an index of the team and the three templates", () => {
+		renderOnboardingPage(root);
+
+		const items = [
+			...root.querySelectorAll("[data-testid='onboarding-index'] a"),
+		];
+		expect(items.map((a) => a.getAttribute("href"))).toEqual([
+			TEAM_HREF,
+			BUG_TEMPLATE_HREF,
+			STORY_TEMPLATE_HREF,
+			EPIC_TEMPLATE_HREF,
+			FIELD_GUIDE_HREF,
+		]);
+		expect(ONBOARDING_INDEX).toHaveLength(5);
+		expect([...root.querySelectorAll("h2")].at(-1)?.textContent).toBe(
+			ONBOARDING_INDEX_TITLE,
+		);
 	});
 });
