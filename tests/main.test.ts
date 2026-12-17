@@ -65,6 +65,7 @@ import {
 	TITLE,
 	versionLabel,
 	WORKFLOW_HREF,
+	WORKFLOW_INLINE_ID,
 	WORKFLOW_LEGEND,
 	WORKFLOW_LINES,
 	WORKFLOW_STEPS,
@@ -207,7 +208,7 @@ describe("renderLanding", () => {
 		document.body.append(root);
 	});
 
-	it("renders the intro and nothing else: one h1, the lead's three sections", () => {
+	it("renders the intro and nothing else: one h1, the lead's four sections", () => {
 		renderLanding(root);
 
 		expect(
@@ -217,8 +218,13 @@ describe("renderLanding", () => {
 		   the only sections and the only h2s. */
 		expect(
 			[...root.querySelectorAll("h2")].map((node) => node.textContent),
-		).toEqual(["How we work in sprints", "The go/no-go gate", "How we deploy"]);
-		expect(root.querySelectorAll("section")).toHaveLength(3);
+		).toEqual([
+			"How we work in sprints",
+			"The go/no-go gate",
+			"How we deploy",
+			"The release workflow",
+		]);
+		expect(root.querySelectorAll("section")).toHaveLength(4);
 		for (const section of root.querySelectorAll("section")) {
 			expect(section.closest("[data-testid='lead']")).not.toBeNull();
 			const heading = section.querySelector("h2");
@@ -237,9 +243,10 @@ describe("renderLanding", () => {
 			(node) => node.textContent,
 		);
 		expect(paragraphs).toEqual([
-			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team, and see the full process, drawn from ITIL 4, in our release workflow.",
+			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team.",
 			"The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
 			"Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
+			"See the full process of my release workflow:",
 		]);
 		expect(paragraphs).toEqual(LEAD_SECTIONS.map(({ text }) => text));
 		expect(root.querySelector("[data-testid='byline']")?.textContent).toBe(
@@ -271,6 +278,8 @@ describe("renderLanding", () => {
 				href: "team.html",
 				target: null,
 			},
+		]);
+		expect(linksIn("workflow")).toEqual([
 			{
 				id: LEAD_LINK.id,
 				text: "release workflow",
@@ -312,6 +321,41 @@ describe("renderLanding", () => {
 				expect(text.split(words)).toHaveLength(2);
 			}
 		}
+	});
+
+	/* Iteration 2, Sprint 1: the lead's last paragraph, "The release
+	   workflow", opens the swim-lane under itself. Collapsed at first; a
+	   click draws it and opens it, a second closes it; a modified click
+	   is left to the browser; the page link appears with the drawing. */
+	it("opens and closes the release workflow under its paragraph", () => {
+		renderLanding(root);
+		const link = root.querySelector<HTMLAnchorElement>(
+			`[data-testid='${LEAD_LINK.id}']`,
+		);
+		const panel = root.querySelector<HTMLElement>(`#${WORKFLOW_INLINE_ID}`);
+		expect(link?.getAttribute("aria-expanded")).toBe("false");
+		expect(link?.getAttribute("aria-controls")).toBe(WORKFLOW_INLINE_ID);
+		expect(panel?.hidden).toBe(true);
+		expect(panel?.childElementCount).toBe(0);
+
+		link?.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+		expect(panel?.hidden).toBe(false);
+		expect(link?.getAttribute("aria-expanded")).toBe("true");
+		expect(panel?.querySelectorAll(".wf-step").length).toBeGreaterThan(0);
+		expect(
+			panel
+				?.querySelector("[data-testid='lead-workflow-page-link']")
+				?.getAttribute("href"),
+		).toBe("workflow.html");
+
+		link?.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }));
+		expect(panel?.hidden).toBe(true);
+		expect(link?.getAttribute("aria-expanded")).toBe("false");
+
+		link?.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, button: 0, ctrlKey: true }),
+		);
+		expect(panel?.hidden).toBe(true);
 	});
 
 	it("links words in order, after the link before, and skips words it cannot find", () => {
@@ -363,6 +407,7 @@ describe("renderLanding", () => {
 		);
 		expect(LEAD_SECTIONS[1]?.text).toContain("go/no-go approval");
 		expect(LEAD_SECTIONS[2]?.text).toContain("automated checks");
+		expect(LEAD_SECTIONS[3]?.text).toContain("release workflow");
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
@@ -993,7 +1038,7 @@ describe("renderDetail", () => {
 		renderLanding(root);
 		renderLanding(root);
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
-		expect(root.querySelectorAll("section")).toHaveLength(3);
+		expect(root.querySelectorAll("section")).toHaveLength(4);
 	});
 
 	/* The page goes on a resume. These must never appear in it. The word is

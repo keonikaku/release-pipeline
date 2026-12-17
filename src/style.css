@@ -165,6 +165,15 @@ p {
 	font-size: 1.125rem;
 	margin: 0;
 }
+/* The landing page's collapsible swim-lane (Iteration 2, Sprint 1): the
+   workflow page's legend and board, under the last paragraph, the board
+   scrolling sideways inside the column. */
+.faq-workflow {
+	margin-top: 1rem;
+}
+.faq-workflow-page {
+	margin-top: 0.75rem;
+}
 .summary,
 .freeze {
 	color: var(--muted);

@@ -360,13 +360,35 @@ const expectBodyLinks =
    pages. Unset in the e2e gate, and unset means expect the new words. */
 const expectFooterWords =
 	expectBodyLinks && process.env.EXPECT_FOOTER_WORDS !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Iteration 2, Sprint 1): 0 when that build's lead is three
+   headed paragraphs, "release workflow" closing the first (v0.19.1 and
+   earlier), rather than four, the last opening the swim-lane in place.
+   Its marker is <meta name="release-pipeline:feature"
+   content="workflow-inline" /> in all six pages. Unset in the e2e gate,
+   and unset means expect the four. */
+const expectWorkflowInline =
+	expectBodyLinks && process.env.EXPECT_WORKFLOW_INLINE !== "0";
 const LEGACY_DETAIL_LINK_TEXT = "The detail";
 const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
 	? DETAIL_LINK_TEXT
 	: LEGACY_DETAIL_LINK_TEXT;
 /* Every link in the lead, in reading order. */
-const LEAD_LINKS = LEAD_SECTIONS.flatMap(({ links }) => links);
+const leadSections = expectWorkflowInline
+	? LEAD_SECTIONS
+	: [
+			{
+				...(LEAD_SECTIONS[0] as (typeof LEAD_SECTIONS)[number]),
+				text: `${LEAD_SECTIONS[0]?.text.replace(
+					" Meet the team.",
+					"",
+				)} Meet the team, and see the full process, drawn from ITIL 4, in our release workflow.`,
+				links: [...(LEAD_SECTIONS[0]?.links ?? []), LEAD_LINK],
+			},
+			...LEAD_SECTIONS.slice(1, 3),
+		];
+const LEAD_LINKS = leadSections.flatMap(({ links }) => links);
 /* v0.18.0's footer link to the workflow page, dropped since. */
 const LEGACY_WORKFLOW_LINK = {
 	id: "workflow-link",
@@ -476,12 +498,12 @@ const expectBuiltLead = async (page: Page): Promise<void> => {
 		return;
 	}
 	await expect(lead.getByRole("heading", { level: 2 })).toHaveText(
-		LEAD_SECTIONS.map(({ title }) => title),
+		leadSections.map(({ title }) => title),
 	);
 	await expect(lead.locator("p")).toHaveText(
-		LEAD_SECTIONS.map(({ text }) => text),
+		leadSections.map(({ text }) => text),
 	);
-	for (const { title, text, links } of LEAD_SECTIONS) {
+	for (const { title, text, links } of leadSections) {
 		const region = lead.getByRole("region", { name: title, exact: true });
 		await expect(region.locator("p")).toHaveText(text);
 		await expect(region.getByRole("link")).toHaveText(
@@ -927,7 +949,7 @@ test.describe("the gate set page", () => {
 		/* No section headings on the landing page, but for the lead's
 		   three since the body-links rework. */
 		await expect(page.getByRole("heading", { level: 2 })).toHaveText(
-			expectBodyLinks ? LEAD_SECTIONS.map(({ title }) => title) : [],
+			expectBodyLinks ? leadSections.map(({ title }) => title) : [],
 		);
 		await page.getByTestId("detail-link").click();
 		await expect(page).toHaveURL(/\/detail\.html$/);
@@ -1630,7 +1652,15 @@ test.describe("the gate set page", () => {
 			],
 		] as const) {
 			await page.goto("./");
-			await link.click();
+			let target = link;
+			if (href === WORKFLOW_HREF && expectWorkflowInline) {
+				/* Iteration 2, Sprint 1: the lead's link opens the drawing in
+				   place; the full page is one more click away. */
+				await link.click();
+				await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
+				target = page.getByTestId("lead-workflow-page-link");
+			}
+			await target.click();
 			await expect(page).toHaveURL(new RegExp(`/${href.replace(".", "\\.")}$`));
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 			await expect(page).toHaveTitle(`${title} | release-pipeline`);
@@ -1751,6 +1781,40 @@ test.describe("the gate set page", () => {
 	   target of at least 24px square. A fixed header adds nothing to the
 	   page's scroll width, so this measures the links themselves. Not
 	   @smoke: a rolled-back build still has the old, too-wide header. */
+	/* Iteration 2, Sprint 1: the release workflow is the lead's last
+	   paragraph and its link opens the swim-lane in place. Collapsed at
+	   first, open on a click, closed on a second, open on the fragment,
+	   and the page not scrolling sideways at phone and laptop sizes with it
+	   open. Not @smoke: older builds have no panel. */
+	test("opens the release workflow in place on the landing page", async ({
+		page,
+	}) => {
+		test.skip(!expectWorkflowInline, "the build predates the inline workflow");
+
+		for (const width of [375, 1280]) {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto("./");
+			const link = page.getByTestId(LEAD_LINK.id);
+			const panel = page.getByTestId("lead-workflow-panel");
+			await expect(link).toHaveAttribute("aria-expanded", "false");
+			await expect(panel).toBeHidden();
+			await link.click();
+			await expect(link).toHaveAttribute("aria-expanded", "true");
+			await expect(panel).toBeVisible();
+			await expect(panel.locator(".wf-step")).not.toHaveCount(0);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth),
+				`landing at ${width}px scrolls sideways with the workflow open`,
+			).toBeLessThanOrEqual(width);
+			await link.click();
+			await expect(panel).toBeHidden();
+			await expect(link).toHaveAttribute("aria-expanded", "false");
+		}
+
+		await page.goto("./#release-workflow");
+		await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
+	});
+
 	/* ST-083 and the Iteration 2 footer restyle: on every page and at phone
 	   and laptop widths, the footer's last link ends at the footer's right
 	   edge, the page does not scroll sideways, and the links are the link
