@@ -2335,7 +2335,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		id: "welcome",
 		title: "Welcome",
 		paragraphs: [
-			"Welcome to the team. You might be a person or an AI agent. Either way, you are joining a scrum team that works in short sprints and ships one release at a time. Keoni is our product owner and release manager. He sets the goal for each sprint, decides what matters most in the backlog, and approves every release before it reaches production.",
+			"Welcome to the team. You might be a person or an AI agent. Either way, you are joining a scrum team that works in short sprints and ships one release at a time. Keoni is our release manager. He also holds the product owner and stakeholder roles until our team expands. He sets the goal for each sprint, decides what matters most in the backlog, and approves every release before it reaches production.",
 			"Use your first day to read, not to ship. Read this page from top to bottom, open the three templates linked below, and take any questions to Keoni. Nobody expects you to know the tools yet.",
 		],
 		links: [],
