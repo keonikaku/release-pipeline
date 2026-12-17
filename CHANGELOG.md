@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.0](https://github.com/keonikaku/rm/compare/v0.19.1...v0.20.0) (2026-12-17)
+
+
+### Features
+
+* footer restyle with the words Details, Runbook, Releases and white dividers, links kept at the right edge on a phone (ST-083) ([#76](https://github.com/keonikaku/rm/issues/76)) ([cc140a8](https://github.com/keonikaku/rm/commit/cc140a85e93fab05080f3dcb29d1d54195e08265))
+* release workflow as the landing page's last paragraph, opening the swim-lane in place (ST-089) ([#77](https://github.com/keonikaku/rm/issues/77)) ([84878b2](https://github.com/keonikaku/rm/commit/84878b2bb242f7911a5786c22478b0bd02a56266))
+
 ## [0.19.1](https://github.com/keonikaku/rm/compare/v0.19.0...v0.19.1) (2026-12-16)
 
 
