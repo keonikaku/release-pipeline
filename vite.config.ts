@@ -112,6 +112,7 @@ export default defineConfig({
 				"bug-template": "docs/intake/bug-template.html",
 				"story-template": "docs/intake/story-template.html",
 				"epic-template": "docs/intake/epic-template.html",
+				"template-rules": "docs/intake/rules.html",
 			},
 		},
 	},

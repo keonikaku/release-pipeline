@@ -2,48 +2,50 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Epic template</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;background:#111;color:#e8e8e8;max-width:44rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:2rem 0 .25rem}.sub{color:#999;margin:.25rem 0 1.5rem}
-.badge{display:inline-block;border:1px solid #777;border-radius:4px;padding:0 .4rem;font-size:.75rem;color:#bbb;margin-left:.5rem;vertical-align:middle}
-label,legend{display:block;font-weight:700;margin-top:1.1rem}.req::after{content:" *"}
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:64rem;margin:0 auto;padding:0 1rem 3rem}
+h1{font-size:1.4rem;margin:0}
+h2{font-size:1.2rem;margin:2rem 0 .25rem}
+h3{font-size:1rem;margin:1.25rem 0 .25rem}
+a{color:#58a6ff}
+label,legend{display:block;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:#8b949e;margin-top:1.1rem;padding:0}
 fieldset{border:0;margin:0;padding:0}
-.hint{color:#999;font-size:.85rem;font-weight:400;display:block}
-input,select,textarea{width:100%;box-sizing:border-box;background:#1c1c1c;color:#e8e8e8;border:1px solid #555;border-radius:4px;padding:.5rem;font:inherit;margin-top:.3rem}
-textarea{min-height:4.5rem}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.three label{margin-top:.5rem}
-table{width:100%;border-collapse:collapse;margin-top:.5rem}th,td{border:1px solid #444;padding:.35rem;text-align:left;font-weight:400}th{font-weight:700}td input,td select{margin:0}
-.rules{margin-top:2rem;border-top:1px solid #333;padding-top:1rem}.rules p,.rules li{color:#d0d0d0}.rules dt{font-weight:700;margin-top:.6rem}.rules dd{margin:0}
-p.note{margin-top:2rem;color:#999;font-size:.85rem;border-top:1px solid #333;padding-top:1rem}
-a{color:#7ab7ff}
+input,select,textarea{width:100%;background:#0d1117;color:#e6edf3;border:1px solid #484f58;border-radius:4px;padding:.55rem .6rem;font:inherit;margin-top:.3rem}
+textarea{min-height:6rem;resize:vertical}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}
+th,td{border:1px solid #30363d;padding:.35rem;text-align:left;font-weight:400}
+th{font-weight:700;background:#161b22}
+p{margin:.25rem 0}
+dt{font-weight:700;margin-top:.6rem}
+dd{margin:.25rem 0;color:#c9d1d9}
+button{font:inherit;font-weight:600;border-radius:6px;padding:.55rem 1.1rem}
+button[disabled]{background:#21262d;color:#6e7681;border:1px solid #30363d;cursor:not-allowed}
+input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#388bfd}
+.band{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;background:#161b22;border-bottom:1px solid #30363d;margin:0 -1rem 1.5rem;padding:1rem}
+.badge{display:inline-block;border:1px solid #6e7681;border-radius:4px;padding:0 .4rem;font-size:.75rem;color:#c9d1d9;margin-left:.5rem;vertical-align:middle}
+.sub{color:#8b949e;margin:.15rem 0 0;font-size:.9rem}
+.idbox{display:flex;align-items:center;gap:.5rem;font-weight:700}
+.idbox input{width:9rem;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+.req::after{content:" *";color:#f85149}
+.tall{min-height:11rem}
+.side{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:1rem}
+.side h2{font-size:.95rem;margin:0 0 .25rem}
+.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center}
+.rules nav a{margin-right:1rem}
+@media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<h1>Epic <span class="badge">TEMPLATE, draft 2</span></h1>
-<p class="sub">One form per epic. Rules are below. Fields marked * are required.</p>
+<header class="band"><div><h1>Epic <span class="badge">Template, draft 2</span></h1>
+<p class="sub">One form per epic. Fields marked * are required. <a href="rules.html#epic">Template rules</a></p></div>
+<div class="idbox"><label class="req" for="id" style="margin:0">EP-</label><input id="id" name="id" required></div></header>
 <form onsubmit="return false">
-<label class="req" for="id">Epic ID (EP-)<span class="hint">Next unused number. Never reused.</span></label><input id="id" name="id" required><label class="req" for="title">Title<span class="hint">Short name for the whole chunk of work.</span></label><input id="title" name="title" required>
-<label class="req" for="goal">Goal<span class="hint">What is different for the user when it is done.</span></label><textarea id="goal" name="goal" required></textarea>
-<label class="req" for="who_for">Who it is for</label><input id="who_for" name="who_for" value="Hiring manager" required>
-<label class="req" for="in_scope">In scope</label><textarea id="in_scope" name="in_scope" required></textarea>
-<label for="out_of_scope">Out of scope</label><textarea id="out_of_scope" name="out_of_scope"></textarea>
-<label for="done_when">Done when<span class="hint">Numbered. Each one is pass or fail.</span></label><textarea id="done_when" name="done_when"></textarea>
-<label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select>
-<label for="owner">Owner</label><input id="owner" name="owner">
-<label class="req" for="date_created">Date created<span class="hint">YYYY-MM-DD</span></label><input id="date_created" name="date_created" required>
-<label class="req" for="target_release">Target release<span class="hint">A version like v0.3.0, or TBD.</span></label><input id="target_release" name="target_release" required><fieldset><legend>Stories<span class="hint">Optional. One row per story in this epic.</span></legend>
+<div class="layout"><div class="main">
+<label class="req" for="title">Title</label><input id="title" name="title" required><label class="req" for="goal">Goal</label><textarea id="goal" name="goal" class="tall" required></textarea><label class="req" for="who_for">Who it is for</label><input id="who_for" name="who_for" required><label class="req" for="in_scope">In scope</label><textarea id="in_scope" name="in_scope" class="tall" required></textarea><label for="out_of_scope">Out of scope</label><textarea id="out_of_scope" name="out_of_scope"></textarea><label for="done_when">Done when</label><textarea id="done_when" name="done_when" class="tall"></textarea><fieldset><legend>Stories</legend>
 <table><thead><tr><th>Story ID</th><th>Title</th><th>Status</th><th>Release</th></tr></thead><tbody><tr><td><input name="story_1_story_id" aria-label="Story row 1: Story ID"></td><td><input name="story_1_title" aria-label="Story row 1: Title"></td><td><select name="story_1_status" aria-label="Story row 1: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_1_release" aria-label="Story row 1: Release"></td></tr><tr><td><input name="story_2_story_id" aria-label="Story row 2: Story ID"></td><td><input name="story_2_title" aria-label="Story row 2: Title"></td><td><select name="story_2_status" aria-label="Story row 2: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_2_release" aria-label="Story row 2: Release"></td></tr><tr><td><input name="story_3_story_id" aria-label="Story row 3: Story ID"></td><td><input name="story_3_title" aria-label="Story row 3: Title"></td><td><select name="story_3_status" aria-label="Story row 3: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_3_release" aria-label="Story row 3: Release"></td></tr><tr><td><input name="story_4_story_id" aria-label="Story row 4: Story ID"></td><td><input name="story_4_title" aria-label="Story row 4: Title"></td><td><select name="story_4_status" aria-label="Story row 4: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_4_release" aria-label="Story row 4: Release"></td></tr><tr><td><input name="story_5_story_id" aria-label="Story row 5: Story ID"></td><td><input name="story_5_title" aria-label="Story row 5: Title"></td><td><select name="story_5_status" aria-label="Story row 5: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_5_release" aria-label="Story row 5: Release"></td></tr><tr><td><input name="story_6_story_id" aria-label="Story row 6: Story ID"></td><td><input name="story_6_title" aria-label="Story row 6: Title"></td><td><select name="story_6_status" aria-label="Story row 6: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_6_release" aria-label="Story row 6: Release"></td></tr><tr><td><input name="story_7_story_id" aria-label="Story row 7: Story ID"></td><td><input name="story_7_title" aria-label="Story row 7: Title"></td><td><select name="story_7_status" aria-label="Story row 7: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_7_release" aria-label="Story row 7: Release"></td></tr><tr><td><input name="story_8_story_id" aria-label="Story row 8: Story ID"></td><td><input name="story_8_title" aria-label="Story row 8: Title"></td><td><select name="story_8_status" aria-label="Story row 8: Status"><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select></td><td><input name="story_8_release" aria-label="Story row 8: Release"></td></tr></tbody></table></fieldset>
+</div>
+<aside class="side"><h2>Details</h2>
+<label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select><label for="owner">Owner</label><input id="owner" name="owner"><label class="req" for="date_created">Date created</label><input id="date_created" name="date_created" required><label class="req" for="target_release">Target release</label><input id="target_release" name="target_release" required>
+</aside></div>
+<div class="actions"><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
 </form>
-<section class="rules"><h2>Rules</h2>
-<h2>What an epic is</h2>
-<p>A piece of work too big for one build sprint. It is split into stories. Each story can be built, tested and shipped on its own. The epic tracks the bigger goal they add up to.</p>
-<h2>Required fields</h2>
-<p>Marked * on the form: ID, Title, Goal, Who it is for, In scope, Status, Date created, Target release (TBD is allowed). Optional: Out of scope, Done when, Owner, and the whole Stories table.</p>
-<h2>Fields</h2>
-<dl><dt>ID</dt><dd>EP- plus the next unused number: EP-001, EP-002, and so on.</dd><dt>Title</dt><dd>a short name for the whole chunk of work.</dd><dt>Goal</dt><dd>one or two sentences: what is different for the user when the epic is finished.</dd><dt>Who it is for</dt><dd>the persona. Filled in as Hiring manager; change it only if the epic is for someone else.</dd><dt>In scope</dt><dd>the main things the epic covers. A short list, not the stories themselves.</dd><dt>Out of scope</dt><dd>things people might expect that this epic does not cover.</dd><dt>Done when</dt><dd>numbered pass or fail checks for the epic as a whole. Do not copy the story criteria here; say what must be true once all the stories are in.</dd><dt>Stories</dt><dd>one row per story. Copy the ST- ID, title and status from the story form. Release: the version it shipped in, or its target release if not shipped yet. Add rows as stories are written.</dd><dt>Owner</dt><dd>who keeps the epic on track.</dd><dt>Date created</dt><dd>the day the epic was written, as YYYY-MM-DD.</dd><dt>Target release</dt><dd>the version you plan to finish it in, like v0.3.0, or TBD.</dd></dl>
-<h2>What makes a Done when check testable</h2>
-<p>Same rule as stories: someone who did not write it can check it and say pass or fail without asking you. One check per line. No words like fast, nice or easy.</p>
-<h2>Status</h2>
-<dl><dt>To do</dt><dd>no story in the epic has started.</dd><dt>In progress</dt><dd>at least one story has started.</dd><dt>In test</dt><dd>every story is built. The Done when checks, if any, are being run.</dd><dt>Done</dt><dd>every Done when check (if any) passed, and every story in the epic is Done or has been moved out of it.</dd></dl>
-<h2>IDs</h2>
-<p>IDs only go up. Never reuse one, never renumber. A dropped epic keeps its ID; say why it was dropped in the Goal.</p>
-</section>
-<p class="note">Template only. Nothing is sent when you fill it in. Same wording as the PDF template of the same name.</p>
 </body></html>

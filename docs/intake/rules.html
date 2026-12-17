@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template rules</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.5 system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:64rem;margin:0 auto;padding:0 1rem 3rem}
+h1{font-size:1.4rem;margin:0}
+h2{font-size:1.2rem;margin:2rem 0 .25rem}
+h3{font-size:1rem;margin:1.25rem 0 .25rem}
+a{color:#58a6ff}
+label,legend{display:block;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:#8b949e;margin-top:1.1rem;padding:0}
+fieldset{border:0;margin:0;padding:0}
+input,select,textarea{width:100%;background:#0d1117;color:#e6edf3;border:1px solid #484f58;border-radius:4px;padding:.55rem .6rem;font:inherit;margin-top:.3rem}
+textarea{min-height:6rem;resize:vertical}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}
+th,td{border:1px solid #30363d;padding:.35rem;text-align:left;font-weight:400}
+th{font-weight:700;background:#161b22}
+p{margin:.25rem 0}
+dt{font-weight:700;margin-top:.6rem}
+dd{margin:.25rem 0;color:#c9d1d9}
+button{font:inherit;font-weight:600;border-radius:6px;padding:.55rem 1.1rem}
+button[disabled]{background:#21262d;color:#6e7681;border:1px solid #30363d;cursor:not-allowed}
+input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#388bfd}
+.band{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;background:#161b22;border-bottom:1px solid #30363d;margin:0 -1rem 1.5rem;padding:1rem}
+.badge{display:inline-block;border:1px solid #6e7681;border-radius:4px;padding:0 .4rem;font-size:.75rem;color:#c9d1d9;margin-left:.5rem;vertical-align:middle}
+.sub{color:#8b949e;margin:.15rem 0 0;font-size:.9rem}
+.idbox{display:flex;align-items:center;gap:.5rem;font-weight:700}
+.idbox input{width:9rem;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+.req::after{content:" *";color:#f85149}
+.tall{min-height:11rem}
+.side{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:1rem}
+.side h2{font-size:.95rem;margin:0 0 .25rem}
+.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center}
+.rules nav a{margin-right:1rem}
+@media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main class="rules">
+<header class="band"><div><h1>Template rules</h1><p class="sub">The rules and field explanations for the bug, story and epic templates.</p></div>
+<nav><a href="bug-template.html">Bug template</a><a href="story-template.html">Story template</a><a href="epic-template.html">Epic template</a></nav></header>
+<nav><a href="#bug">Bug report</a><a href="#story">User story</a><a href="#epic">Epic</a></nav>
+<h2 id="bug">Bug report rules</h2><h3>Field hints</h3><dl><dt>Bug ID (RP-)</dt><dd>Next number from the bug log (assigned there)</dd><dt>Steps to reproduce</dt><dd>Numbered. Start from a URL or a tag.</dd><dt>Date found</dt><dd>YYYY-MM-DD</dd></dl>
+<h3>Required fields</h3>
+<p>Marked * on the form: ID, Title, Status, Severity, Release-blocking, Date found, Steps to reproduce, Actual behavior.</p>
+<p>Everything else is optional.</p>
+<h3>Severity</h3>
+<dl><dt>Sev 1</dt><dd>Live site is down, blank, or unreachable for everyone, or the resume link is broken. Blocking by default: Yes.</dd><dt>Sev 2</dt><dd>A main-path item is broken: landing page text, the links to the QA site, the release flow section. Blocking by default: Yes.</dd><dt>Sev 3</dt><dd>Something else is wrong but the page still works. Also: a false claim about the pipeline. Blocking by default: No.</dd><dt>Sev 4</dt><dd>Cosmetic or wording only: typo, spacing, colour. Nothing false. Blocking by default: No.</dd></dl>
+<p>If two levels fit, take the lower number.</p>
+<h3>Release-blocking</h3>
+<p>Yes for severity 1 and 2, No for 3 and 4. Only Keoni overrides, with the reason in Notes. A blocking bug stops the release at the Go/No-Go (the deploy approval gate).</p>
+<h3>Status</h3>
+<dl><dt>New</dt><dd>just filed.</dd><dt>Triaged</dt><dd>severity, blocking and owner are set.</dd><dt>In progress</dt><dd>a fix is being built.</dd><dt>Fixed</dt><dd>fix merged, fix PR link filled.</dd><dt>Verified</dt><dd>someone other than the fixer re-ran the steps on the fix version; bug gone.</dd><dt>Closed</dt><dd>Verified, and the fix is in a published release.</dd><dt>Reopened</dt><dd>it came back. Keep the same ID.</dd><dt>Duplicate</dt><dd>same as another bug. Put its ID in Notes.</dd><dt>Cannot reproduce</dt><dd>steps do not show it. Say who tried, on which version.</dd><dt>Won&#x27;t fix</dt><dd>Keoni decides. Reason in Notes.</dd></dl>
+<h3>Fields</h3>
+<dl><dt>Version seen</dt><dd>a release tag like v0.3.0. Not released: write &#x27;unreleased&#x27; and the commit.</dd><dt>Fixed in version</dt><dd>a tag that exists. Required before Verified.</dd><dt>Browser and device</dt><dd>name, version and device, like Chrome 130 on a laptop.</dd></dl>
+<h3>Bug ID</h3>
+<p>RP- plus a number that only goes up. The log has RP-001 to RP-200 typed in, one per row. Use the next unused row&#x27;s ID. Never reuse one, never delete a row; close it instead.</p>
+
+<h2 id="story">User story rules</h2><h3>Field hints</h3><dl><dt>Story ID (ST-)</dt><dd>Next unused number. Never reused.</dd><dt>Epic ID</dt><dd>The EP- number, if the story belongs to an epic.</dd><dt>Title</dt><dd>Short. Starts with a verb.</dd><dt>User story</dt><dd>Who wants it, what they want, why.</dd><dt>Description</dt><dd>Background the builder needs.</dd><dt>Acceptance criteria</dt><dd>Numbered, each pass or fail. Not needed at priority 0.</dd><dt>Out of scope</dt><dd>What this story does not do.</dd><dt>Priority (0-4)</dt><dd>0 = concept. Blank = not prioritized. Needs acceptance criteria before 1-3.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd></dl>
+<h3>Required fields</h3>
+<p>Marked * on the form: ID, Title, User story, Acceptance criteria, Status, Date created. Everything else is optional, including Priority. Acceptance criteria can be left empty only while the story is priority 0.</p>
+<h3>Fields</h3>
+<dl><dt>ID</dt><dd>ST- plus the next unused number: ST-001, ST-002, and so on. An ID is never reused, even if the story is dropped.</dd><dt>Epic ID</dt><dd>the EP- number of the epic this story belongs to. Leave blank if it is not part of an epic.</dd><dt>Title</dt><dd>a few words that start with a verb, like &#x27;Add release date to footer&#x27;.</dd><dt>User story</dt><dd>one sentence in three parts. As a: who wants it (usually Hiring manager). I want: what they want to do or see. So that: why it matters to them. If you cannot fill in &#x27;so that&#x27;, ask whether the story is needed.</dd><dt>Description</dt><dd>anything the builder needs to know: background, links, where on the page it goes.</dd><dt>Acceptance criteria</dt><dd>the checks that decide if the story is finished. Numbered. Each one is pass or fail. See below.</dd><dt>Out of scope</dt><dd>things this story does not do, so nobody builds them by accident.</dd><dt>Owner</dt><dd>who builds it.</dd><dt>Reporter</dt><dd>who asked for it.</dd><dt>Date created</dt><dd>the day the story was written, as YYYY-MM-DD.</dd><dt>Target release</dt><dd>the version you plan to ship it in, like v0.3.0, or TBD.</dd><dt>Released in</dt><dd>the version tag it actually shipped in. Fill after release.</dd><dt>PR link</dt><dd>the pull request that built it. Fill after build.</dd><dt>Linked bugs</dt><dd>RP- IDs of bugs found in this story.</dd></dl>
+<h3>What makes a criterion testable</h3>
+<p>Someone who did not write it can check it and say pass or fail without asking you.</p>
+<p>Do: one check per line. Name the thing to look at and what it must do. Example: &#x27;The footer shows the version number of the live release.&#x27;</p>
+<p>Avoid: words nobody can measure: fast, nice, clean, easy, user-friendly, works well. &#x27;The page looks good&#x27; is not testable.</p>
+<p>Avoid: two checks in one line joined by &#x27;and&#x27;. Split them so each can pass or fail on its own.</p>
+<h3>Priority</h3>
+<p>Keoni sets priority. Optional.</p>
+<dl><dt>Blank</dt><dd>not prioritized yet.</dd><dt>0, Concept</dt><dd>an idea, not solid or ready to work on. Needs no acceptance criteria yet. It must have them before it moves to 1, 2 or 3.</dd><dt>1, Must</dt><dd>the release does not ship without it.</dd><dt>2, Should</dt><dd>important, but the release can ship without it.</dd><dt>3, Could</dt><dd>nice to have. Done only if there is time.</dd><dt>4, Won&#x27;t this release</dt><dd>agreed, but not now. Stays on the list for later.</dd></dl>
+<h3>Status</h3>
+<dl><dt>To do</dt><dd>written, not started.</dd><dt>In progress</dt><dd>being built.</dd><dt>In test</dt><dd>build is finished. Someone other than the builder is checking each acceptance criterion.</dd><dt>Done</dt><dd>every acceptance criterion passed, checked by someone other than the builder, and the work is merged.</dd></dl>
+<h3>IDs</h3>
+<p>IDs only go up. Never reuse one, never renumber. A dropped story keeps its ID; say why it was dropped in the Description.</p>
+<h3>Example only, not a real story</h3>
+<dl><dt>ID</dt><dd>ST-000</dd><dt>Epic ID</dt><dd>EP-000</dd><dt>Title</dt><dd>Show live version in footer</dd><dt>User story</dt><dd>As a Hiring manager, I want to see which version of the site I am looking at, so that I can tell the site is released in versions, not edited by hand.</dd><dt>Description</dt><dd>Add the current release version to the footer of every page. Take it from the release tag.</dd><dt>Acceptance criteria</dt><dd>1. The footer on every page shows text like &#x27;Version v0.3.0&#x27;. 2. The version shown matches the newest published release tag. 3. On a phone-width screen (360 pixels), the version text fits without scrolling sideways.</dd><dt>Out of scope</dt><dd>A changelog page. Release dates.</dd><dt>Status</dt><dd>To do</dd><dt>Priority</dt><dd>3</dd><dt>Owner</dt><dd>Ice</dd><dt>Reporter</dt><dd>Keoni</dd><dt>Date created</dt><dd>2026-12-04</dd><dt>Target release</dt><dd>TBD</dd><dt>Released in, PR link, Linked bugs</dt><dd>Blank until built and shipped.</dd></dl>
+
+<h2 id="epic">Epic rules</h2><h3>Field hints</h3><dl><dt>Epic ID (EP-)</dt><dd>Next unused number. Never reused.</dd><dt>Title</dt><dd>Short name for the whole chunk of work.</dd><dt>Goal</dt><dd>What is different for the user when it is done.</dd><dt>Done when</dt><dd>Numbered. Each one is pass or fail.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd><dt>Target release</dt><dd>A version like v0.3.0, or TBD.</dd></dl>
+<h3>What an epic is</h3>
+<p>A piece of work too big for one build sprint. It is split into stories. Each story can be built, tested and shipped on its own. The epic tracks the bigger goal they add up to.</p>
+<h3>Required fields</h3>
+<p>Marked * on the form: ID, Title, Goal, Who it is for, In scope, Status, Date created, Target release (TBD is allowed). Optional: Out of scope, Done when, Owner, and the whole Stories table.</p>
+<h3>Fields</h3>
+<dl><dt>ID</dt><dd>EP- plus the next unused number: EP-001, EP-002, and so on.</dd><dt>Title</dt><dd>a short name for the whole chunk of work.</dd><dt>Goal</dt><dd>one or two sentences: what is different for the user when the epic is finished.</dd><dt>Who it is for</dt><dd>the persona. Filled in as Hiring manager; change it only if the epic is for someone else.</dd><dt>In scope</dt><dd>the main things the epic covers. A short list, not the stories themselves.</dd><dt>Out of scope</dt><dd>things people might expect that this epic does not cover.</dd><dt>Done when</dt><dd>numbered pass or fail checks for the epic as a whole. Do not copy the story criteria here; say what must be true once all the stories are in.</dd><dt>Stories</dt><dd>one row per story. Copy the ST- ID, title and status from the story form. Release: the version it shipped in, or its target release if not shipped yet. Add rows as stories are written.</dd><dt>Owner</dt><dd>who keeps the epic on track.</dd><dt>Date created</dt><dd>the day the epic was written, as YYYY-MM-DD.</dd><dt>Target release</dt><dd>the version you plan to finish it in, like v0.3.0, or TBD.</dd></dl>
+<h3>What makes a Done when check testable</h3>
+<p>Same rule as stories: someone who did not write it can check it and say pass or fail without asking you. One check per line. No words like fast, nice or easy.</p>
+<h3>Status</h3>
+<dl><dt>To do</dt><dd>no story in the epic has started.</dd><dt>In progress</dt><dd>at least one story has started.</dd><dt>In test</dt><dd>every story is built. The Done when checks, if any, are being run.</dd><dt>Done</dt><dd>every Done when check (if any) passed, and every story in the epic is Done or has been moved out of it.</dd></dl>
+<h3>IDs</h3>
+<p>IDs only go up. Never reuse one, never renumber. A dropped epic keeps its ID; say why it was dropped in the Goal.</p>
+
+</main></body></html>
