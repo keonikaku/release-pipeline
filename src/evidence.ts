@@ -3,7 +3,10 @@
  *
  * Everything else the page says is generated at build time: the version and
  * commit (`__BUILD__`), the gate set and its counts (`GATES` in main.ts), and
- * the release list (`__RELEASES__`, parsed from CHANGELOG.md). What cannot be
+ * the release list (`__RELEASES__`, parsed from CHANGELOG.md), and the release
+ * pull requests' review record (`__RELEASE_REVIEWS__`, read from the GitHub API
+ * by release-reviews.ts, turned into an entry by `withReleaseReviews` below).
+ * What cannot be
  * generated is written here, one entry per claim, each with the date it was
  * seen, whether it was observed or inferred, and the run or file that shows
  * it. Observed and inferred are never blended in one entry: if a sentence
@@ -120,7 +123,7 @@ export const EVIDENCE: readonly Evidence[] = [
 		date: "2026-11-23",
 		section: "limit",
 		tag: "observed",
-		text: "Change pull requests merge by admin bypass. There is one account, so the author of a change cannot also be its approving reviewer. Release pull requests, authored by the release App, are approved and then merged without a bypass.",
+		text: "Change pull requests merge by admin bypass. There is one account, so the author of a change cannot also be its approving reviewer.",
 		links: [
 			{ text: "docs/quality-gates.md", href: fileUrl("docs/quality-gates.md") },
 		],
@@ -156,6 +159,72 @@ export const EVIDENCE: readonly Evidence[] = [
 		links: [{ text: "docs/RELEASE.md", href: fileUrl("docs/RELEASE.md") }],
 	},
 ];
+
+/**
+ * The release pull requests' review record, read from the GitHub API when
+ * the page is built (ST-053). The pull request numbers, ascending.
+ */
+export interface ReleaseReviews {
+	/** YYYY-MM-DD, UTC: the day the build read it. */
+	readonly date: string;
+	readonly approved: readonly number[];
+	readonly unapproved: readonly number[];
+}
+
+/* The same question asked of GitHub's own search, so a reader can check the
+   list without trusting the page. */
+export const UNAPPROVED_RELEASES_LINK: EvidenceLink = {
+	text: "Release pull requests with no approving review",
+	href: `${REPO}/pulls?q=${encodeURIComponent("is:pr is:merged author:app/release-pipeline-releaser -review:approved")}`,
+};
+
+/** "6", "6 and 42", "6, 42 and 44". */
+export function listNumbers(numbers: readonly number[]): string {
+	const all = numbers.map(String);
+	const last = all.pop();
+	if (last === undefined) {
+		return "";
+	}
+	return all.length === 0 ? last : `${all.join(", ")} and ${last}`;
+}
+
+/** The generated entry's sentence: counts and numbers, nothing else. */
+export function releaseReviewText(reviews: ReleaseReviews): string {
+	const total = reviews.approved.length + reviews.unapproved.length;
+	const merged =
+		total === 1
+			? "1 release pull request, authored by the release App, has been merged"
+			: `${total} release pull requests, authored by the release App, have been merged`;
+	const none = reviews.unapproved.length;
+	const named =
+		none === 0
+			? ""
+			: `, pull request${none === 1 ? "" : "s"} ${listNumbers(reviews.unapproved)}`;
+	return `${merged}: ${reviews.approved.length} with an approving review and ${none} with none${named}. Counted from the GitHub API when this page was built.`;
+}
+
+export function releaseReviewEvidence(reviews: ReleaseReviews): Evidence {
+	return {
+		date: reviews.date,
+		section: "limit",
+		tag: "observed",
+		text: releaseReviewText(reviews),
+		links: [UNAPPROVED_RELEASES_LINK],
+	};
+}
+
+/**
+ * The evidence the page shows: the hand-written entries, then the generated
+ * one when there is a record to show. Only a dev server or a unit test has
+ * none; a build that cannot read the record fails instead (vite.config.ts).
+ * Appended last, so it is the last of the honest limits.
+ */
+export function withReleaseReviews(
+	entries: readonly Evidence[],
+	reviews: ReleaseReviews | null,
+): readonly Evidence[] {
+	return reviews ? [...entries, releaseReviewEvidence(reviews)] : entries;
+}
 
 export function evidenceFor(
 	section: EvidenceSection,

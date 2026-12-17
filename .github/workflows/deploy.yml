@@ -418,6 +418,15 @@ jobs:
       # specs expect the lead without that paragraph. Renaming it makes a
       # new build look old, so smoke fails on every deploy of a build that
       # has it, with the notice naming it.
+      # The same again for the release review counts (ST-053): the detail
+      # page's Honest limits end with the release pull requests' approving
+      # review counts, generated from the GitHub API at build time.
+      # v0.21.0 and earlier have none. Its marker is <meta
+      # name="release-pipeline:feature" content="release-review-counts" />
+      # in detail.html. Without it the count spec skips and the limits'
+      # links are checked without the generated entry's. Renaming it makes
+      # a new build look old, so smoke fails on every deploy of a build
+      # that has it, with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -571,6 +580,12 @@ jobs:
             echo "expect_onboarding_link=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the Join the team paragraph; the landing page's lead is checked without it."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="release-review-counts"' stored-site/detail.html 2>/dev/null; then
+            echo "expect_release_review_counts=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_release_review_counts=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the release review counts; the detail page's Honest limits are checked without them."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -625,6 +640,7 @@ jobs:
           EXPECT_FOOTER_WORDS: ${{ steps.features.outputs.expect_footer_words }}
           EXPECT_WORKFLOW_INLINE: ${{ steps.features.outputs.expect_workflow_inline }}
           EXPECT_ONBOARDING_LINK: ${{ steps.features.outputs.expect_onboarding_link }}
+          EXPECT_RELEASE_REVIEW_COUNTS: ${{ steps.features.outputs.expect_release_review_counts }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact
