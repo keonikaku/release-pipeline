@@ -93,7 +93,7 @@ export default defineConfig({
 		   Source maps are in it so a browser failure in CI points at a line of
 		   source rather than at a column of bundled output. */
 		sourcemap: true,
-		/* Six pages: the landing page and the detail page (ST-001), the
+		/* Six pages (and the three templates): the landing page and the detail page (ST-001), the
 		   flowchart page (ST-023), the deployment rules page (ST-025) and
 		   the team and workflow pages (Sprint 8). Each is listed, because Vite builds
 		   only index.html unless told otherwise. index.html keeps the
@@ -106,6 +106,12 @@ export default defineConfig({
 				"deployment-rules": "deployment-rules.html",
 				team: "team.html",
 				workflow: "workflow.html",
+				/* Sprint 2: the bug, story and epic templates, served so the
+				   onboarding page can link them. The intake form is not
+				   listed: it stays on file, not linked from the site. */
+				"bug-template": "docs/intake/bug-template.html",
+				"story-template": "docs/intake/story-template.html",
+				"epic-template": "docs/intake/epic-template.html",
 			},
 		},
 	},

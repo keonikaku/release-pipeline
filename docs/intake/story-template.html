@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User story template</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#111;color:#e8e8e8;max-width:44rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.15rem;margin:2rem 0 .25rem}.sub{color:#999;margin:.25rem 0 1.5rem}
+.badge{display:inline-block;border:1px solid #777;border-radius:4px;padding:0 .4rem;font-size:.75rem;color:#bbb;margin-left:.5rem;vertical-align:middle}
+label,legend{display:block;font-weight:700;margin-top:1.1rem}.req::after{content:" *"}
+fieldset{border:0;margin:0;padding:0}
+.hint{color:#999;font-size:.85rem;font-weight:400;display:block}
+input,select,textarea{width:100%;box-sizing:border-box;background:#1c1c1c;color:#e8e8e8;border:1px solid #555;border-radius:4px;padding:.5rem;font:inherit;margin-top:.3rem}
+textarea{min-height:4.5rem}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.three label{margin-top:.5rem}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}th,td{border:1px solid #444;padding:.35rem;text-align:left;font-weight:400}th{font-weight:700}td input,td select{margin:0}
+.rules{margin-top:2rem;border-top:1px solid #333;padding-top:1rem}.rules p,.rules li{color:#d0d0d0}.rules dt{font-weight:700;margin-top:.6rem}.rules dd{margin:0}
+p.note{margin-top:2rem;color:#999;font-size:.85rem;border-top:1px solid #333;padding-top:1rem}
+a{color:#7ab7ff}
+</style></head><body>
+<h1>User story <span class="badge">TEMPLATE, draft 2</span></h1>
+<p class="sub">One form per story. Rules are below. Fields marked * are required.</p>
+<form onsubmit="return false">
+<label class="req" for="id">Story ID (ST-)<span class="hint">Next unused number. Never reused.</span></label><input id="id" name="id" required>
+<label for="epic_id">Epic ID<span class="hint">The EP- number, if the story belongs to an epic.</span></label><input id="epic_id" name="epic_id">
+<label class="req" for="title">Title<span class="hint">Short. Starts with a verb.</span></label><input id="title" name="title" required><fieldset><legend class="req">User story<span class="hint">Who wants it, what they want, why.</span></legend>
+<div class="three"><div><label for="as_a">As a</label><input id="as_a" name="as_a" required></div>
+<div><label for="i_want">I want</label><textarea id="i_want" name="i_want" required></textarea></div>
+<div><label for="so_that">so that</label><textarea id="so_that" name="so_that" required></textarea></div></div></fieldset><label for="description">Description<span class="hint">Background the builder needs.</span></label><textarea id="description" name="description"></textarea>
+<label class="req" for="acceptance_criteria">Acceptance criteria<span class="hint">Numbered, each pass or fail. Not needed at priority 0.</span></label><textarea id="acceptance_criteria" name="acceptance_criteria" required></textarea>
+<label for="out_of_scope">Out of scope<span class="hint">What this story does not do.</span></label><textarea id="out_of_scope" name="out_of_scope"></textarea>
+<label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select>
+<label for="priority">Priority (0-4)<span class="hint">0 = concept. Blank = not prioritized. Needs acceptance criteria before 1-3.</span></label><select id="priority" name="priority"><option value=""></option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<label for="owner">Owner</label><input id="owner" name="owner">
+<label for="reporter">Reporter</label><input id="reporter" name="reporter">
+<label class="req" for="date_created">Date created<span class="hint">YYYY-MM-DD</span></label><input id="date_created" name="date_created" required>
+<label for="target_release">Target release</label><input id="target_release" name="target_release">
+<label for="released_in">Released in</label><input id="released_in" name="released_in">
+<label for="pr_link">PR link</label><input id="pr_link" name="pr_link">
+<label for="linked_bugs">Linked bugs</label><input id="linked_bugs" name="linked_bugs">
+</form>
+<section class="rules"><h2>Rules</h2>
+<h2>Required fields</h2>
+<p>Marked * on the form: ID, Title, User story, Acceptance criteria, Status, Date created. Everything else is optional, including Priority. Acceptance criteria can be left empty only while the story is priority 0.</p>
+<h2>Fields</h2>
+<dl><dt>ID</dt><dd>ST- plus the next unused number: ST-001, ST-002, and so on. An ID is never reused, even if the story is dropped.</dd><dt>Epic ID</dt><dd>the EP- number of the epic this story belongs to. Leave blank if it is not part of an epic.</dd><dt>Title</dt><dd>a few words that start with a verb, like &#x27;Add release date to footer&#x27;.</dd><dt>User story</dt><dd>one sentence in three parts. As a: who wants it (usually Hiring manager). I want: what they want to do or see. So that: why it matters to them. If you cannot fill in &#x27;so that&#x27;, ask whether the story is needed.</dd><dt>Description</dt><dd>anything the builder needs to know: background, links, where on the page it goes.</dd><dt>Acceptance criteria</dt><dd>the checks that decide if the story is finished. Numbered. Each one is pass or fail. See below.</dd><dt>Out of scope</dt><dd>things this story does not do, so nobody builds them by accident.</dd><dt>Owner</dt><dd>who builds it.</dd><dt>Reporter</dt><dd>who asked for it.</dd><dt>Date created</dt><dd>the day the story was written, as YYYY-MM-DD.</dd><dt>Target release</dt><dd>the version you plan to ship it in, like v0.3.0, or TBD.</dd><dt>Released in</dt><dd>the version tag it actually shipped in. Fill after release.</dd><dt>PR link</dt><dd>the pull request that built it. Fill after build.</dd><dt>Linked bugs</dt><dd>RP- IDs of bugs found in this story.</dd></dl>
+<h2>What makes a criterion testable</h2>
+<p>Someone who did not write it can check it and say pass or fail without asking you.</p>
+<p>Do: one check per line. Name the thing to look at and what it must do. Example: &#x27;The footer shows the version number of the live release.&#x27;</p>
+<p>Avoid: words nobody can measure: fast, nice, clean, easy, user-friendly, works well. &#x27;The page looks good&#x27; is not testable.</p>
+<p>Avoid: two checks in one line joined by &#x27;and&#x27;. Split them so each can pass or fail on its own.</p>
+<h2>Priority</h2>
+<p>Keoni sets priority. Optional.</p>
+<dl><dt>Blank</dt><dd>not prioritized yet.</dd><dt>0, Concept</dt><dd>an idea, not solid or ready to work on. Needs no acceptance criteria yet. It must have them before it moves to 1, 2 or 3.</dd><dt>1, Must</dt><dd>the release does not ship without it.</dd><dt>2, Should</dt><dd>important, but the release can ship without it.</dd><dt>3, Could</dt><dd>nice to have. Done only if there is time.</dd><dt>4, Won&#x27;t this release</dt><dd>agreed, but not now. Stays on the list for later.</dd></dl>
+<h2>Status</h2>
+<dl><dt>To do</dt><dd>written, not started.</dd><dt>In progress</dt><dd>being built.</dd><dt>In test</dt><dd>build is finished. Someone other than the builder is checking each acceptance criterion.</dd><dt>Done</dt><dd>every acceptance criterion passed, checked by someone other than the builder, and the work is merged.</dd></dl>
+<h2>IDs</h2>
+<p>IDs only go up. Never reuse one, never renumber. A dropped story keeps its ID; say why it was dropped in the Description.</p>
+<h2>Example only, not a real story</h2>
+<dl><dt>ID</dt><dd>ST-000</dd><dt>Epic ID</dt><dd>EP-000</dd><dt>Title</dt><dd>Show live version in footer</dd><dt>User story</dt><dd>As a Hiring manager, I want to see which version of the site I am looking at, so that I can tell the site is released in versions, not edited by hand.</dd><dt>Description</dt><dd>Add the current release version to the footer of every page. Take it from the release tag.</dd><dt>Acceptance criteria</dt><dd>1. The footer on every page shows text like &#x27;Version v0.3.0&#x27;. 2. The version shown matches the newest published release tag. 3. On a phone-width screen (360 pixels), the version text fits without scrolling sideways.</dd><dt>Out of scope</dt><dd>A changelog page. Release dates.</dd><dt>Status</dt><dd>To do</dd><dt>Priority</dt><dd>3</dd><dt>Owner</dt><dd>Ice</dd><dt>Reporter</dt><dd>Keoni</dd><dt>Date created</dt><dd>2026-12-04</dd><dt>Target release</dt><dd>TBD</dd><dt>Released in, PR link, Linked bugs</dt><dd>Blank until built and shipped.</dd></dl>
+</section>
+<p class="note">Template only. Nothing is sent when you fill it in. Same wording as the PDF template of the same name.</p>
+</body></html>
