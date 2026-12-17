@@ -342,6 +342,7 @@ export const WORKFLOW_TITLE = "Release workflow";
 /* Declared here, rather than with their pages below, so the lead can
    link them. */
 export const TEAM_HREF = "team.html";
+export const ONBOARDING_HREF = "onboarding.html";
 export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
 
 /** A link inside a lead paragraph: its words, exactly as they appear in
@@ -352,7 +353,7 @@ export interface LeadLink extends EvidenceLink {
 
 export interface LeadSection {
 	/** The section's id and test id suffix: lead-<id>. */
-	readonly id: "sprints" | "gate" | "deploy" | "workflow";
+	readonly id: "sprints" | "gate" | "deploy" | "join" | "workflow";
 	readonly title: string;
 	/** The paragraph's full text, link words included, as a reader sees it. */
 	readonly text: string;
@@ -407,6 +408,20 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 				href: FLOWCHART_HREF,
 			},
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
+		],
+	},
+	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
+	   above the release workflow, which stays the last paragraph. */
+	{
+		id: "join",
+		title: "Join the team",
+		text: "If you would like to join our team, please visit: Welcome to the scrum team",
+		links: [
+			{
+				id: "lead-onboarding-link",
+				text: "Welcome to the scrum team",
+				href: ONBOARDING_HREF,
+			},
 		],
 	},
 	/* Iteration 2, Sprint 1 (Keoni): the release workflow is the last
@@ -2298,7 +2313,6 @@ export function renderTeamPage(root: HTMLElement): void {
  * and then corrects here if the build differs. The templates it links are
  * served from docs/intake/ (vite.config.ts lists them as inputs).
  */
-export const ONBOARDING_HREF = "onboarding.html";
 export const ONBOARDING_TITLE = "Welcome to the scrum team";
 export const BUG_TEMPLATE_HREF = "docs/intake/bug-template.html";
 export const STORY_TEMPLATE_HREF = "docs/intake/story-template.html";

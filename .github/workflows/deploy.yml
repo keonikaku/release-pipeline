@@ -410,6 +410,14 @@ jobs:
       # six pages. Without it the specs expect the three-paragraph lead.
       # Renaming it makes a new build look old, so smoke fails on every
       # deploy of a build that has it, with the notice naming it.
+      # The same again for the onboarding link (Iteration 2, Sprint 2): the
+      # landing page's lead has a "Join the team" paragraph, above "The
+      # release workflow", linking the onboarding page. v0.20.0 and earlier
+      # have none. Its marker is <meta name="release-pipeline:feature"
+      # content="onboarding-link" /> in all six pages. Without it the
+      # specs expect the lead without that paragraph. Renaming it makes a
+      # new build look old, so smoke fails on every deploy of a build that
+      # has it, with the notice naming it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -557,6 +565,12 @@ jobs:
             echo "expect_workflow_inline=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the inline release workflow; the landing page's lead is checked against v0.19.1's three paragraphs instead."
           fi
+          if [ "$(grep -lF 'name="release-pipeline:feature" content="onboarding-link"' stored-site/index.html stored-site/detail.html stored-site/flowchart.html stored-site/deployment-rules.html stored-site/team.html stored-site/workflow.html 2>/dev/null | wc -l)" -eq 6 ]; then
+            echo "expect_onboarding_link=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_onboarding_link=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the Join the team paragraph; the landing page's lead is checked without it."
+          fi
 
       - name: Check the live bytes against the stored build
         id: bytes
@@ -610,6 +624,7 @@ jobs:
           EXPECT_BODY_LINKS: ${{ steps.features.outputs.expect_body_links }}
           EXPECT_FOOTER_WORDS: ${{ steps.features.outputs.expect_footer_words }}
           EXPECT_WORKFLOW_INLINE: ${{ steps.features.outputs.expect_workflow_inline }}
+          EXPECT_ONBOARDING_LINK: ${{ steps.features.outputs.expect_onboarding_link }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact
