@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVIDENCE, type Evidence, REPO } from "../src/evidence";
 import {
+	BUG_TEMPLATE_HREF,
 	type BuildId,
 	BYLINE,
 	builtFromLine,
@@ -15,6 +16,7 @@ import {
 	DETAIL_HREF,
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
+	EPIC_TEMPLATE_HREF,
 	FLOW_BYPASS_TEXT,
 	FLOW_KEY,
 	FLOW_STEPS,
@@ -40,6 +42,8 @@ import {
 	type LiveCheck,
 	laneCentre,
 	NOT_BUILT,
+	ONBOARDING_SECTIONS,
+	ONBOARDING_TITLE,
 	type PageContent,
 	paragraphWithLinks,
 	parseChangelog,
@@ -52,9 +56,11 @@ import {
 	renderFooter,
 	renderHeader,
 	renderLanding,
+	renderOnboardingPage,
 	renderTeamPage,
 	renderWorkflowPage,
 	SECTIONS,
+	STORY_TEMPLATE_HREF,
 	shortCommit,
 	summarise,
 	summaryLine,
@@ -82,6 +88,7 @@ const everyPage = (): HTMLElement[] =>
 			renderDeploymentRulesPage,
 			renderTeamPage,
 			renderWorkflowPage,
+			renderOnboardingPage,
 			(node: HTMLElement) => renderDetail(node, content()),
 		] as const
 	).map((render) => {
@@ -97,6 +104,7 @@ const PAGE_NAMES = [
 	"deployment-rules",
 	"team",
 	"workflow",
+	"onboarding",
 ] as const;
 
 const page: BuildId = {
@@ -1995,5 +2003,52 @@ describe("releaseCountLine", () => {
 	it("counts one and several", () => {
 		expect(releaseCountLine(1)).toBe("1 release, newest first.");
 		expect(releaseCountLine(3)).toBe("3 releases, newest first.");
+	});
+});
+
+describe("renderOnboardingPage", () => {
+	let root: HTMLElement;
+
+	beforeEach(() => {
+		document.body.innerHTML = "";
+		root = document.createElement("main");
+		document.body.append(root);
+	});
+
+	it("renders the title, then the headed sections in order", () => {
+		renderOnboardingPage(root);
+
+		expect(root.querySelector("h1")?.textContent).toBe(ONBOARDING_TITLE);
+		expect(ONBOARDING_TITLE).toBe("Welcome to the scrum team");
+		expect(
+			[...root.querySelectorAll("h2")].map((h2) => h2.textContent),
+		).toEqual(ONBOARDING_SECTIONS.map((section) => section.title));
+		expect(ONBOARDING_SECTIONS.map((section) => section.id)).toEqual([
+			"welcome",
+			"planning",
+			"flow",
+			"bug",
+			"story",
+			"checkouts",
+		]);
+	});
+
+	it("lists the four steps of the basic flow", () => {
+		renderOnboardingPage(root);
+
+		expect(
+			[...root.querySelectorAll("[data-testid='onboarding-flow'] li")].length,
+		).toBe(4);
+	});
+
+	it("links the bug, story and epic templates, each once", () => {
+		renderOnboardingPage(root);
+
+		const hrefs = (id: string) =>
+			root.querySelector(`[data-testid='${id}']`)?.getAttribute("href");
+		expect(hrefs("onboarding-bug-link")).toBe(BUG_TEMPLATE_HREF);
+		expect(hrefs("onboarding-story-link")).toBe(STORY_TEMPLATE_HREF);
+		expect(hrefs("onboarding-epic-link")).toBe(EPIC_TEMPLATE_HREF);
+		expect(root.querySelectorAll("a")).toHaveLength(3);
 	});
 });

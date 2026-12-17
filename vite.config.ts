@@ -106,6 +106,7 @@ export default defineConfig({
 				"deployment-rules": "deployment-rules.html",
 				team: "team.html",
 				workflow: "workflow.html",
+				onboarding: "onboarding.html",
 			},
 		},
 	},

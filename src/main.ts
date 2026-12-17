@@ -505,7 +505,8 @@ export type PageName =
 	| "flowchart"
 	| "deployment-rules"
 	| "team"
-	| "workflow";
+	| "workflow"
+	| "onboarding";
 
 /*
  * The deployment rules page (ST-025, rewritten in Sprint 8 to Keoni's
@@ -2286,6 +2287,129 @@ export function renderTeamPage(root: HTMLElement): void {
 	);
 }
 
+/*
+ * The onboarding page (Iteration 2, Sprint 2): "Welcome to the scrum team",
+ * for a new team member or agent on day one. Top level only, in plain
+ * language, the way we work: not specific to this site, to release
+ * management or to developers. Styled like the landing page (a title, then
+ * headed paragraphs). The wording is a DRAFT for Keoni to correct; it
+ * states the intended business and tech checkouts, which Sprint 3 builds
+ * and then corrects here if the build differs. The templates it links are
+ * served from docs/intake/ (vite.config.ts lists them as inputs).
+ */
+export const ONBOARDING_HREF = "onboarding.html";
+export const ONBOARDING_TITLE = "Welcome to the scrum team";
+export const BUG_TEMPLATE_HREF = "docs/intake/bug-template.html";
+export const STORY_TEMPLATE_HREF = "docs/intake/story-template.html";
+export const EPIC_TEMPLATE_HREF = "docs/intake/epic-template.html";
+
+export interface OnboardingSection {
+	readonly id: string;
+	readonly title: string;
+	/** The paragraph's full text, link words included. */
+	readonly text: string;
+	readonly links: readonly LeadLink[];
+	/** Optional short list after the paragraph. */
+	readonly steps?: readonly string[];
+}
+
+export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
+	{
+		id: "welcome",
+		title: "Start here",
+		text: "This is how we work, on day one, with no jargon. You do not need to know the tools yet. Read this page once, then ask the product owner when something is unclear.",
+		links: [],
+	},
+	{
+		id: "planning",
+		title: "How we plan",
+		text: "Work is planned in iterations, and an iteration is a short run of sprints. Every sprint opens with planning. The product owner sets the goal, then we pull in the stories and bugs that fit, and agree what is in and what is out. Nothing starts before planning, and nothing is added in the middle unless the product owner says so.",
+		links: [],
+	},
+	{
+		id: "flow",
+		title: "The basic flow",
+		text: "Every piece of work follows the same four steps:",
+		links: [],
+		steps: [
+			"Pull it in. Stories and bugs for the sprint are chosen at planning.",
+			"Work it. The owner builds the story or fixes the bug.",
+			"QA it. Someone other than the builder checks it against the story's acceptance criteria, or confirms the bug is gone.",
+			"Release it. The finished work ships, and the product owner approves the go.",
+		],
+	},
+	{
+		id: "bug",
+		title: "How to write a bug",
+		text: "One bug, one form. Say how to see it (steps, starting from a link or a version), what you expected and what happened instead. Rate it from 1 to 4 and say whether it blocks the release. Use the bug template.",
+		links: [
+			{
+				id: "onboarding-bug-link",
+				text: "bug template",
+				href: BUG_TEMPLATE_HREF,
+			},
+		],
+	},
+	{
+		id: "story",
+		title: "How to write a story or an epic",
+		text: "A story is one piece of work that can be built, tested and shipped on its own: who wants it, what they want, why, and checks that pass or fail. An epic is a bigger goal that is split into stories. Use the story template or the epic template.",
+		links: [
+			{
+				id: "onboarding-story-link",
+				text: "story template",
+				href: STORY_TEMPLATE_HREF,
+			},
+			{
+				id: "onboarding-epic-link",
+				text: "epic template",
+				href: EPIC_TEMPLATE_HREF,
+			},
+		],
+	},
+	{
+		id: "checkouts",
+		title: "After a release: the checkouts",
+		text: "Once a release is live, two checks close it out. The tech checkout confirms the automated checks were green and the release is what we meant to ship. The business checkout confirms on the live site that the change does what the story asked for. Both are written down. This is the intended process; it is not fully built yet.",
+		links: [],
+	},
+];
+
+export function renderOnboardingPage(root: HTMLElement): void {
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "intro" },
+			h("h1", {}, ONBOARDING_TITLE),
+			h(
+				"div",
+				{ class: "faq", "data-testid": "onboarding" },
+				...ONBOARDING_SECTIONS.map(({ id, title, text, links: items, steps }) =>
+					h(
+						"section",
+						{
+							class: "faq-item",
+							"aria-labelledby": `onboarding-${id}-title`,
+							"data-testid": `onboarding-${id}`,
+						},
+						h("h2", { id: `onboarding-${id}-title` }, title),
+						h("p", {}, ...paragraphWithLinks(text, items)),
+						...(steps
+							? [
+									h(
+										"ol",
+										{ class: "onboarding-steps" },
+										...steps.map((step) => h("li", {}, step)),
+									),
+								]
+							: []),
+					),
+				),
+			),
+		),
+	);
+}
+
 function svg<K extends keyof SVGElementTagNameMap>(
 	tag: K,
 	attrs: Readonly<Record<string, string | number>> = {},
@@ -2735,6 +2859,7 @@ const PAGES: readonly PageName[] = [
 	"deployment-rules",
 	"team",
 	"workflow",
+	"onboarding",
 ];
 const pageName: PageName =
 	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
@@ -2756,6 +2881,8 @@ if (root && pageName === "detail") {
 	renderTeamPage(root);
 } else if (root && pageName === "workflow") {
 	renderWorkflowPage(root);
+} else if (root && pageName === "onboarding") {
+	renderOnboardingPage(root);
 } else if (root) {
 	renderLanding(root);
 }

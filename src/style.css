@@ -165,6 +165,15 @@ p {
 	font-size: 1.125rem;
 	margin: 0;
 }
+/* The onboarding page's four-step flow (Iteration 2, Sprint 2). */
+.onboarding-steps {
+	font-size: 1.125rem;
+	margin: 0.5rem 0 0;
+	padding-left: 1.5rem;
+}
+.onboarding-steps li + li {
+	margin-top: 0.4rem;
+}
 /* The landing page's collapsible swim-lane (Iteration 2, Sprint 1): the
    workflow page's legend and board, under the last paragraph, the board
    scrolling sideways inside the column. */
