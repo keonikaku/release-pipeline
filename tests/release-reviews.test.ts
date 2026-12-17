@@ -9,9 +9,9 @@ import {
 	tallyReleaseReviews,
 } from "../src/release-reviews";
 
-const pr = (number: number, reviewDecision: string | null, login: string) => ({
+const pr = (number: number, approvals: number | null, login: string) => ({
 	number,
-	reviewDecision,
+	reviews: approvals === null ? null : { totalCount: approvals },
 	author: { login },
 });
 
@@ -49,11 +49,11 @@ describe("tallyReleaseReviews", () => {
 		expect(
 			tallyReleaseReviews(
 				[
-					pr(42, "REVIEW_REQUIRED", RELEASE_APP_LOGIN),
-					pr(11, "APPROVED", RELEASE_APP_LOGIN),
-					pr(12, "APPROVED", "someone-else"),
+					pr(42, 0, RELEASE_APP_LOGIN),
+					pr(11, 1, RELEASE_APP_LOGIN),
+					pr(12, 1, "someone-else"),
 					pr(6, null, RELEASE_APP_LOGIN),
-					{ number: 7, reviewDecision: "APPROVED", author: null },
+					{ number: 7, reviews: { totalCount: 1 }, author: null },
 				],
 				"2026-12-17",
 			),
@@ -66,9 +66,9 @@ describe("readReleaseReviews", () => {
 		const fetchFn = vi
 			.fn<Fetch>()
 			.mockResolvedValueOnce(
-				page([pr(6, "REVIEW_REQUIRED", RELEASE_APP_LOGIN), null], true, "c1"),
+				page([pr(6, 0, RELEASE_APP_LOGIN), null], true, "c1"),
 			)
-			.mockResolvedValueOnce(page([pr(11, "APPROVED", RELEASE_APP_LOGIN)]));
+			.mockResolvedValueOnce(page([pr(11, 1, RELEASE_APP_LOGIN)]));
 
 		await expect(
 			readReleaseReviews(REPO, "t0k", fetchFn, NOW),
@@ -90,7 +90,7 @@ describe("readReleaseReviews", () => {
 	it("uses today when no date is given", async () => {
 		const fetchFn = vi
 			.fn<Fetch>()
-			.mockResolvedValue(page([pr(11, "APPROVED", RELEASE_APP_LOGIN)]));
+			.mockResolvedValue(page([pr(11, 1, RELEASE_APP_LOGIN)]));
 		const reviews = await readReleaseReviews(REPO, "t", fetchFn);
 		expect(reviews.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 	});
@@ -127,7 +127,7 @@ describe("readReleaseReviews", () => {
 	it("fails rather than report that no release pull request exists", async () => {
 		const fetchFn = vi
 			.fn<Fetch>()
-			.mockResolvedValue(page([pr(1, "APPROVED", "someone-else")]));
+			.mockResolvedValue(page([pr(1, 1, "someone-else")]));
 		await expect(readReleaseReviews(REPO, "t", fetchFn, NOW)).rejects.toThrow(
 			/no merged pull requests by release-pipeline-releaser/,
 		);
