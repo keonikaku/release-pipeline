@@ -125,6 +125,13 @@
          "release workflow" link closing the first. Do not rename it or
          reorder its attributes. -->
     <meta name="release-pipeline:feature" content="workflow-inline" />
+    <!-- Contract with deploy.yml (Iteration 2, Sprint 2): the rollback
+         smoke greps the stored build's six pages for this exact tag to
+         decide whether the landing page's lead has the "Join the team"
+         paragraph, above "The release workflow", linking the onboarding
+         page. v0.20.0 and earlier have no such paragraph. Do not rename
+         it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="onboarding-link" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

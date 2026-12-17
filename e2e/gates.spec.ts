@@ -38,6 +38,8 @@ import {
 	LEAD_LINK,
 	LEAD_SECTIONS,
 	NOT_BUILT,
+	ONBOARDING_HREF,
+	ONBOARDING_TITLE,
 	OWNER,
 	PORTFOLIO_URL,
 	QA_URL,
@@ -374,9 +376,20 @@ const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
 	? DETAIL_LINK_TEXT
 	: LEGACY_DETAIL_LINK_TEXT;
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (Iteration 2, Sprint 2): 0 when that build's lead has no "Join
+   the team" paragraph linking the onboarding page (v0.20.0 and earlier).
+   Its marker is <meta name="release-pipeline:feature"
+   content="onboarding-link" /> in all six pages. Unset in the e2e gate,
+   and unset means expect the paragraph. */
+const expectOnboardingLink =
+	expectWorkflowInline && process.env.EXPECT_ONBOARDING_LINK !== "0";
+const currentLead = LEAD_SECTIONS.filter(
+	({ id }) => expectOnboardingLink || id !== "join",
+);
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
-	? LEAD_SECTIONS
+	? currentLead
 	: [
 			{
 				...(LEAD_SECTIONS[0] as (typeof LEAD_SECTIONS)[number]),
@@ -1813,6 +1826,31 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./#release-workflow");
 		await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
+	});
+
+	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
+	   onboarding page, above the release workflow, and the link goes there.
+	   A build from before (EXPECT_ONBOARDING_LINK=0) has no such paragraph. */
+	test("links the onboarding page from the landing page lead @smoke", async ({
+		page,
+	}) => {
+		test.skip(!expectOnboardingLink, "the build predates the onboarding link");
+
+		await page.goto("./");
+		const titles = await page
+			.getByTestId("lead")
+			.getByRole("heading", { level: 2 })
+			.allTextContents();
+		expect(titles.at(-1)).toBe("The release workflow");
+		expect(titles.at(-2)).toBe("Join the team");
+		await page.getByTestId("lead-onboarding-link").click();
+		await expect(page).toHaveURL(
+			new RegExp(`/${ONBOARDING_HREF.replace(".", "\\.")}$`),
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			ONBOARDING_TITLE,
+		);
+		await expect(page).toHaveTitle(`${ONBOARDING_TITLE} | release-pipeline`);
 	});
 
 	/* ST-083 and the Iteration 2 footer restyle: on every page and at phone
