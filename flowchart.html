@@ -94,6 +94,14 @@
          earlier, "The detail", "Release runbook" and "Releases". Do not
          rename it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="footer-words" />
+    <!-- Contract with deploy.yml (Iteration 2, Sprint 1): the rollback
+         smoke greps the stored build's six pages for this exact tag to
+         decide whether the landing page's lead is four headed paragraphs,
+         the last one "The release workflow" with a link that opens the
+         swim-lane in place, or, in v0.19.1 and earlier, three, with the
+         "release workflow" link closing the first. Do not rename it or
+         reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="workflow-inline" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

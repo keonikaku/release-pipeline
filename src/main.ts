@@ -352,7 +352,7 @@ export interface LeadLink extends EvidenceLink {
 
 export interface LeadSection {
 	/** The section's id and test id suffix: lead-<id>. */
-	readonly id: "sprints" | "gate" | "deploy";
+	readonly id: "sprints" | "gate" | "deploy" | "workflow";
 	readonly title: string;
 	/** The paragraph's full text, link words included, as a reader sees it. */
 	readonly text: string;
@@ -381,11 +381,8 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 	{
 		id: "sprints",
 		title: "How we work in sprints",
-		text: "This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team, and see the full process, drawn from ITIL 4, in our release workflow.",
-		links: [
-			{ id: "lead-team-link", text: "the team", href: TEAM_HREF },
-			LEAD_LINK,
-		],
+		text: "This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team.",
+		links: [{ id: "lead-team-link", text: "the team", href: TEAM_HREF }],
 	},
 	{
 		id: "gate",
@@ -412,7 +409,23 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
 		],
 	},
+	/* Iteration 2, Sprint 1 (Keoni): the release workflow is the last
+	   paragraph, and its link opens the swim-lane drawing right there
+	   (renderLanding) instead of only leading to the workflow page. The
+	   sentence is the one that closed the first paragraph before, less
+	   "Meet the team, and", which stays there as "Meet the team.". */
+	{
+		id: "workflow",
+		title: "The release workflow",
+		text: "See the full process, drawn from ITIL 4, in our release workflow.",
+		links: [LEAD_LINK],
+	},
 ];
+
+/** The id of the landing page's collapsible swim-lane (Iteration 2,
+    Sprint 1) and the text of its link to the full page. */
+export const WORKFLOW_INLINE_ID = "release-workflow";
+export const WORKFLOW_FULL_PAGE_TEXT = "Open the full page";
 
 /* The footer's way between the pages (ST-010): to the detail page on the
    landing page, back to the landing page on every other page. */
@@ -2073,12 +2086,81 @@ export function renderLanding(root: HTMLElement): void {
 						},
 						h("h2", { id: `lead-${id}-title` }, title),
 						h("p", {}, ...paragraphWithLinks(text, items)),
+						...(id === "workflow"
+							? [
+									h("div", {
+										id: WORKFLOW_INLINE_ID,
+										class: "faq-workflow",
+										hidden: "",
+										"data-testid": "lead-workflow-panel",
+									}),
+								]
+							: []),
 					),
 				),
 			),
 			h("p", { class: "byline", "data-testid": "byline" }, BYLINE),
 		),
 	);
+	wireWorkflowToggle(root);
+}
+
+/** Iteration 2, Sprint 1: the lead's "release workflow" link opens and
+    closes the swim-lane right under its paragraph. The link keeps its
+    address (the workflow page), so a middle click or a reader without
+    scripts still gets the page; a plain click toggles the drawing, which
+    is drawn the first time it opens. The same address with the panel's
+    id as its fragment (#release-workflow) opens it on load. */
+function wireWorkflowToggle(root: HTMLElement): void {
+	const link = root.querySelector<HTMLAnchorElement>(
+		`[data-testid='${LEAD_LINK.id}']`,
+	);
+	const panel = root.querySelector<HTMLElement>(`#${WORKFLOW_INLINE_ID}`);
+	if (!link || !panel) {
+		return;
+	}
+	link.setAttribute("aria-controls", WORKFLOW_INLINE_ID);
+	link.setAttribute("aria-expanded", "false");
+	const set = (open: boolean) => {
+		if (open && panel.childElementCount === 0) {
+			panel.append(
+				...renderWorkflowBoard(),
+				h(
+					"p",
+					{ class: "faq-workflow-page" },
+					h(
+						"a",
+						{
+							href: WORKFLOW_HREF,
+							"data-testid": "lead-workflow-page-link",
+						},
+						WORKFLOW_FULL_PAGE_TEXT,
+					),
+				),
+			);
+		}
+		panel.hidden = !open;
+		link.setAttribute("aria-expanded", String(open));
+	};
+	link.addEventListener("click", (event) => {
+		if (
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.button !== 0
+		) {
+			return;
+		}
+		event.preventDefault();
+		set(panel.hidden);
+	});
+	const openOnFragment = () => {
+		if (location.hash === `#${WORKFLOW_INLINE_ID}`) {
+			set(true);
+		}
+	};
+	openOnFragment();
+	window.addEventListener("hashchange", openOnFragment);
 }
 
 /** The deployment rules page (ST-025, rewritten in Sprint 8): its h1,
@@ -2401,23 +2483,11 @@ function renderWorkflowDrawing(): SVGSVGElement {
 	);
 }
 
-/** The workflow page (Sprint 8): its h1 and intro, the legend, the swim
-    lanes in a board that scrolls sideways on its own (the page does not),
-    and the two ways back. */
-export function renderWorkflowPage(root: HTMLElement): void {
-	root.replaceChildren(
-		h(
-			"header",
-			{ class: "intro" },
-			h("h1", { id: "workflow-title" }, WORKFLOW_TITLE),
-			h(
-				"p",
-				{ class: "lead", "data-testid": "workflow-intro" },
-				WORKFLOW_INTRO.before,
-				h("a", { href: WORKFLOW_INTRO.link.href }, WORKFLOW_INTRO.link.text),
-				WORKFLOW_INTRO.after,
-			),
-		),
+/** The legend and the scrolling board with the swim-lane drawing: the
+    workflow page's, and the landing page's panel (Iteration 2, Sprint 1).
+    One drawing to a page: its ids (step-*, wf-head-*) are not repeated. */
+function renderWorkflowBoard(): HTMLElement[] {
+	return [
 		h(
 			"ul",
 			{ class: "wf-legend", "data-testid": "workflow-legend" },
@@ -2443,6 +2513,27 @@ export function renderWorkflowPage(root: HTMLElement): void {
 			},
 			renderWorkflowDrawing(),
 		),
+	];
+}
+
+/** The workflow page (Sprint 8): its h1 and intro, the legend, the swim
+    lanes in a board that scrolls sideways on its own (the page does not),
+    and the two ways back. */
+export function renderWorkflowPage(root: HTMLElement): void {
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "intro" },
+			h("h1", { id: "workflow-title" }, WORKFLOW_TITLE),
+			h(
+				"p",
+				{ class: "lead", "data-testid": "workflow-intro" },
+				WORKFLOW_INTRO.before,
+				h("a", { href: WORKFLOW_INTRO.link.href }, WORKFLOW_INTRO.link.text),
+				WORKFLOW_INTRO.after,
+			),
+		),
+		...renderWorkflowBoard(),
 		h(
 			"section",
 			{
