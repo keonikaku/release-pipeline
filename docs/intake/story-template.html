@@ -31,12 +31,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 .tall{min-height:11rem}
 .side{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:1rem}
 .side h2{font-size:.95rem;margin:0 0 .25rem}
-.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:flex-end}
+.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:space-between}
 .rules nav a{margin-right:1rem}
 @media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="band"><div><h1>User story <span class="badge">Template, draft 2</span></h1>
-<p class="sub">One form per story. Fields marked * are required. <a href="rules.html#story">Template rules</a></p></div>
+<p class="sub">One form per story. Fields marked * are required.</p></div>
 <div class="idbox"><label class="req" for="id" style="margin:0">ST-</label><input id="id" name="id" required></div></header>
 <form onsubmit="return false">
 <div class="layout"><div class="main">
@@ -45,6 +45,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 <aside class="side"><h2>Details</h2>
 <label for="epic_id">Epic ID</label><input id="epic_id" name="epic_id"><label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option>Done</option></select><label for="priority">Priority (0-4)</label><select id="priority" name="priority"><option value=""></option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select><label for="owner">Owner</label><input id="owner" name="owner"><label for="reporter">Reporter</label><input id="reporter" name="reporter"><label class="req" for="date_created">Date created</label><input id="date_created" name="date_created" required><label for="target_release">Target release</label><input id="target_release" name="target_release"><label for="released_in">Released in</label><input id="released_in" name="released_in"><label for="pr_link">PR link</label><input id="pr_link" name="pr_link"><label for="linked_bugs">Linked bugs</label><input id="linked_bugs" name="linked_bugs">
 </aside></div>
-<div class="actions"><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
+<div class="actions"><a href="field-guide.html#story">Field guide</a><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
 </form>
 </body></html>

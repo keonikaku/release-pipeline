@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Template rules</title>
+<title>Field guide</title>
 <style>
 *{box-sizing:border-box}
 body{font:16px/1.5 system-ui,sans-serif;background:#0d1117;color:#e6edf3;max-width:64rem;margin:0 auto;padding:0 1rem 3rem}
@@ -31,14 +31,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 .tall{min-height:11rem}
 .side{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:1rem}
 .side h2{font-size:.95rem;margin:0 0 .25rem}
-.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:flex-end}
+.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:space-between}
 .rules nav a{margin-right:1rem}
 @media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main class="rules">
-<header class="band"><div><h1>Template rules</h1><p class="sub">The rules and field explanations for the bug, story and epic templates.</p></div>
+<header class="band"><div><h1>Field guide</h1><p class="sub">What each field means, and how to fill in the bug, story and epic templates.</p></div>
 <nav><a href="bug-template.html">Bug template</a><a href="story-template.html">Story template</a><a href="epic-template.html">Epic template</a></nav></header>
 <nav><a href="#bug">Bug report</a><a href="#story">User story</a><a href="#epic">Epic</a></nav>
-<h2 id="bug">Bug report rules</h2><h3>Field hints</h3><dl><dt>Bug ID (RP-)</dt><dd>Next number from the bug log (assigned there)</dd><dt>Steps to reproduce</dt><dd>Numbered. Start from a URL or a tag.</dd><dt>Date found</dt><dd>YYYY-MM-DD</dd></dl>
+<h2 id="bug">Bug report fields</h2><h3>Field hints</h3><dl><dt>Bug ID (RP-)</dt><dd>Next number from the bug log (assigned there)</dd><dt>Steps to reproduce</dt><dd>Numbered. Start from a URL or a tag.</dd><dt>Date found</dt><dd>YYYY-MM-DD</dd></dl>
 <h3>Required fields</h3>
 <p>Marked * on the form: ID, Title, Status, Severity, Release-blocking, Date found, Steps to reproduce, Actual behavior.</p>
 <p>Everything else is optional.</p>
@@ -54,7 +54,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 <h3>Bug ID</h3>
 <p>RP- plus a number that only goes up. The log has RP-001 to RP-200 typed in, one per row. Use the next unused row&#x27;s ID. Never reuse one, never delete a row; close it instead.</p>
 
-<h2 id="story">User story rules</h2><h3>Field hints</h3><dl><dt>Story ID (ST-)</dt><dd>Next unused number. Never reused.</dd><dt>Epic ID</dt><dd>The EP- number, if the story belongs to an epic.</dd><dt>Title</dt><dd>Short. Starts with a verb.</dd><dt>User story</dt><dd>Who wants it, what they want, why.</dd><dt>Description</dt><dd>Background the builder needs.</dd><dt>Acceptance criteria</dt><dd>Numbered, each pass or fail. Not needed at priority 0.</dd><dt>Out of scope</dt><dd>What this story does not do.</dd><dt>Priority (0-4)</dt><dd>0 = concept. Blank = not prioritized. Needs acceptance criteria before 1-3.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd></dl>
+<h2 id="story">User story fields</h2><h3>Field hints</h3><dl><dt>Story ID (ST-)</dt><dd>Next unused number. Never reused.</dd><dt>Epic ID</dt><dd>The EP- number, if the story belongs to an epic.</dd><dt>Title</dt><dd>Short. Starts with a verb.</dd><dt>User story</dt><dd>Who wants it, what they want, why.</dd><dt>Description</dt><dd>Background the builder needs.</dd><dt>Acceptance criteria</dt><dd>Numbered, each pass or fail. Not needed at priority 0.</dd><dt>Out of scope</dt><dd>What this story does not do.</dd><dt>Priority (0-4)</dt><dd>0 = concept. Blank = not prioritized. Needs acceptance criteria before 1-3.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd></dl>
 <h3>Required fields</h3>
 <p>Marked * on the form: ID, Title, User story, Acceptance criteria, Status, Date created. Everything else is optional, including Priority. Acceptance criteria can be left empty only while the story is priority 0.</p>
 <h3>Fields</h3>
@@ -74,7 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 <h3>Example only, not a real story</h3>
 <dl><dt>ID</dt><dd>ST-000</dd><dt>Epic ID</dt><dd>EP-000</dd><dt>Title</dt><dd>Show live version in footer</dd><dt>User story</dt><dd>As a Hiring manager, I want to see which version of the site I am looking at, so that I can tell the site is released in versions, not edited by hand.</dd><dt>Description</dt><dd>Add the current release version to the footer of every page. Take it from the release tag.</dd><dt>Acceptance criteria</dt><dd>1. The footer on every page shows text like &#x27;Version v0.3.0&#x27;. 2. The version shown matches the newest published release tag. 3. On a phone-width screen (360 pixels), the version text fits without scrolling sideways.</dd><dt>Out of scope</dt><dd>A changelog page. Release dates.</dd><dt>Status</dt><dd>To do</dd><dt>Priority</dt><dd>3</dd><dt>Owner</dt><dd>Ice</dd><dt>Reporter</dt><dd>Keoni</dd><dt>Date created</dt><dd>2026-12-04</dd><dt>Target release</dt><dd>TBD</dd><dt>Released in, PR link, Linked bugs</dt><dd>Blank until built and shipped.</dd></dl>
 
-<h2 id="epic">Epic rules</h2><h3>Field hints</h3><dl><dt>Epic ID (EP-)</dt><dd>Next unused number. Never reused.</dd><dt>Title</dt><dd>Short name for the whole chunk of work.</dd><dt>Goal</dt><dd>What is different for the user when it is done.</dd><dt>Done when</dt><dd>Numbered. Each one is pass or fail.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd><dt>Target release</dt><dd>A version like v0.3.0, or TBD.</dd></dl>
+<h2 id="epic">Epic fields</h2><h3>Field hints</h3><dl><dt>Epic ID (EP-)</dt><dd>Next unused number. Never reused.</dd><dt>Title</dt><dd>Short name for the whole chunk of work.</dd><dt>Goal</dt><dd>What is different for the user when it is done.</dd><dt>Done when</dt><dd>Numbered. Each one is pass or fail.</dd><dt>Date created</dt><dd>YYYY-MM-DD</dd><dt>Target release</dt><dd>A version like v0.3.0, or TBD.</dd></dl>
 <h3>What an epic is</h3>
 <p>A piece of work too big for one build sprint. It is split into stories. Each story can be built, tested and shipped on its own. The epic tracks the bigger goal they add up to.</p>
 <h3>Required fields</h3>

@@ -31,12 +31,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 .tall{min-height:11rem}
 .side{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:1rem}
 .side h2{font-size:.95rem;margin:0 0 .25rem}
-.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:flex-end}
+.actions{margin-top:2rem;padding-top:1rem;border-top:1px solid #30363d;display:flex;gap:.75rem;align-items:center;justify-content:space-between}
 .rules nav a{margin-right:1rem}
 @media (max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="band"><div><h1>Bug report <span class="badge">Template, draft 4</span></h1>
-<p class="sub">One form per bug. Fields marked * are required. <a href="rules.html#bug">Template rules</a></p></div>
+<p class="sub">One form per bug. Fields marked * are required.</p></div>
 <div class="idbox"><label class="req" for="id" style="margin:0">RP-</label><input id="id" name="id" required></div></header>
 <form onsubmit="return false">
 <div class="layout"><div class="main">
@@ -45,6 +45,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid #388bfd;border-color:#
 <aside class="side"><h2>Details</h2>
 <label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>New</option><option>Triaged</option><option>In progress</option><option>Fixed</option><option>Verified</option><option>Closed</option><option>Reopened</option><option>Duplicate</option><option>Cannot reproduce</option><option>Won&#x27;t fix</option></select><label class="req" for="severity">Severity (1-4)</label><select id="severity" name="severity" required><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option></select><label class="req" for="release_blocking">Release-blocking</label><select id="release_blocking" name="release_blocking" required><option value=""></option><option>Yes</option><option>No</option></select><label class="req" for="date_found">Date found</label><input id="date_found" name="date_found" required><label for="owner">Owner</label><input id="owner" name="owner"><label for="version_seen">Version seen</label><input id="version_seen" name="version_seen"><label for="browser_device">Browser and device</label><input id="browser_device" name="browser_device"><label for="fix_pr_link">Fix PR link</label><input id="fix_pr_link" name="fix_pr_link"><label for="fixed_in_version">Fixed in version</label><input id="fixed_in_version" name="fixed_in_version">
 </aside></div>
-<div class="actions"><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
+<div class="actions"><a href="field-guide.html#bug">Field guide</a><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
 </form>
 </body></html>
