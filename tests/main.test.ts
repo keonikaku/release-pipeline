@@ -17,6 +17,7 @@ import {
 	DETAIL_LINK_TEXT,
 	DETAIL_TITLE,
 	EPIC_TEMPLATE_HREF,
+	FIELD_GUIDE_HREF,
 	FLOW_BYPASS_TEXT,
 	FLOW_KEY,
 	FLOW_STEPS,
@@ -2103,8 +2104,9 @@ describe("renderOnboardingPage", () => {
 			BUG_TEMPLATE_HREF,
 			STORY_TEMPLATE_HREF,
 			EPIC_TEMPLATE_HREF,
+			FIELD_GUIDE_HREF,
 		]);
-		expect(ONBOARDING_INDEX).toHaveLength(4);
+		expect(ONBOARDING_INDEX).toHaveLength(5);
 		expect([...root.querySelectorAll("h2")].at(-1)?.textContent).toBe(
 			ONBOARDING_INDEX_TITLE,
 		);

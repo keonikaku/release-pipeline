@@ -2302,6 +2302,7 @@ export const ONBOARDING_TITLE = "Welcome to the scrum team";
 export const BUG_TEMPLATE_HREF = "docs/intake/bug-template.html";
 export const STORY_TEMPLATE_HREF = "docs/intake/story-template.html";
 export const EPIC_TEMPLATE_HREF = "docs/intake/epic-template.html";
+export const FIELD_GUIDE_HREF = "docs/intake/field-guide.html";
 
 export interface OnboardingTable {
 	readonly head: readonly string[];
@@ -2518,6 +2519,11 @@ export const ONBOARDING_INDEX: readonly LeadLink[] = [
 		id: "onboarding-index-epic",
 		text: "Epic template",
 		href: EPIC_TEMPLATE_HREF,
+	},
+	{
+		id: "onboarding-index-field-guide",
+		text: "Field guide",
+		href: FIELD_GUIDE_HREF,
 	},
 ];
 
