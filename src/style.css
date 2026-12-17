@@ -165,6 +165,7 @@ p {
 	font-size: 1.125rem;
 	margin: 0;
 }
+<<<<<<< HEAD
 /* The onboarding page's four-step flow (Iteration 2, Sprint 2). */
 .onboarding-steps {
 	font-size: 1.125rem;
@@ -174,15 +175,8 @@ p {
 .onboarding-steps li + li {
 	margin-top: 0.4rem;
 }
-.onboarding-index {
-	font-size: 1.125rem;
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-.onboarding-index li + li {
-	margin-top: 0.4rem;
-}
+=======
+>>>>>>> claude/sprint2-onboarding-page
 /* The landing page's collapsible swim-lane (Iteration 2, Sprint 1): the
    workflow page's legend and board, under the last paragraph, the board
    scrolling sideways inside the column. */
@@ -1214,4 +1208,24 @@ p {
 	right: -1.4rem;
 	top: 50%;
 	transform: translateY(-50%);
+}
+
+/* The onboarding page's four-step flow (Iteration 2, Sprint 2). */
+.onboarding-steps {
+	font-size: 1.125rem;
+	margin: 0.5rem 0 0;
+	padding-left: 1.5rem;
+}
+.onboarding-steps li + li {
+	margin-top: 0.4rem;
+}
+
+.onboarding-index {
+	font-size: 1.125rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.onboarding-index li + li {
+	margin-top: 0.4rem;
 }
