@@ -2125,7 +2125,8 @@ describe("renderOnboardingPage", () => {
 		expect(
 			root.querySelector("[data-testid='onboarding-after'] .onboarding-note")
 				?.textContent,
-		).toContain("not built yet");
+		).toContain("The post-mortem is not built yet.");
+		expect(root.textContent).not.toContain("Sprint 3 builds");
 	});
 
 	it("links the bug, story and epic templates, each once", () => {

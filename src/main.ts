@@ -2523,7 +2523,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		},
 		note: {
 			label: "Note",
-			text: "Status: this is the intended process. The checkouts, the business analyst's smoke check and the post-mortem are not built yet; Sprint 3 builds the checkouts. Two things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
+			text: "Status: this is the intended process. The tech checkout is recorded on the release pull request. The business analyst does the business checkout and the smoke check by hand, after the release is live. The post-mortem is not built yet. Two other things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
 		},
 	},
 ];
