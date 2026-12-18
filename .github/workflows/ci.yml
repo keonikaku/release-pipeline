@@ -221,4 +221,3 @@ jobs:
             a lower case letter and must not end with a full stop. The title
             becomes the commit subject on main and the changelog entry, so it is
             written as a fragment: "fix: stop the summary line double counting".
-
