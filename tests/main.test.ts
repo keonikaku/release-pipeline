@@ -1439,6 +1439,7 @@ describe("renderWorkflowPage", () => {
 				],
 			);
 		}
+		expect(root.querySelectorAll(".wf-step circle")).toHaveLength(0);
 		expect(laneCentre("scrum")).toBe(99);
 		expect(laneCentre("rm")).toBe(489);
 	});

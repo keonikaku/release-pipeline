@@ -1126,14 +1126,6 @@ p {
 	font-size: 12px;
 	font-weight: 600;
 }
-.wf-badge {
-	fill: var(--lane-strong);
-}
-.wf-num {
-	fill: var(--txt);
-	font-size: 11px;
-	font-weight: 700;
-}
 .wf-who {
 	fill: var(--muted);
 	font-size: 11px;

@@ -2717,12 +2717,6 @@ function renderWorkflowStep(step: WorkflowStep): SVGGElement {
 						rx: 10,
 						class: "wf-shape",
 					});
-	const badge =
-		step.shape === "decision"
-			? { cx: x - 60, cy: cy - 28 }
-			: step.shape === "terminator"
-				? { cx: x - 56, cy: cy - 23 }
-				: { cx: x - 56, cy: cy - 25 };
 	const first = step.lines.length > 1 ? cy - 3 : cy + 4;
 	const whoY = step.shape === "decision" ? cy + 58 : cy + 41;
 	const label = `Step ${step.number}, ${SHAPE_SAID[step.shape]}: ${step.lines.join(" ")}${step.who ? `. ${step.who}` : ""}.`;
@@ -2742,17 +2736,6 @@ function renderWorkflowStep(step: WorkflowStep): SVGGElement {
 				{ x, y: first + index * 14, "text-anchor": "middle", class: "wf-text" },
 				line,
 			),
-		),
-		svg("circle", { ...badge, r: 11, class: "wf-badge" }),
-		svg(
-			"text",
-			{
-				x: badge.cx,
-				y: badge.cy + 4,
-				"text-anchor": "middle",
-				class: "wf-num",
-			},
-			String(step.number),
 		),
 		...(step.who
 			? [
