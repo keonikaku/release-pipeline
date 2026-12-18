@@ -36,6 +36,13 @@ describe.each(["bug", "story", "epic"])("the %s example", (kind) => {
 		}
 	});
 
+	it("cannot be edited", () => {
+		const editable = page(`example-${kind}`).querySelectorAll(
+			"input:not([readonly]), textarea:not([readonly]), select:not([disabled])",
+		);
+		expect(editable).toHaveLength(0);
+	});
+
 	it("links back to its template", () => {
 		const links = [...page(`example-${kind}`).querySelectorAll("main a")].map(
 			(a) => a.getAttribute("href"),
