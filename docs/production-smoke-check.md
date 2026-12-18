@@ -5,9 +5,8 @@ pages work. It is a physical check, the way a visitor would use the site. It is
 not a backend check: the automated `smoke` job in `deploy.yml` already covers
 the deployed bytes and the version, and this does not repeat it.
 
-Defined by Keoni, 2026-12-17. The business sign-off (ST-068,
-[`business-signoff.md`](business-signoff.md)) is a separate ticket and a
-separate email.
+Defined by Keoni, 2026-12-17. The business sign-off (ST-068) is a separate
+ticket and a separate email.
 
 ## Who
 
