@@ -1383,7 +1383,7 @@ describe("renderWorkflowPage", () => {
 			root
 				.querySelector("[data-testid='workflow-drawing']")
 				?.getAttribute("viewBox"),
-		).toBe("0 0 1940 560");
+		).toBe("0 0 2240 560");
 	});
 
 	it("draws four lanes, each linked to its group on the team page", () => {
@@ -1420,7 +1420,7 @@ describe("renderWorkflowPage", () => {
 			WORKFLOW_STEPS.map(({ id }) => id),
 		);
 		expect(WORKFLOW_STEPS.map(({ number }) => number)).toEqual(
-			Array.from({ length: 13 }, (_, i) => i + 1),
+			Array.from({ length: 14 }, (_, i) => i + 1),
 		);
 		expect(root.querySelector("#step-qa")?.getAttribute("aria-label")).toBe(
 			"Step 4, decision: QA passes?. Nova.",
@@ -1429,7 +1429,7 @@ describe("renderWorkflowPage", () => {
 			"Step 1, start or end: Sprint planning.",
 		);
 		expect(root.querySelector("#step-roll")?.getAttribute("aria-label")).toBe(
-			"Step 11, step: Roll back. Devon.",
+			"Step 12, step: Roll back. Devon.",
 		);
 		for (const step of WORKFLOW_STEPS) {
 			const shape = root.querySelector(`#${step.id} .wf-shape`);
@@ -1451,7 +1451,8 @@ describe("renderWorkflowPage", () => {
 			...root.querySelectorAll(".wf-line[data-kind='kickback']"),
 		].map((line) => line.textContent);
 		expect(kickbacks).toEqual([
-			"Results fail: roll back",
+			"Fails: roll back",
+			"Fails: roll back",
 			"Rolled back: start over from the fix version",
 			"Bug found: back to builder",
 			"No-go: back to the fix version",
@@ -1462,6 +1463,25 @@ describe("renderWorkflowPage", () => {
 		for (const path of root.querySelectorAll(".wf-path")) {
 			expect(path.getAttribute("marker-end")).toMatch(/^url\(#wf-head-/);
 		}
+	});
+
+	it("checks out tech first, then business, either fail rolling back", () => {
+		const from = (id: string) =>
+			WORKFLOW_LINES.filter((line) => line.from === id).map(({ to, kind }) => [
+				to,
+				kind,
+			]);
+
+		expect(from("step-run")).toEqual([["step-tech", "forward"]]);
+		expect(from("step-tech")).toEqual([
+			["step-business", "forward"],
+			["step-roll", "kickback"],
+		]);
+		expect(from("step-business")).toEqual([
+			["step-roll", "kickback"],
+			["step-close", "forward"],
+		]);
+		expect(WORKFLOW_STEPS.map(({ id }) => id)).not.toContain("step-results");
 	});
 
 	it("finds a line to nowhere, a dead end and a team link to no step", () => {
@@ -2092,7 +2112,7 @@ describe("renderOnboardingPage", () => {
 
 		const flow = root.querySelector("[data-testid='onboarding-flow']");
 		expect(flow?.querySelectorAll("tbody tr")).toHaveLength(4);
-		expect(flow?.querySelectorAll("ol.onboarding-steps li")).toHaveLength(13);
+		expect(flow?.querySelectorAll("ol.onboarding-steps li")).toHaveLength(14);
 		expect(flow?.textContent).toContain("our own short version");
 	});
 

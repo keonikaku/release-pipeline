@@ -1383,6 +1383,14 @@ gate) means expect both, and "carries the markers the rollback smoke
 reads" fails the pull request if any of the five lacks the tag, or if
 `flowchart.html` gains it.
 
+**The same skip for the checkout boxes, `EXPECT_CHECKOUT_BOXES`. Built,
+not yet observed in a deploy run.** The workflow drawing has a tech
+checkout and then a business checkout where it had "Results OK?", so
+fourteen steps. `v0.22.0` and earlier have thirteen. The marker is `<meta
+name="release-pipeline:feature" content="checkout-boxes" />` in
+`workflow.html`. Not found: 0, a `::notice::`, and the workflow spec
+expects the thirteen steps.
+
 **The same skip for the Deployment pipeline rename,
 `EXPECT_DEPLOYMENT_PIPELINE`. Built, not yet observed in a deploy run.**
 The Sprint 8 follow-up titles `flowchart.html` "Deployment pipeline" (its

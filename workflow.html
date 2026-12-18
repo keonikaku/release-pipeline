@@ -32,6 +32,12 @@
          left out on purpose: that page is kept as it was. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="team-workflow" />
+    <!-- Contract with deploy.yml (ST-098): the rollback smoke greps the
+         stored build's workflow.html for this exact tag to decide whether
+         the drawing has fourteen steps, with the tech and business
+         checkouts, or, in v0.22.0 and earlier, thirteen, with "Results
+         OK?". Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="checkout-boxes" />
     <!-- Contract with deploy.yml (the body-links rework): the rollback
          smoke greps the stored build's index.html, detail.html,
          flowchart.html, deployment-rules.html, team.html and
