@@ -435,6 +435,12 @@ jobs:
       # expect the thirteen. Renaming it makes a new build look old, so
       # smoke fails on every deploy of a build that has it, with the
       # notice naming it.
+      # The same again for the sign-off links (ST-101): the team page's tech
+      # and business sign-off link their checkouts instead of saying "not
+      # built yet". Its marker is <meta name="release-pipeline:feature"
+      # content="signoffs-built" /> in team.html. Without it the specs
+      # expect the two labels. Renaming it makes a new build look old, so
+      # smoke fails on every deploy of a build that has it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -594,6 +600,12 @@ jobs:
             echo "expect_checkout_boxes=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the checkout boxes; the workflow drawing is checked against its thirteen steps instead."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="signoffs-built"' stored-site/team.html 2>/dev/null; then
+            echo "expect_signoffs_built=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_signoffs_built=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the sign-off links; its team page is checked for the two \"not built yet\" labels instead."
+          fi
           if grep -qF 'name="release-pipeline:feature" content="release-review-counts"' stored-site/detail.html 2>/dev/null; then
             echo "expect_release_review_counts=1" >> "$GITHUB_OUTPUT"
           else
@@ -656,6 +668,7 @@ jobs:
           EXPECT_ONBOARDING_LINK: ${{ steps.features.outputs.expect_onboarding_link }}
           EXPECT_RELEASE_REVIEW_COUNTS: ${{ steps.features.outputs.expect_release_review_counts }}
           EXPECT_CHECKOUT_BOXES: ${{ steps.features.outputs.expect_checkout_boxes }}
+          EXPECT_SIGNOFFS_BUILT: ${{ steps.features.outputs.expect_signoffs_built }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

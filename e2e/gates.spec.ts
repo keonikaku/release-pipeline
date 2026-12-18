@@ -42,7 +42,6 @@ import {
 	LANES,
 	LEAD_LINK,
 	LEAD_SECTIONS,
-	NOT_BUILT,
 	ONBOARDING_HREF,
 	ONBOARDING_TITLE,
 	OWNER,
@@ -400,6 +399,12 @@ const workflowStepIds = expectCheckoutBoxes
 			"step-close",
 			"step-post",
 		];
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-101): 0 when that build's team page still says tech and
+   business sign-off are "not built yet". Its marker is <meta
+   name="release-pipeline:feature" content="signoffs-built" /> in
+   team.html. Unset in the e2e gate, and unset means expect neither. */
+const expectSignoffsBuilt = process.env.EXPECT_SIGNOFFS_BUILT !== "0";
 const LEGACY_DETAIL_LINK_TEXT = "The detail";
 const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
@@ -1673,8 +1678,7 @@ test.describe("the gate set page", () => {
 	/* Sprint 8: the team page and the workflow page, reached from every
 	   footer and from each other. Each person links to their step on the
 	   workflow page and each lane to its lane there; each lane label there
-	   links back to its group. Tech and business sign-off say they are not
-	   built yet; Mira is not listed. Followed by clicking where it moves
+	   links back to its group. Tech and business sign-off link their checkouts; Mira is not listed. Followed by clicking where it moves
 	   between the pages; hrefs checked for the rest. */
 	test("shows the team and workflow pages, linked both ways @smoke", async ({
 		page,
@@ -1724,10 +1728,9 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("team-person").locator("strong")).toHaveText(
 			TEAM.map(({ name }) => name),
 		);
-		await expect(page.getByTestId("not-built")).toHaveText([
-			NOT_BUILT,
-			NOT_BUILT,
-		]);
+		await expect(page.getByTestId("not-built")).toHaveText(
+			expectSignoffsBuilt ? [] : ["not built yet", "not built yet"],
+		);
 		await expect(page.locator("main")).not.toContainText(/mira/i);
 		for (const { id } of LANES) {
 			await expect(page.getByTestId(`team-lane-link-${id}`)).toHaveAttribute(
@@ -2628,6 +2631,9 @@ test.describe("the gate set page", () => {
 		}
 		expect(await workflowPage.text()).toContain(
 			'<meta name="release-pipeline:feature" content="checkout-boxes" />',
+		);
+		expect(await teamPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="signoffs-built" />',
 		);
 		expect(await chartPage.text()).not.toContain("team-workflow");
 		/* Sprint 8 follow-up: the Deployment pipeline marker in the five

@@ -32,6 +32,10 @@
          left out on purpose: that page is kept as it was. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="team-workflow" />
+    <!-- Contract with deploy.yml (ST-101): without this exact tag the
+         rollback smoke expects the two "not built yet" labels. Do not
+         rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="signoffs-built" />
     <!-- Contract with deploy.yml (Sprint 8 follow-up): the rollback smoke
          greps the stored build's index.html, detail.html, flowchart.html,
          deployment-rules.html and team.html for this exact tag to decide
