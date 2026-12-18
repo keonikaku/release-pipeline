@@ -2626,6 +2626,9 @@ test.describe("the gate set page", () => {
 				'<meta name="release-pipeline:feature" content="team-workflow" />',
 			);
 		}
+		expect(await workflowPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="checkout-boxes" />',
+		);
 		expect(await chartPage.text()).not.toContain("team-workflow");
 		/* Sprint 8 follow-up: the Deployment pipeline marker in the five
 		   files deploy.yml greps, and not in workflow.html, which is kept
