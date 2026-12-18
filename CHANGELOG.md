@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.23.0](https://github.com/keonikaku/rm/compare/v0.22.0...v0.23.0) (2026-12-18)
+
+
+### Features
+
+* draw tech and business checkouts in the release workflow (ST-098) ([#93](https://github.com/keonikaku/rm/issues/93)) ([1b5bec6](https://github.com/keonikaku/rm/commit/1b5bec68a00191fea0b8b8696cf3f9e896a63908))
+* take the step numbers off the release workflow drawing (ST-092) ([#94](https://github.com/keonikaku/rm/issues/94)) ([229d185](https://github.com/keonikaku/rm/commit/229d1857c897a67eca4819a23f4a5b4f32ad989d))
+
+
+### Bug Fixes
+
+* link tech and business sign-off to their checkouts on the team page (ST-101) ([#97](https://github.com/keonikaku/rm/issues/97)) ([5e9e0c1](https://github.com/keonikaku/rm/commit/5e9e0c1b84b45c8c6148e53da89d2fd2bd43ba8a))
+* say on the onboarding page which checkouts exist now (ST-100) ([#96](https://github.com/keonikaku/rm/issues/96)) ([6854bc9](https://github.com/keonikaku/rm/commit/6854bc9aea89d775b81adc6f61715c2daf900e8f))
+
 ## [0.22.0](https://github.com/keonikaku/rm/compare/v0.21.0...v0.22.0) (2026-12-18)
 
 
