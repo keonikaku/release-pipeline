@@ -153,6 +153,10 @@ export default defineConfig({
 				"story-template": "docs/intake/story-template.html",
 				"epic-template": "docs/intake/epic-template.html",
 				"field-guide": "docs/intake/field-guide.html",
+				/* ST-096: one filled-in example per template. */
+				"example-bug": "docs/intake/example-bug.html",
+				"example-story": "docs/intake/example-story.html",
+				"example-epic": "docs/intake/example-epic.html",
 			},
 		},
 	},

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example story: ST-009</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>
+.tpl *{box-sizing:border-box}
+.tpl h1{font-size:1.4rem;letter-spacing:0;line-height:1.3;margin:0}
+.tpl h2{font-size:1.2rem;margin:2rem 0 .25rem}
+.tpl h3{font-size:1rem;margin:1.25rem 0 .25rem}
+.tpl label,.tpl legend{display:block;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:1.1rem;padding:0}
+.tpl fieldset{border:0;margin:0;padding:0}
+.tpl input,.tpl select,.tpl textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--muted-dim);border-radius:4px;padding:.55rem .6rem;font:inherit;margin-top:.3rem}
+.tpl textarea{min-height:6rem;resize:vertical}
+.tpl table{width:100%;border-collapse:collapse;margin-top:.5rem}
+.tpl th,.tpl td{border:1px solid var(--line);padding:.35rem;text-align:left;font-weight:400}
+.tpl th{font-weight:700;background:var(--panel)}
+.tpl p{margin:.25rem 0}
+.tpl dt{font-weight:700;margin-top:.6rem}
+.tpl dd{margin:.25rem 0}
+.tpl button{font:inherit;font-weight:600;border-radius:6px;padding:.55rem 1.1rem}
+.tpl button[disabled]{background:var(--line-soft);color:var(--muted-dim);border:1px solid var(--line);cursor:not-allowed}
+.tpl .band{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:0 0 1.5rem;padding:1rem}
+.tpl .badge{display:inline-block;border:1px solid var(--muted-dim);border-radius:4px;padding:0 .4rem;font-size:.75rem;color:var(--txt);margin-left:.5rem;vertical-align:middle}
+.tpl .sub{color:var(--muted);margin:.15rem 0 0;font-size:.9rem}
+.tpl .idbox{display:flex;align-items:center;gap:.5rem;font-weight:700}
+.tpl .idbox input{width:9rem;margin:0}
+.tpl .layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+.tpl .req::after{content:" *";color:#f85149}
+.tpl .tall{min-height:11rem}
+.tpl .side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem}
+.tpl .side h2{font-size:.95rem;margin:0 0 .25rem}
+.tpl .actions{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+.tpl .jump a{margin-right:1rem}
+@media (max-width:700px){.tpl .layout{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header id="site-header" class="site-header"></header>
+<main id="app" data-page="template" class="tpl">
+<header class="band"><div><h1>User story <span class="badge">Example</span></h1>
+<p class="sub">A real story from this project, filled in on the template. <a href="story-template.html">Back to the story template</a></p></div>
+<div class="idbox"><label class="req" for="id" style="margin:0">ST-</label><input id="id" name="id" required value="009" readonly></div></header>
+<form onsubmit="return false">
+<div class="layout"><div class="main">
+<label class="req" for="title">Title</label><input id="title" name="title" required value="Show the release flow as a flowchart with failure paths" readonly><label class="req" for="as_a">As a</label><input id="as_a" name="as_a" required value="Hiring manager" readonly><label class="req" for="i_want">I want</label><textarea id="i_want" name="i_want" required rows="2" readonly>the release flow drawn with its decisions and failure paths</textarea><label class="req" for="so_that">So that</label><textarea id="so_that" name="so_that" required rows="2" readonly>I see the process plans for things going wrong</textarea><label for="description">Description</label><textarea id="description" name="description" rows="29" readonly>Replace ST-004&#x27;s list with a flowchart using ISO 5807 symbols (not BPMN): rounded terminator = start or end, rectangle = process step, trapezoid = manual step, diamond = decision with Yes and No exits, arrows = flow, circle = connector only. Key on the page. Approved flow:
+
+Start: change ready, then Pull request, then Checks pass?
+No: Back to author to fix, then Pull request
+Yes: Merge to main, Release pull request, then Release approved?
+No: End, nothing releases
+Yes: Release run (tag, checks again, publish), then Deploy approved?
+No: End, nothing deploys
+Yes: Deploy stored build to live site, then Live checks pass?
+No: Roll back to last good release (manual), Backout record, End: previous release restored
+Yes: Backout record, End: release live
+
+Rollback is manual (docs/RELEASE.md). Needs a new marker.
+
+Changed on review (PR #37, approved by Keoni): a decision &quot;Release checks pass?&quot; sits between the release run and &quot;Deploy approved?&quot;; No ends at &quot;End: release left as draft&quot;. The run step reads &quot;Release run: tag a draft release&quot;. The key&#x27;s Process entry reads &quot;a step in the process&quot;.
+
+The chart was changed again later (ST-022), so the live page differs from this record.</textarea><label class="req" for="acceptance_criteria">Acceptance criteria</label><textarea id="acceptance_criteria" name="acceptance_criteria" class="tall" required rows="25" readonly>1. The six-step list from ST-004 is gone from the landing page.
+2. The flowchart shows every item in the approved flow above.
+3. Start and every end are rounded terminators.
+4. Every process step is a rectangle.
+5. Every decision is a diamond.
+6. Every diamond has two exits, labelled Yes and No.
+7. Every flow line has an arrowhead.
+8. Circles are used only as connectors.
+9. A key on the page shows each shape used and what it means, including the trapezoid.
+10. The roll back step is a trapezoid (manual step).
+11. After roll back, the flow goes to Backout record, then an end terminator &quot;previous release restored&quot;.
+12. The success path ends in a terminator &quot;release live&quot;.
+13. A screen reader reads every item and exit in flow order.
+14. The e2e spec &quot;requests nothing from any other origin&quot; passes.
+15. At 360px wide, the flowchart fits without scrolling sideways.
+16. At 360px wide, label text is at least 14px.
+17. An e2e spec checks every label.
+18. That spec skips on builds without the new marker.
+19. deploy.yml reads the new marker from the stored build.
+20. Keoni approves the flowchart on the pull request.</textarea><label for="out_of_scope">Out of scope</label><textarea id="out_of_scope" name="out_of_scope" rows="3" readonly>Steps the pipeline does not do yet (comms, release notes email, post-mortem). Swim lanes. BPMN. Animation. Automatic rollback. Any change to the pipeline itself.</textarea>
+</div>
+<aside class="side"><h2>Details</h2>
+<label for="epic_id">Epic ID</label><input id="epic_id" name="epic_id" value="EP-001" readonly><label class="req" for="status">Status</label><select id="status" name="status" required disabled><option value=""></option><option>To do</option><option>In progress</option><option>In test</option><option selected>Done</option></select><label for="priority">Priority (0-4)</label><select id="priority" name="priority"><option value=""></option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select><label for="owner">Owner</label><input id="owner" name="owner" value="Ice" readonly><label for="reporter">Reporter</label><input id="reporter" name="reporter" value="Keoni" readonly><label class="req" for="date_created">Date created</label><input id="date_created" name="date_created" required value="2026-12-04" readonly><label for="target_release">Target release</label><input id="target_release" name="target_release" value="TBD" readonly><label for="released_in">Released in</label><input id="released_in" name="released_in" value="v0.8.0" readonly><label for="pr_link">PR link</label><input id="pr_link" name="pr_link" value="https://github.com/keonikaku/rm/pull/37" readonly><label for="linked_bugs">Linked bugs</label><input id="linked_bugs" name="linked_bugs" value="none recorded" readonly>
+</aside></div>
+<div class="actions"><a href="story-template.html">Back to the story template</a></div>
+</form>
+</main>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

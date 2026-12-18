@@ -30,6 +30,7 @@
 .tpl .side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem}
 .tpl .side h2{font-size:.95rem;margin:0 0 .25rem}
 .tpl .actions{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+.tpl .submit-row{display:flex;gap:1rem;align-items:center}
 .tpl .jump a{margin-right:1rem}
 @media (max-width:700px){.tpl .layout{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
@@ -45,7 +46,7 @@
 <aside class="side"><h2>Details</h2>
 <label class="req" for="status">Status</label><select id="status" name="status" required><option value=""></option><option>New</option><option>Triaged</option><option>In progress</option><option>Fixed</option><option>Verified</option><option>Closed</option><option>Reopened</option><option>Duplicate</option><option>Cannot reproduce</option><option>Won&#x27;t fix</option></select><label class="req" for="severity">Severity (1-4)</label><select id="severity" name="severity" required><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option></select><label class="req" for="release_blocking">Release-blocking</label><select id="release_blocking" name="release_blocking" required><option value=""></option><option>Yes</option><option>No</option></select><label class="req" for="date_found">Date found</label><input id="date_found" name="date_found" required><label for="owner">Owner</label><input id="owner" name="owner"><label for="version_seen">Version seen</label><input id="version_seen" name="version_seen"><label for="browser_device">Browser and device</label><input id="browser_device" name="browser_device"><label for="fix_pr_link">Fix PR link</label><input id="fix_pr_link" name="fix_pr_link"><label for="fixed_in_version">Fixed in version</label><input id="fixed_in_version" name="fixed_in_version">
 </aside></div>
-<div class="actions"><a href="field-guide.html#bug">Field guide</a><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></div>
+<div class="actions"><a href="field-guide.html#bug">Field guide</a><span class="submit-row"><a href="example-bug.html">Example bug</a><button type="submit" disabled aria-disabled="true" title="Not working yet">Submit</button></span></div>
 </form>
 </main>
 <footer id="site-footer" class="site-footer"></footer>
