@@ -42,7 +42,6 @@ import {
 	LEAD_SECTIONS,
 	type LiveCheck,
 	laneCentre,
-	NOT_BUILT,
 	ONBOARDING_INDEX,
 	ONBOARDING_INDEX_TITLE,
 	ONBOARDING_SECTIONS,
@@ -1296,8 +1295,8 @@ describe("renderTeamPage", () => {
 		expect(people("scrum")).toEqual([
 			["Luna", "workflow.html#step-2"],
 			["Piper", "workflow.html#step-1"],
-			["Tech sign-off", null],
-			["Business sign-off", null],
+			["Tech sign-off", "workflow.html#step-tech"],
+			["Business sign-off", "workflow.html#step-business"],
 		]);
 		expect(people("dev")).toEqual([
 			["Ice", "workflow.html#step-build"],
@@ -1314,20 +1313,16 @@ describe("renderTeamPage", () => {
 		]);
 	});
 
-	it("shows tech and business sign-off as not built yet, and leaves Mira off", () => {
+	it("links tech and business sign-off to their checkouts, and leaves Mira off", () => {
 		renderTeamPage(root);
 
-		const notBuilt = [...root.querySelectorAll("[data-testid='not-built']")];
-		expect(notBuilt.map((pill) => pill.textContent)).toEqual([
-			NOT_BUILT,
-			NOT_BUILT,
-		]);
-		expect(NOT_BUILT).toBe("not built yet");
+		const signoffs = [...root.querySelectorAll("li")].filter((li) =>
+			li.querySelector("strong")?.textContent?.endsWith("sign-off"),
+		);
 		expect(
-			notBuilt.map(
-				(pill) => pill.closest("li")?.querySelector("strong")?.textContent,
-			),
-		).toEqual(["Tech sign-off", "Business sign-off"]);
+			signoffs.map((li) => li.querySelector("a")?.getAttribute("href")),
+		).toEqual(["workflow.html#step-tech", "workflow.html#step-business"]);
+		expect(root.textContent).not.toContain("not built");
 		expect(root.textContent).not.toMatch(/mira/i);
 		expect(TEAM.some(({ name }) => /mira/i.test(name))).toBe(false);
 	});

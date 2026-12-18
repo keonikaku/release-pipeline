@@ -1036,17 +1036,6 @@ p {
 	font-size: 0.9rem;
 	margin-top: 0.25rem;
 }
-/* "not built yet": text first, an amber outline for a quick scan. */
-.pill {
-	border: 1px solid #f0b429;
-	border-radius: 999px;
-	color: var(--txt);
-	display: inline-block;
-	font-size: 0.8rem;
-	font-weight: 600;
-	line-height: 1.3;
-	padding: 0.05rem 0.55rem;
-}
 .team-loop {
 	background: var(--bg-soft);
 	border: 1px solid var(--line);

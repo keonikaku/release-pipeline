@@ -604,7 +604,6 @@ export const TEAM_TITLE = "The team";
 
 export const TEAM_INTRO =
 	"Keoni leads a team of AI agents as he would a human Scrum team. Each group below is a lane in the release workflow. Follow a link to see where that group works in the flow.";
-export const NOT_BUILT = "not built yet";
 export const LANE_LINK_TEXT = "See this lane in the workflow";
 
 export type LaneId = "scrum" | "dev" | "qa" | "rm";
@@ -651,9 +650,8 @@ export interface TeamMember {
 	readonly role: string;
 	readonly lane: LaneId;
 	/** Their step on the workflow page and what it says they do. None for
-	    a role that is not built yet. */
+	    a second entry that has no step of its own. */
 	readonly step?: { readonly id: string; readonly text: string };
-	readonly notBuilt?: true;
 }
 
 export const TEAM: readonly TeamMember[] = [
@@ -673,13 +671,13 @@ export const TEAM: readonly TeamMember[] = [
 		name: "Tech sign-off",
 		role: "Technical approval",
 		lane: "scrum",
-		notBuilt: true,
+		step: { id: "step-tech", text: "Tech checkout" },
 	},
 	{
 		name: "Business sign-off",
 		role: "Business approval",
 		lane: "scrum",
-		notBuilt: true,
+		step: { id: "step-business", text: "Business checkout" },
 	},
 	{
 		name: "Ice",
@@ -2228,8 +2226,7 @@ export function renderDeploymentRulesPage(root: HTMLElement): void {
 
 /** The team page (Sprint 8): its h1 and intro, then one group per lane,
     each with its link to the lane on the workflow page and, per person,
-    the name, the role and a link to their step. A role not built yet
-    says so in place of the link. */
+    the name, the role and a link to their step. */
 export function renderTeamPage(root: HTMLElement): void {
 	const group = (lane: Lane): HTMLElement => {
 		const titleId = `team-${lane.id}-title`;
@@ -2265,21 +2262,7 @@ export function renderTeamPage(root: HTMLElement): void {
 						"li",
 						{ class: "team-person", "data-testid": "team-person" },
 						h("strong", {}, member.name),
-						h(
-							"span",
-							{ class: "team-role" },
-							member.role,
-							...(member.notBuilt
-								? [
-										" ",
-										h(
-											"span",
-											{ class: "pill", "data-testid": "not-built" },
-											NOT_BUILT,
-										),
-									]
-								: []),
-						),
+						h("span", { class: "team-role" }, member.role),
 						...(member.step
 							? [
 									h(
