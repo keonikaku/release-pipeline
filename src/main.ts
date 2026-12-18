@@ -732,7 +732,7 @@ export const QA_LOOP = {
 } as const;
 
 /*
- * The workflow drawing: four swim lanes, thirteen steps, read left to
+ * The workflow drawing: four swim lanes, fourteen steps, read left to
  * right, drawn in one inline SVG at the mockup's coordinates. Each step
  * is centred at x in its lane; each line is the mockup's path. Where a
  * step is drawn and where a line goes are both data, so the unit gate
@@ -833,39 +833,48 @@ export const WORKFLOW_STEPS: readonly WorkflowStep[] = [
 		x: 1400,
 	},
 	{
-		id: "step-results",
+		id: "step-tech",
 		number: 10,
-		lane: "rm",
+		lane: "dev",
 		shape: "decision",
-		lines: ["Results", "OK?"],
-		who: "Keoni",
-		x: 1540,
+		lines: ["Tech checkout", "clear?"],
+		who: "Devon",
+		x: 1560,
+	},
+	{
+		id: "step-business",
+		number: 11,
+		lane: "scrum",
+		shape: "decision",
+		lines: ["Business", "checkout clear?"],
+		who: "Luna",
+		x: 1760,
 	},
 	{
 		id: "step-roll",
-		number: 11,
+		number: 12,
 		lane: "dev",
 		shape: "step",
 		lines: ["Roll back"],
 		who: "Devon",
-		x: 1540,
+		x: 1800,
 	},
 	{
 		id: "step-close",
-		number: 12,
+		number: 13,
 		lane: "rm",
 		shape: "step",
 		lines: ["Close", "ticket"],
 		who: "Keoni",
-		x: 1680,
+		x: 2010,
 	},
 	{
 		id: "step-post",
-		number: 13,
+		number: 14,
 		lane: "rm",
 		shape: "terminator",
 		lines: ["Post-mortem", "next day"],
-		x: 1820,
+		x: 2150,
 	},
 ];
 
@@ -910,41 +919,44 @@ export const WORKFLOW_LINES: readonly WorkflowLine[] = [
 		kind: "forward",
 		d: "M1320 489 H1360 V256",
 	},
+	{ from: "step-run", to: "step-tech", kind: "forward", d: "M1460 229 H1496" },
 	{
-		from: "step-run",
-		to: "step-results",
+		from: "step-tech",
+		to: "step-business",
 		kind: "forward",
-		d: "M1440 256 V489 H1476",
+		d: "M1560 185 V99 H1696",
 	},
 	{
-		from: "step-results",
+		from: "step-tech",
 		to: "step-roll",
 		kind: "kickback",
-		d: "M1540 445 V300 H1580 V256",
-		label: {
-			text: "Results fail: roll back",
-			x: 1550,
-			y: 363,
-			anchor: "start",
-		},
+		d: "M1624 229 H1740",
+		label: { text: "Fails: roll back", x: 1634, y: 221, anchor: "start" },
 	},
 	{
-		from: "step-results",
+		from: "step-business",
+		to: "step-roll",
+		kind: "kickback",
+		d: "M1824 99 H1840 V202",
+		label: { text: "Fails: roll back", x: 1832, y: 184, anchor: "end" },
+	},
+	{
+		from: "step-business",
 		to: "step-close",
 		kind: "forward",
-		d: "M1604 489 H1620",
+		d: "M1760 55 V22 H1920 V489 H1950",
 	},
 	{
 		from: "step-close",
 		to: "step-post",
 		kind: "forward",
-		d: "M1740 489 H1760",
+		d: "M2070 489 H2090",
 	},
 	{
 		from: "step-roll",
 		to: "step-2",
 		kind: "kickback",
-		d: "M1540 202 V46 H440 V72",
+		d: "M1860 229 H1890 V46 H440 V72",
 		label: {
 			text: "Rolled back: start over from the fix version",
 			x: 450,
@@ -1015,12 +1027,12 @@ export const KICKBACK_FLOW: readonly KickbackBox[] = [
 	},
 	{ text: "QA passes", tone: "ok" },
 	{ link: { text: "Keoni", lane: "rm" }, text: " decides: go or no-go" },
-	{ text: "No-go, or results fail: back to the fix version", tone: "bad" },
+	{ text: "No-go, or a checkout fails: back to the fix version", tone: "bad" },
 ];
 
 /* The drawing's frame: a 34px strip over the lanes for the top label,
    four lanes 130px tall, a 200px label column. */
-export const WORKFLOW_SIZE = { width: 1940, height: 560 } as const;
+export const WORKFLOW_SIZE = { width: 2240, height: 560 } as const;
 const LANE_TOP = 34;
 const LANE_HEIGHT = 130;
 const LANE_LABEL_WIDTH = 200;
@@ -2441,8 +2453,9 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 			"Release manager review: go or no go",
 			"Merge to main",
 			"Run the build and deploy",
-			"Results OK?",
-			"Roll back, if they are not",
+			"Tech checkout",
+			"Business checkout, once the tech checkout is clear",
+			"Roll back, if either checkout fails",
 			"Close the ticket",
 			"Post-mortem, the next day, after every release",
 		],

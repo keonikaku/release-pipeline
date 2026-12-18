@@ -376,6 +376,30 @@ const expectFooterWords =
    and unset means expect the four. */
 const expectWorkflowInline =
 	expectBodyLinks && process.env.EXPECT_WORKFLOW_INLINE !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-098): 0 when that build's workflow drawing has "Results
+   OK?" (v0.22.0 and earlier) rather than the tech and business checkouts.
+   Its marker is <meta name="release-pipeline:feature"
+   content="checkout-boxes" /> in workflow.html. Unset in the e2e gate, and
+   unset means expect the checkouts. */
+const expectCheckoutBoxes = process.env.EXPECT_CHECKOUT_BOXES !== "0";
+const workflowStepIds = expectCheckoutBoxes
+	? WORKFLOW_STEPS.map(({ id }) => id)
+	: [
+			"step-1",
+			"step-2",
+			"step-build",
+			"step-qa",
+			"step-otto",
+			"step-html",
+			"step-rm",
+			"step-merge",
+			"step-run",
+			"step-results",
+			"step-roll",
+			"step-close",
+			"step-post",
+		];
 const LEGACY_DETAIL_LINK_TEXT = "The detail";
 const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
@@ -1721,11 +1745,11 @@ test.describe("the gate set page", () => {
 
 		const drawing = page.getByTestId("workflow-drawing");
 		await expect(drawing.locator(".wf-step")).toHaveCount(
-			WORKFLOW_STEPS.length,
+			workflowStepIds.length,
 		);
 		await expect(page.locator("#lane-scrum")).toHaveText("Scrum Team");
-		for (const step of WORKFLOW_STEPS) {
-			await expect(page.locator(`#${step.id}`)).toBeAttached();
+		for (const id of workflowStepIds) {
+			await expect(page.locator(`#${id}`)).toBeAttached();
 		}
 		await expect(page.locator("#kickback li")).toHaveCount(
 			KICKBACK_FLOW.length,
