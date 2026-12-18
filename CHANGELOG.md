@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.22.0](https://github.com/keonikaku/rm/compare/v0.21.0...v0.22.0) (2026-12-18)
+
+
+### Features
+
+* add a filled-in example bug, story and epic, linked beside Submit on each template (ST-096) ([#92](https://github.com/keonikaku/rm/issues/92)) ([ce1d69d](https://github.com/keonikaku/rm/commit/ce1d69d13c9c5d528f62b5739ae1a20b4e38594e))
+
+
+### Bug Fixes
+
+* generate the release pull requests' review counts from the GitHub API at build time (ST-053) ([#86](https://github.com/keonikaku/rm/issues/86)) ([02b4e12](https://github.com/keonikaku/rm/commit/02b4e122206e47adeb7d31b4528eff7239785e6a))
+
+
+### Pipeline
+
+* record the tech sign-off as a comment on the release pull request (ST-067) ([#89](https://github.com/keonikaku/rm/issues/89)) ([d349497](https://github.com/keonikaku/rm/commit/d349497cfbf7538b6929f253fe3dc96dbe7db0d8))
+
 ## [0.21.0](https://github.com/keonikaku/rm/compare/v0.20.0...v0.21.0) (2026-12-17)
 
 
