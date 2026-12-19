@@ -405,6 +405,7 @@ p {
    inside 320px; every link stays a tap target over 24px square. */
 @media (max-width: 24rem) {
 	.site-header {
+		gap: 0.25rem;
 		padding: 0 0.4rem;
 	}
 	.site-header-name {

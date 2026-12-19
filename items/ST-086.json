@@ -1,0 +1,18 @@
+{
+  "id": "ST-086",
+  "kind": "story",
+  "iteration": 3,
+  "sprint": 1,
+  "title": "Keep a gap between the header name and the first nav link at 320px",
+  "fields": {
+    "as_a": "recruiter",
+    "i_want": "the site name and the first nav link in the header to have space between them on a narrow phone",
+    "so_that": "the header is easy to read on a small screen",
+    "description": "At 320px wide the gap between the header name and the first nav link was 0px. The link padding kept them apart, so it was tight but readable. Found in QA of the header fix for ST-082.",
+    "acceptance_criteria": "1. At 320px wide, there is a visible gap between the header name and the first nav link on every page.\n2. The header still fits inside the screen at 320px.",
+    "status": "Done",
+    "reporter": "Nova (QA)",
+    "date_created": "2026-12-15",
+    "linked_bugs": "ST-082"
+  }
+}
