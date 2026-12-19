@@ -1607,6 +1607,23 @@ describe("renderHeader", () => {
 		expect(HEADER_LINKS).toHaveLength(4);
 	});
 
+	it("opens a pop-up with the email and phone from Contact (ST-103)", () => {
+		renderHeader(header);
+		const dialog = header.querySelector("dialog");
+		const showModal = vi.fn();
+		Object.assign(dialog as HTMLDialogElement, { showModal });
+		const click = new MouseEvent("click", { cancelable: true });
+
+		header
+			.querySelector("[data-testid='header-contact-link']")
+			?.dispatchEvent(click);
+
+		expect(showModal).toHaveBeenCalledOnce();
+		expect(click.defaultPrevented).toBe(true);
+		expect(dialog?.textContent).toContain("keonikaku@gmail.com");
+		expect(dialog?.textContent).toContain("808-859-6554");
+	});
+
 	it("names its navigation differently from the footer's", () => {
 		renderHeader(header);
 		const footer = document.createElement("footer");
