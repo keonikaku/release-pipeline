@@ -1,19 +1,19 @@
 {
-	"id": "RP-003",
-	"kind": "bug",
-	"iteration": 3,
-	"sprint": 1,
-	"title": "Release report labels a bug with an ST- ID and lists shipped items as in progress",
-	"fields": {
-		"steps": "Open the release report page and look at the In progress box below the releases chart.",
-		"expected": "Bugs carry RP- IDs. Items that have already shipped are not listed as in progress.",
-		"actual": "The box labels a bug as \"ST-103 (bug)\" instead of an RP- ID, and lists ST-103, ST-104 and ST-105, which all shipped in 0.25.0.",
-		"notes": "Cause: the in-progress list was kept by hand in the page code. The fix removes the In progress heading and the placeholder date and shows the contact bug as RP-002.",
-		"status": "Fixed",
-		"severity": "3",
-		"release_blocking": "No",
-		"date_found": "2026-12-18",
-		"version_seen": "0.25.0",
-		"fix_pr_link": "https://github.com/keonikaku/rm/pull/104"
-	}
+  "id": "RP-003",
+  "kind": "bug",
+  "iteration": 3,
+  "sprint": 1,
+  "title": "Release report labels a bug with an ST- ID and lists shipped items as in progress",
+  "fields": {
+    "steps": "Open the release report page and look at the In progress box below the releases chart.",
+    "expected": "Bugs carry RP- IDs. Items that have already shipped are not listed as in progress.",
+    "actual": "The box labels a bug as \"ST-103 (bug)\" instead of an RP- ID, and lists ST-103, ST-104 and ST-105, which all shipped in 0.25.0.",
+    "notes": "Cause: the in-progress list was kept by hand in the page code. The fix removes the In progress heading and the placeholder date.",
+    "status": "Fixed",
+    "severity": "3",
+    "release_blocking": "No",
+    "date_found": "2026-12-18",
+    "version_seen": "0.25.0",
+    "fix_pr_link": "https://github.com/keonikaku/rm/pull/104"
+  }
 }
