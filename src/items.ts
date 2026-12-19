@@ -3,7 +3,7 @@
  * item in items/. Only the last shipped sprint's items are built into the
  * site; older files stay in the repository as the record.
  */
-export type ItemKind = "bug" | "story";
+export type ItemKind = "bug" | "story" | "epic";
 
 export interface Item {
 	readonly id: string;
@@ -21,68 +21,111 @@ export interface ShippedItem extends Item {
 
 export const NOT_RECORDED = "Not recorded";
 
-/** The templates' fields, in the order the example pages show them. */
-export const ITEM_FIELDS: Readonly<
-	Record<ItemKind, readonly (readonly [string, string])[]>
-> = {
-	bug: [
-		["steps", "Steps to reproduce"],
-		["expected", "Expected behavior"],
-		["actual", "Actual behavior"],
-		["evidence", "Evidence (link)"],
-		["notes", "Notes"],
-		["status", "Status"],
-		["severity", "Severity (1-4)"],
-		["release_blocking", "Release-blocking"],
-		["date_found", "Date found"],
-		["owner", "Owner"],
-		["version_seen", "Version seen"],
-		["browser_device", "Browser and device"],
-		["fix_pr_link", "Fix PR link"],
-		["fixed_in_version", "Fixed in version"],
-	],
-	story: [
-		["as_a", "As a"],
-		["i_want", "I want"],
-		["so_that", "So that"],
-		["description", "Description"],
-		["acceptance_criteria", "Acceptance criteria"],
-		["out_of_scope", "Out of scope"],
-		["epic_id", "Epic ID"],
-		["status", "Status"],
-		["priority", "Priority (0-4)"],
-		["owner", "Owner"],
-		["reporter", "Reporter"],
-		["date_created", "Date created"],
-		["target_release", "Target release"],
-		["released_in", "Released in"],
-		["pr_link", "PR link"],
-		["linked_bugs", "Linked bugs"],
-	],
-};
+type Field = readonly [name: string, label: string];
 
-/* What each template marks required. */
-const REQUIRED: Readonly<Record<ItemKind, readonly string[]>> = {
-	bug: [
-		"steps",
-		"actual",
-		"status",
-		"severity",
-		"release_blocking",
-		"date_found",
-	],
-	story: [
-		"as_a",
-		"i_want",
-		"so_that",
-		"acceptance_criteria",
-		"status",
-		"date_created",
-	],
+export interface Template {
+	readonly heading: string;
+	readonly prefix: string;
+	/** The title, then these, down the wide column. */
+	readonly main: readonly Field[];
+	/** The "Details" column. */
+	readonly details: readonly Field[];
+	readonly required: readonly string[];
+}
+
+/** The three templates in docs/intake/: their fields, order and required marks. */
+export const TEMPLATES: Readonly<Record<ItemKind, Template>> = {
+	bug: {
+		heading: "Bug report",
+		prefix: "RP-",
+		main: [
+			["steps", "Steps to reproduce"],
+			["expected", "Expected behavior"],
+			["actual", "Actual behavior"],
+			["evidence", "Evidence (link)"],
+			["notes", "Notes"],
+		],
+		details: [
+			["status", "Status"],
+			["severity", "Severity (1-4)"],
+			["release_blocking", "Release-blocking"],
+			["date_found", "Date found"],
+			["owner", "Owner"],
+			["version_seen", "Version seen"],
+			["browser_device", "Browser and device"],
+			["fix_pr_link", "Fix PR link"],
+			["fixed_in_version", "Fixed in version"],
+		],
+		required: [
+			"steps",
+			"actual",
+			"status",
+			"severity",
+			"release_blocking",
+			"date_found",
+		],
+	},
+	story: {
+		heading: "User story",
+		prefix: "ST-",
+		main: [
+			["as_a", "As a"],
+			["i_want", "I want"],
+			["so_that", "So that"],
+			["description", "Description"],
+			["acceptance_criteria", "Acceptance criteria"],
+			["out_of_scope", "Out of scope"],
+		],
+		details: [
+			["epic_id", "Epic ID"],
+			["status", "Status"],
+			["priority", "Priority (0-4)"],
+			["owner", "Owner"],
+			["reporter", "Reporter"],
+			["date_created", "Date created"],
+			["target_release", "Target release"],
+			["released_in", "Released in"],
+			["pr_link", "PR link"],
+			["linked_bugs", "Linked bugs"],
+		],
+		required: [
+			"as_a",
+			"i_want",
+			"so_that",
+			"acceptance_criteria",
+			"status",
+			"date_created",
+		],
+	},
+	epic: {
+		heading: "Epic",
+		prefix: "EP-",
+		main: [
+			["goal", "Goal"],
+			["who_for", "Who it is for"],
+			["in_scope", "In scope"],
+			["out_of_scope", "Out of scope"],
+			["done_when", "Done when"],
+		],
+		details: [
+			["status", "Status"],
+			["owner", "Owner"],
+			["date_created", "Date created"],
+			["target_release", "Target release"],
+		],
+		required: [
+			"goal",
+			"who_for",
+			"in_scope",
+			"status",
+			"date_created",
+			"target_release",
+		],
+	},
 };
 
 /* The field the build fills from CHANGELOG.md, never typed. */
-const RELEASE_FIELD: Readonly<Record<ItemKind, string>> = {
+const RELEASE_FIELD: Partial<Record<ItemKind, string>> = {
 	bug: "fixed_in_version",
 	story: "released_in",
 };
@@ -92,11 +135,13 @@ export function parseItem(name: string, json: string): Item {
 	const item = JSON.parse(json) as Item;
 	const missing = [
 		...(name === `${item.id}.json` ? [] : ["id matching the file name"]),
-		...(item.kind === "bug" || item.kind === "story" ? [] : ["kind"]),
+		...(item.kind in TEMPLATES ? [] : ["kind"]),
 		...(Number.isInteger(item.iteration) ? [] : ["iteration"]),
 		...(Number.isInteger(item.sprint) ? [] : ["sprint"]),
 		...(item.title ? [] : ["title"]),
-		...(REQUIRED[item.kind] ?? []).filter((field) => !item.fields?.[field]),
+		...(TEMPLATES[item.kind]?.required ?? []).filter(
+			(field) => !item.fields?.[field],
+		),
 	];
 	if (missing.length > 0) {
 		throw new Error(`items/${name} is missing: ${missing.join(", ")}`);
@@ -113,7 +158,7 @@ export function releasesByItem(changelog: string): Map<string, string> {
 		if (heading) {
 			version = `v${heading[1]}`;
 		} else if (version && line.startsWith("* ")) {
-			for (const [id] of line.matchAll(/\b(?:ST|RP)-\d{3}\b/g)) {
+			for (const [id] of line.matchAll(/\b(?:ST|RP|EP)-\d{3}\b/g)) {
 				found.set(id, version);
 			}
 		}
@@ -136,7 +181,12 @@ export function lastSprintItems(
 					{
 						...item,
 						releasedIn,
-						fields: { ...item.fields, [RELEASE_FIELD[item.kind]]: releasedIn },
+						fields: {
+							...item.fields,
+							...(RELEASE_FIELD[item.kind]
+								? { [RELEASE_FIELD[item.kind] as string]: releasedIn }
+								: {}),
+						},
 					},
 				]
 			: [];
