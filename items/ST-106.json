@@ -1,0 +1,18 @@
+{
+	"id": "ST-106",
+	"kind": "story",
+	"iteration": 3,
+	"sprint": 1,
+	"title": "Link each released item on the release report to its own page",
+	"fields": {
+		"as_a": "recruiter",
+		"i_want": "to open each bug and story listed on the release report page",
+		"so_that": "I can read the full record behind each release",
+		"description": "The release report page shows a \"Released last sprint\" list under the chart. Each line has the item number, a short title and the release it shipped in. The number opens a page for that item with every story or bug field. Each item is kept in its own data file, tagged by iteration and sprint. Only the items from the last released sprint get pages, so the site stays small. Older item files stay in the repository as a record. This is built on its own and does not depend on a kanban board.",
+		"acceptance_criteria": "1. The release report page shows a \"Released last sprint\" list under the chart.\n2. Each line in the list shows the item number, title and release.\n3. Each item number links to that item's page.\n4. The item page shows every template field for its kind.\n5. A field with no data reads \"Not recorded\".\n6. Each item has one data file.\n7. Only items from the last released sprint have pages.\n8. Item files from older sprints stay in the repository and get no page.",
+		"out_of_scope": "Backfilling items from sprints before Iteration 3, Sprint 1.\nA kanban board.",
+		"status": "Done",
+		"reporter": "Keoni",
+		"date_created": "2026-12-18"
+	}
+}

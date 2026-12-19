@@ -30,22 +30,6 @@ export const ROLLBACKS: readonly Rollback[] = [
 	},
 ];
 
-/** What is being built now (ST-104), kept here by hand. The sprint's name
-    is left out until Keoni decides it. The date is a placeholder. */
-export const IN_PROGRESS: readonly (readonly [string, string])[] = [
-	["ST-104", "Adding more detail to the release report."],
-	[
-		"ST-105",
-		"Moving the onboarding sentence above the release report sentence on the homepage.",
-	],
-	[
-		"ST-103 (bug)",
-		"Making the Contact link open a pop-up with email and phone.",
-	],
-];
-export const TARGET_RELEASE =
-	"Target release: 1/1/2027 (placeholder, not yet scheduled)";
-
 export interface Week {
 	/** The Monday it starts on, YYYY-MM-DD. */
 	readonly start: string;

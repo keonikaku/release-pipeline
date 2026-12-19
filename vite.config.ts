@@ -1,8 +1,9 @@
 /// <reference types="vitest/config" />
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { REPO } from "./src/evidence";
+import { lastSprintItems, parseItem, releasesByItem } from "./src/items";
 import { parseChangelog } from "./src/main";
 import { readReleases } from "./src/release-list";
 import { readReleaseReviews } from "./src/release-reviews";
@@ -43,6 +44,20 @@ if (releases.length === 0) {
 		"CHANGELOG.md parsed to zero releases; refusing to build a page with an empty release list",
 	);
 }
+
+/* The bug and story records (`__ITEMS__`, ST-106): every file in items/ is
+   checked, and only the last released sprint's are built in. ITEMS_PREVIEW=1
+   shows unreleased ones too, to read their wording before they ship. */
+const items = (existsSync("items") ? readdirSync("items") : [])
+	.filter((name) => name.endsWith(".json"))
+	.map((name) => parseItem(name, readFileSync(`items/${name}`, "utf8")));
+const released = releasesByItem(readFileSync("CHANGELOG.md", "utf8"));
+if (process.env.ITEMS_PREVIEW === "1") {
+	for (const { id } of items) {
+		released.set(id, released.get(id) ?? "not yet released");
+	}
+}
+const shipped = lastSprintItems(items, released);
 
 /* The release pull requests' review record (`__RELEASE_REVIEWS__`, ST-053),
    read from the GitHub API on every build so the page's counts are the
@@ -127,6 +142,7 @@ export default defineConfig({
 	define: {
 		__BUILD__: JSON.stringify({ version, commit }),
 		__RELEASES__: JSON.stringify(releases),
+		__ITEMS__: JSON.stringify(shipped),
 		/* Replaced in a build by the release-reviews plugin above. */
 		__RELEASE_REVIEWS__: "null",
 		__RELEASE_LIST__: "null",
@@ -153,6 +169,7 @@ export default defineConfig({
 				workflow: "workflow.html",
 				onboarding: "onboarding.html",
 				releases: "releases.html",
+				item: "item.html",
 				/* Sprint 2: the bug, story and epic templates, served so the
 				   onboarding page can link them. The intake form is not
 				   listed: it stays on file, not linked from the site. */
