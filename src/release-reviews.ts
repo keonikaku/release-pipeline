@@ -12,7 +12,9 @@
  *
  * Only what the API returns is reported: which merged pull requests the
  * release App authored, and which of them GitHub records as approved
- * (`reviewDecision: APPROVED`). Whether a merge without an approval went
+ * (at least one review in `reviews(states: APPROVED)`; not `reviewDecision`,
+ * which is worked out from today's rules and so could move a past pull
+ * request if the ruleset changed). Whether a merge without an approval went
  * through by admin bypass is not read here: the ruleset's rule-suites API
  * that records a bypass needs an admin token, which a build does not have.
  *
@@ -31,14 +33,14 @@ const QUERY = `query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: MERGED, first: 100, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { number reviewDecision author { login } }
+      nodes { number author { login } reviews(states: APPROVED) { totalCount } }
     }
   }
 }`;
 
 interface PullRequestNode {
 	readonly number: number;
-	readonly reviewDecision: string | null;
+	readonly reviews: { readonly totalCount: number } | null;
 	readonly author: { readonly login: string } | null;
 }
 
@@ -79,10 +81,10 @@ export function tallyReleaseReviews(
 	return {
 		date,
 		approved: release
-			.filter((node) => node.reviewDecision === "APPROVED")
+			.filter((node) => (node.reviews?.totalCount ?? 0) > 0)
 			.map((node) => node.number),
 		unapproved: release
-			.filter((node) => node.reviewDecision !== "APPROVED")
+			.filter((node) => (node.reviews?.totalCount ?? 0) === 0)
 			.map((node) => node.number),
 	};
 }

@@ -36,7 +36,9 @@ only on release pull requests, which the App authors (the first was release
 pull request 11), and not every release pull request has been approved: how
 many were merged with an approving review and how many with none, by number,
 is read from the GitHub API when the site is built and shown under Honest
-limits on the detail page, so it is not typed here to go stale; and
+limits on the detail page, so it is not typed here to go stale (a known
+limit: if the GitHub API cannot be read the build fails, so an API outage
+blocks every build); and
 every change pull request is merged by admin bypass, the first being pull
 request 1 (`gh pr merge 1 --squash --admin`); and five of the seven gates have
 never been observed failing. All of this is written down rather than left for a reader to
