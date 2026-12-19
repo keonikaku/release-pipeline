@@ -2064,13 +2064,18 @@ test.describe("the gate set page", () => {
 							const box = a.getBoundingClientRect();
 							return {
 								text: a.textContent ?? "",
+								left: box.left,
 								right: box.right,
 								width: box.width,
 								height: box.height,
 							};
 						}),
 					);
-				expect(boxes.length).toBeGreaterThan(0);
+				expect(boxes.length).toBeGreaterThan(1);
+				expect(
+					(boxes[1]?.left ?? 0) - (boxes[0]?.right ?? 0),
+					`${path} at ${width}px: the name touches the first link`,
+				).toBeGreaterThanOrEqual(4);
 				for (const box of boxes) {
 					expect(
 						box.right,
