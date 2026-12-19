@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.26.0](https://github.com/keonikaku/rm/compare/v0.25.0...v0.26.0) (2026-12-19)
+
+
+### Features
+
+* list the last sprint's items on the release report, each with its own page (ST-106) ([#105](https://github.com/keonikaku/rm/issues/105)) ([45ecf72](https://github.com/keonikaku/rm/commit/45ecf726601c3ba06d18cdf783ac90d6613c1c71))
+
+
+### Bug Fixes
+
+* drop the In progress heading and date from the release report (RP-003) ([#104](https://github.com/keonikaku/rm/issues/104)) ([b6c01b5](https://github.com/keonikaku/rm/commit/b6c01b5ea4e5be208973b0d440d50f414fe5fdbe))
+* keep a gap between the header name and the first link on narrow phones (ST-086) ([#106](https://github.com/keonikaku/rm/issues/106)) ([1846faa](https://github.com/keonikaku/rm/commit/1846faa553d77f67b32ca74df68347190f9859bb))
+
 ## [0.25.0](https://github.com/keonikaku/rm/compare/v0.24.0...v0.25.0) (2026-12-19)
 
 
