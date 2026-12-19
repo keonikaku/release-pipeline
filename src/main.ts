@@ -421,6 +421,20 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
 		],
 	},
+	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
+	   above the release report since ST-105. */
+	{
+		id: "join",
+		title: "Join the team",
+		text: "If you would like to join our team, please visit the onboarding page.",
+		links: [
+			{
+				id: "lead-onboarding-link",
+				text: "onboarding page",
+				href: ONBOARDING_HREF,
+			},
+		],
+	},
 	/* ST-102: the way in to the release report. */
 	{
 		id: "report",
@@ -431,20 +445,6 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 				id: "lead-report-link",
 				text: "release report",
 				href: RELEASE_REPORT_HREF,
-			},
-		],
-	},
-	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
-	   above the release workflow, which stays the last paragraph. */
-	{
-		id: "join",
-		title: "Join the team",
-		text: "If you would like to join our team, please visit the onboarding page.",
-		links: [
-			{
-				id: "lead-onboarding-link",
-				text: "onboarding page",
-				href: ONBOARDING_HREF,
 			},
 		],
 	},
@@ -504,11 +504,14 @@ export const OWNER = "Keoni Kakugawa";
    RM points at this site's own address, keonikaku.github.io/rm/ since
    ST-040 renamed the repository from release-pipeline to rm. The old
    /release-pipeline/ address is not redirected (Keoni's call). Same tab:
-   no target attribute, except Contact's mailto. */
+   no target attribute. Contact keeps its mailto address but opens a
+   pop-up with the email and phone instead of a mail app (ST-103). */
 export const PORTFOLIO_URL = "https://keonikaku.github.io/";
 export const QA_URL = "https://keonikaku.github.io/qa/";
 export const RM_URL = "https://keonikaku.github.io/rm/";
-export const CONTACT_MAILTO = "mailto:keonikaku@gmail.com";
+export const CONTACT_EMAIL = "keonikaku@gmail.com";
+export const CONTACT_PHONE = "808-859-6554";
+export const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}`;
 export const HEADER_NAME_LINK: EvidenceLink & { readonly id: string } = {
 	id: "header-name-link",
 	text: OWNER,
@@ -2996,6 +2999,7 @@ export function renderDetail(root: HTMLElement, content: PageContent): void {
  * name, so it is not confused with the footer's.
  */
 export function renderHeader(header: HTMLElement, _page?: PageName): void {
+	const dialog = renderContactDialog();
 	header.replaceChildren(
 		h(
 			"a",
@@ -3028,6 +3032,30 @@ export function renderHeader(header: HTMLElement, _page?: PageName): void {
 				),
 			),
 		),
+		dialog,
+	);
+	const contact = header.querySelector("[data-testid='header-contact-link']");
+	contact?.setAttribute("aria-haspopup", "dialog");
+	contact?.addEventListener("click", (event) => {
+		event.preventDefault();
+		dialog.showModal();
+	});
+}
+
+/* The Contact pop-up (ST-103). A modal dialog, so Esc closes it and focus
+   goes back to Contact without any code here. */
+function renderContactDialog(): HTMLDialogElement {
+	return h(
+		"dialog",
+		{
+			class: "contact-dialog",
+			"aria-labelledby": "contact-title",
+			"data-testid": "contact-dialog",
+		},
+		h("p", { class: "contact-title", id: "contact-title" }, "Contact"),
+		h("p", {}, `Email: ${CONTACT_EMAIL}`),
+		h("p", {}, `Phone: ${CONTACT_PHONE}`),
+		h("form", { method: "dialog" }, h("button", {}, "Close")),
 	);
 }
 

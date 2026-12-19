@@ -435,7 +435,22 @@ const expectReleaseReviewCounts =
    index.html and releases.html. Unset means expect them. */
 const expectReleaseReport =
 	expectOnboardingLink && process.env.EXPECT_RELEASE_REPORT !== "0";
-const currentLead = LEAD_SECTIONS.filter(
+/* Set by deploy.yml for the live smoke (ST-105): 0 when that build's lead
+   has the release report above "Join the team". Its marker is <meta
+   name="release-pipeline:feature" content="join-first" /> in index.html.
+   Unset means the current order. */
+const expectJoinFirst =
+	expectReleaseReport && process.env.EXPECT_JOIN_FIRST !== "0";
+const reportThenJoin = (id: string) =>
+	id === "report" ? 0 : id === "join" ? 1 : -1;
+const orderedLead = expectJoinFirst
+	? LEAD_SECTIONS
+	: [...LEAD_SECTIONS].sort((a, b) =>
+			reportThenJoin(a.id) < 0 || reportThenJoin(b.id) < 0
+				? 0
+				: reportThenJoin(a.id) - reportThenJoin(b.id),
+		);
+const currentLead = orderedLead.filter(
 	({ id }) =>
 		(expectOnboardingLink || id !== "join") &&
 		(expectReleaseReport || id !== "report"),
@@ -446,6 +461,11 @@ const currentLead = LEAD_SECTIONS.filter(
    releases.html. Unset means expect the box. */
 const expectInProgress =
 	expectReleaseReport && process.env.EXPECT_IN_PROGRESS !== "0";
+/* Set by deploy.yml for the live smoke (ST-103): 0 when that build's
+   Contact is a plain mailto link. Its marker is <meta
+   name="release-pipeline:feature" content="contact-popup" /> in
+   index.html. Unset means expect the pop-up. */
+const expectContactPopup = process.env.EXPECT_CONTACT_POPUP !== "0";
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
 	? currentLead
@@ -1847,11 +1867,6 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-082: the fixed site header fits inside the screen at phone
-	   widths: every header link ends inside the viewport and stays a tap
-	   target of at least 24px square. A fixed header adds nothing to the
-	   page's scroll width, so this measures the links themselves. Not
-	   @smoke: a rolled-back build still has the old, too-wide header. */
 	/* Iteration 2, Sprint 1: the release workflow is the lead's last
 	   paragraph and its link opens the swim-lane in place. Collapsed at
 	   first, open on a click, closed on a second, open on the fragment,
@@ -1913,8 +1928,31 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-103: Contact opens a pop-up on the same page; Esc and Close shut
+	   it and focus goes back. */
+	test("opens the contact pop-up from the header @smoke", async ({ page }) => {
+		test.skip(!expectContactPopup, "the build predates the contact pop-up");
+
+		await page.goto("./");
+		const url = page.url();
+		const link = page.getByTestId("header-contact-link");
+		const dialog = page.getByTestId("contact-dialog");
+		await expect(dialog).toBeHidden();
+		await link.click();
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toContainText("keonikaku@gmail.com");
+		await expect(dialog).toContainText("808-859-6554");
+		expect(page.url()).toBe(url);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(link).toBeFocused();
+		await link.click();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+	});
+
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
-	   onboarding page, above the release workflow, and the link goes there.
+	   onboarding page, above the release report (ST-105), and the link goes there.
 	   A build from before (EXPECT_ONBOARDING_LINK=0) has no such paragraph. */
 	test("links the onboarding page from the landing page lead @smoke", async ({
 		page,
@@ -1927,7 +1965,7 @@ test.describe("the gate set page", () => {
 			.getByRole("heading", { level: 2 })
 			.allTextContents();
 		expect(titles.at(-1)).toBe("The release workflow");
-		expect(titles.at(-2)).toBe("Join the team");
+		expect(titles.at(expectJoinFirst ? -3 : -2)).toBe("Join the team");
 		await page.getByTestId("lead-onboarding-link").click();
 		await expect(page).toHaveURL(
 			new RegExp(`/${ONBOARDING_HREF.replace(".", "\\.")}$`),
@@ -2007,6 +2045,11 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-082: the fixed site header fits inside the screen at phone
+	   widths: every header link ends inside the viewport and stays a tap
+	   target of at least 24px square. A fixed header adds nothing to the
+	   page's scroll width, so this measures the links themselves. Not
+	   @smoke: a rolled-back build still has the old, too-wide header. */
 	test("fits the site header inside a phone screen", async ({ page }) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
@@ -2496,24 +2539,22 @@ test.describe("the gate set page", () => {
 	/* ST-018 at 360px, four links since ST-023 (AC 7): the header is one
 	   line on every page, with no menu button, no sideways scroll, and
 	   every link a tap target of at least 24 by 24 px. Not @smoke: it
-	   depends only on the build. ST-032 drops this for the unified header:
-	   Keoni's explicit call (2026-12-11) is that mobile/narrow-width fit
-	   is not required this sprint (ST-037, tentatively Sprint 5); a real
-	   mobile problem becomes a backlog bug, not a blocked release. */
+	   depends only on the build. ST-032 skipped this for the unified
+	   header (ST-037, mobile fit not required then); ST-082 made the
+	   unified header fit, so ST-085 runs it again for every header. */
 	test("fits the header on one line at 360px with 24px tap targets", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
-		test.skip(
-			expectUnifiedHeader,
-			"mobile/narrow-width header fit is not required this sprint (ST-037); see ST-039 for the related layout bug",
-		);
 
 		await page.setViewportSize({ width: 360, height: 780 });
 		for (const path of sitePages) {
 			await page.goto(path);
 			const header = page.getByRole("banner");
-			await expect(header.getByRole("link")).toHaveCount(headerLinks.length);
+			/* The unified header adds the name link to the nav links. */
+			await expect(header.getByRole("link")).toHaveCount(
+				headerLinks.length + (expectUnifiedHeader ? 1 : 0),
+			);
 			await expect(header.getByRole("button")).toHaveCount(0);
 
 			const layout = await page.evaluate(() => {
@@ -2527,7 +2568,9 @@ test.describe("the gate set page", () => {
 				return {
 					overflow: document.documentElement.scrollWidth - width,
 					width,
-					tops: links.map((box) => Math.round(box.top)),
+					/* Vertical centres, not tops: the name link is taller
+					   than the nav links but sits on the same line. */
+					middles: links.map((box) => box.top + box.height / 2),
 					sizes: links.map((box) => [box.width, box.height]),
 					lefts: links.map((box) => box.left),
 					rights: links.map((box) => box.right),
@@ -2535,7 +2578,10 @@ test.describe("the gate set page", () => {
 				};
 			});
 			expect(layout.overflow).toBe(0);
-			expect(new Set(layout.tops).size).toBe(1);
+			expect(
+				Math.max(...layout.middles) - Math.min(...layout.middles),
+				`${path}: the header links are not on one line`,
+			).toBeLessThanOrEqual(1);
 			expect(layout.headerHeight).toBeLessThan(60);
 			for (const [w, h] of layout.sizes) {
 				expect(w).toBeGreaterThanOrEqual(24);
