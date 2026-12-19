@@ -416,6 +416,30 @@ p {
 	}
 }
 
+/* The Contact pop-up (ST-103). */
+.contact-dialog {
+	background: var(--bg-soft);
+	border: 1px solid var(--line-soft);
+	border-radius: 8px;
+	color: var(--txt);
+	margin: auto;
+	max-width: calc(100% - 2rem);
+	padding: 1.25rem 1.5rem;
+}
+.contact-dialog::backdrop {
+	background: rgb(0 0 0 / 60%);
+}
+.contact-title {
+	font-weight: 700;
+	margin-top: 0;
+}
+.contact-dialog button {
+	cursor: pointer;
+	font: inherit;
+	min-height: 24px;
+	padding: 0.25rem 0.75rem;
+}
+
 /* The site footer (ST-010, slim since the body-links rework): the
    portfolio site's footer treatment, as on its home and QA pages. The
    build indicator (the version and the short commit) at the left, three
@@ -1036,17 +1060,6 @@ p {
 	font-size: 0.9rem;
 	margin-top: 0.25rem;
 }
-/* "not built yet": text first, an amber outline for a quick scan. */
-.pill {
-	border: 1px solid #f0b429;
-	border-radius: 999px;
-	color: var(--txt);
-	display: inline-block;
-	font-size: 0.8rem;
-	font-weight: 600;
-	line-height: 1.3;
-	padding: 0.05rem 0.55rem;
-}
 .team-loop {
 	background: var(--bg-soft);
 	border: 1px solid var(--line);
@@ -1125,14 +1138,6 @@ p {
 	fill: var(--txt);
 	font-size: 12px;
 	font-weight: 600;
-}
-.wf-badge {
-	fill: var(--lane-strong);
-}
-.wf-num {
-	fill: var(--txt);
-	font-size: 11px;
-	font-weight: 700;
 }
 .wf-who {
 	fill: var(--muted);
@@ -1263,4 +1268,69 @@ p {
 }
 .onboarding-index li + li {
 	margin-top: 0.4rem;
+}
+
+/* The release report (ST-102): green for feature, maroon for fix (Keoni),
+   the maroon light enough to show on the dark background. */
+.report-figures {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.report-figures div {
+	background: var(--bg-soft);
+	border-radius: 8px;
+	padding: 1rem;
+}
+.report-figures dt {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+.report-figures dd {
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin: 0;
+}
+.report-legend {
+	display: flex;
+	gap: 1.25rem;
+	list-style: none;
+	padding: 0;
+}
+.report-key::before {
+	border-radius: 2px;
+	content: "";
+	display: inline-block;
+	height: 0.7rem;
+	margin-right: 0.4rem;
+	width: 0.7rem;
+}
+.report-key--feature::before {
+	background: #2e9e5b;
+}
+.report-key--fix::before {
+	background: #b0365a;
+}
+.report-progress {
+	background: var(--bg-soft);
+	border-radius: 8px;
+	margin: 1.5rem 0;
+	padding: 0.25rem 1rem;
+}
+.report-board {
+	overflow-x: auto;
+}
+.report-bar--feature {
+	fill: #2e9e5b;
+}
+.report-bar--fix {
+	fill: #b0365a;
+}
+.report-axis {
+	stroke: var(--muted-dim);
+}
+.report-count,
+.report-week {
+	fill: var(--txt);
+	font-size: 0.8rem;
 }

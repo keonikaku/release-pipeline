@@ -42,12 +42,13 @@ import {
 	LANES,
 	LEAD_LINK,
 	LEAD_SECTIONS,
-	NOT_BUILT,
 	ONBOARDING_HREF,
 	ONBOARDING_TITLE,
 	OWNER,
 	PORTFOLIO_URL,
 	QA_URL,
+	RELEASE_REPORT_HREF,
+	RELEASE_REPORT_TITLE,
 	RM_URL,
 	SECTIONS,
 	summarise,
@@ -376,6 +377,36 @@ const expectFooterWords =
    and unset means expect the four. */
 const expectWorkflowInline =
 	expectBodyLinks && process.env.EXPECT_WORKFLOW_INLINE !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-098): 0 when that build's workflow drawing has "Results
+   OK?" (v0.22.0 and earlier) rather than the tech and business checkouts.
+   Its marker is <meta name="release-pipeline:feature"
+   content="checkout-boxes" /> in workflow.html. Unset in the e2e gate, and
+   unset means expect the checkouts. */
+const expectCheckoutBoxes = process.env.EXPECT_CHECKOUT_BOXES !== "0";
+const workflowStepIds = expectCheckoutBoxes
+	? WORKFLOW_STEPS.map(({ id }) => id)
+	: [
+			"step-1",
+			"step-2",
+			"step-build",
+			"step-qa",
+			"step-otto",
+			"step-html",
+			"step-rm",
+			"step-merge",
+			"step-run",
+			"step-results",
+			"step-roll",
+			"step-close",
+			"step-post",
+		];
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-101): 0 when that build's team page still says tech and
+   business sign-off are "not built yet". Its marker is <meta
+   name="release-pipeline:feature" content="signoffs-built" /> in
+   team.html. Unset in the e2e gate, and unset means expect neither. */
+const expectSignoffsBuilt = process.env.EXPECT_SIGNOFFS_BUILT !== "0";
 const LEGACY_DETAIL_LINK_TEXT = "The detail";
 const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
@@ -398,9 +429,43 @@ const expectOnboardingLink =
    gate, and unset means expect the entry. */
 const expectReleaseReviewCounts =
 	expectOnboardingLink && process.env.EXPECT_RELEASE_REVIEW_COUNTS !== "0";
-const currentLead = LEAD_SECTIONS.filter(
-	({ id }) => expectOnboardingLink || id !== "join",
+/* Set by deploy.yml for the live smoke (ST-102): 0 when that build has no
+   release report page and no lead paragraph for it. Its marker is <meta
+   name="release-pipeline:feature" content="release-report" /> in
+   index.html and releases.html. Unset means expect them. */
+const expectReleaseReport =
+	expectOnboardingLink && process.env.EXPECT_RELEASE_REPORT !== "0";
+/* Set by deploy.yml for the live smoke (ST-105): 0 when that build's lead
+   has the release report above "Join the team". Its marker is <meta
+   name="release-pipeline:feature" content="join-first" /> in index.html.
+   Unset means the current order. */
+const expectJoinFirst =
+	expectReleaseReport && process.env.EXPECT_JOIN_FIRST !== "0";
+const reportThenJoin = (id: string) =>
+	id === "report" ? 0 : id === "join" ? 1 : -1;
+const orderedLead = expectJoinFirst
+	? LEAD_SECTIONS
+	: [...LEAD_SECTIONS].sort((a, b) =>
+			reportThenJoin(a.id) < 0 || reportThenJoin(b.id) < 0
+				? 0
+				: reportThenJoin(a.id) - reportThenJoin(b.id),
+		);
+const currentLead = orderedLead.filter(
+	({ id }) =>
+		(expectOnboardingLink || id !== "join") &&
+		(expectReleaseReport || id !== "report"),
 );
+/* Set by deploy.yml for the live smoke (ST-104): 0 when that build's
+   release report has no In progress box. Its marker is <meta
+   name="release-pipeline:feature" content="in-progress-box" /> in
+   releases.html. Unset means expect the box. */
+const expectInProgress =
+	expectReleaseReport && process.env.EXPECT_IN_PROGRESS !== "0";
+/* Set by deploy.yml for the live smoke (ST-103): 0 when that build's
+   Contact is a plain mailto link. Its marker is <meta
+   name="release-pipeline:feature" content="contact-popup" /> in
+   index.html. Unset means expect the pop-up. */
+const expectContactPopup = process.env.EXPECT_CONTACT_POPUP !== "0";
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
 	? currentLead
@@ -585,6 +650,7 @@ const sitePages = [
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
 	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
 	...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
+	...(expectReleaseReport ? [RELEASE_REPORT_HREF] : []),
 ];
 /* The footer's links after its first, per build (ST-025, ST-036,
    Sprint 8 and its follow-up). */
@@ -1649,8 +1715,7 @@ test.describe("the gate set page", () => {
 	/* Sprint 8: the team page and the workflow page, reached from every
 	   footer and from each other. Each person links to their step on the
 	   workflow page and each lane to its lane there; each lane label there
-	   links back to its group. Tech and business sign-off say they are not
-	   built yet; Mira is not listed. Followed by clicking where it moves
+	   links back to its group. Tech and business sign-off link their checkouts; Mira is not listed. Followed by clicking where it moves
 	   between the pages; hrefs checked for the rest. */
 	test("shows the team and workflow pages, linked both ways @smoke", async ({
 		page,
@@ -1700,10 +1765,9 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("team-person").locator("strong")).toHaveText(
 			TEAM.map(({ name }) => name),
 		);
-		await expect(page.getByTestId("not-built")).toHaveText([
-			NOT_BUILT,
-			NOT_BUILT,
-		]);
+		await expect(page.getByTestId("not-built")).toHaveText(
+			expectSignoffsBuilt ? [] : ["not built yet", "not built yet"],
+		);
 		await expect(page.locator("main")).not.toContainText(/mira/i);
 		for (const { id } of LANES) {
 			await expect(page.getByTestId(`team-lane-link-${id}`)).toHaveAttribute(
@@ -1721,11 +1785,11 @@ test.describe("the gate set page", () => {
 
 		const drawing = page.getByTestId("workflow-drawing");
 		await expect(drawing.locator(".wf-step")).toHaveCount(
-			WORKFLOW_STEPS.length,
+			workflowStepIds.length,
 		);
 		await expect(page.locator("#lane-scrum")).toHaveText("Scrum Team");
-		for (const step of WORKFLOW_STEPS) {
-			await expect(page.locator(`#${step.id}`)).toBeAttached();
+		for (const id of workflowStepIds) {
+			await expect(page.locator(`#${id}`)).toBeAttached();
 		}
 		await expect(page.locator("#kickback li")).toHaveCount(
 			KICKBACK_FLOW.length,
@@ -1803,11 +1867,6 @@ test.describe("the gate set page", () => {
 		}
 	});
 
-	/* ST-082: the fixed site header fits inside the screen at phone
-	   widths: every header link ends inside the viewport and stays a tap
-	   target of at least 24px square. A fixed header adds nothing to the
-	   page's scroll width, so this measures the links themselves. Not
-	   @smoke: a rolled-back build still has the old, too-wide header. */
 	/* Iteration 2, Sprint 1: the release workflow is the lead's last
 	   paragraph and its link opens the swim-lane in place. Collapsed at
 	   first, open on a click, closed on a second, open on the fragment,
@@ -1842,8 +1901,58 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
 	});
 
+	/* ST-102: the lead links the release report, and the report has its
+	   figures and chart from the build's release list. */
+	test("links the release report from the landing page lead @smoke", async ({
+		page,
+		request,
+	}) => {
+		test.skip(!expectReleaseReport, "the build predates the release report");
+
+		for (const path of ["./", RELEASE_REPORT_HREF]) {
+			expect(await (await request.get(path)).text()).toContain(
+				'<meta name="release-pipeline:feature" content="release-report" />',
+			);
+		}
+		await page.goto("./");
+		await page.getByTestId("lead-report-link").click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			RELEASE_REPORT_TITLE,
+		);
+		await expect(page.getByTestId("report-figures").locator("dd")).toHaveCount(
+			4,
+		);
+		await expect(page.getByTestId("report-chart")).toBeVisible();
+		if (expectInProgress) {
+			await expect(page.getByTestId("report-progress")).toBeVisible();
+		}
+	});
+
+	/* ST-103: Contact opens a pop-up on the same page; Esc and Close shut
+	   it and focus goes back. */
+	test("opens the contact pop-up from the header @smoke", async ({ page }) => {
+		test.skip(!expectContactPopup, "the build predates the contact pop-up");
+
+		await page.goto("./");
+		const url = page.url();
+		const link = page.getByTestId("header-contact-link");
+		const dialog = page.getByTestId("contact-dialog");
+		await expect(dialog).toBeHidden();
+		await link.click();
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toContainText("keonikaku@gmail.com");
+		await expect(dialog).toContainText("808-859-6554");
+		expect(page.url()).toBe(url);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(link).toBeFocused();
+		await link.click();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+	});
+
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
-	   onboarding page, above the release workflow, and the link goes there.
+	   onboarding page, above the release report (ST-105), and the link goes there.
 	   A build from before (EXPECT_ONBOARDING_LINK=0) has no such paragraph. */
 	test("links the onboarding page from the landing page lead @smoke", async ({
 		page,
@@ -1856,7 +1965,7 @@ test.describe("the gate set page", () => {
 			.getByRole("heading", { level: 2 })
 			.allTextContents();
 		expect(titles.at(-1)).toBe("The release workflow");
-		expect(titles.at(-2)).toBe("Join the team");
+		expect(titles.at(expectJoinFirst ? -3 : -2)).toBe("Join the team");
 		await page.getByTestId("lead-onboarding-link").click();
 		await expect(page).toHaveURL(
 			new RegExp(`/${ONBOARDING_HREF.replace(".", "\\.")}$`),
@@ -1936,6 +2045,11 @@ test.describe("the gate set page", () => {
 		}
 	});
 
+	/* ST-082: the fixed site header fits inside the screen at phone
+	   widths: every header link ends inside the viewport and stays a tap
+	   target of at least 24px square. A fixed header adds nothing to the
+	   page's scroll width, so this measures the links themselves. Not
+	   @smoke: a rolled-back build still has the old, too-wide header. */
 	test("fits the site header inside a phone screen", async ({ page }) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
 
@@ -2425,24 +2539,22 @@ test.describe("the gate set page", () => {
 	/* ST-018 at 360px, four links since ST-023 (AC 7): the header is one
 	   line on every page, with no menu button, no sideways scroll, and
 	   every link a tap target of at least 24 by 24 px. Not @smoke: it
-	   depends only on the build. ST-032 drops this for the unified header:
-	   Keoni's explicit call (2026-12-11) is that mobile/narrow-width fit
-	   is not required this sprint (ST-037, tentatively Sprint 5); a real
-	   mobile problem becomes a backlog bug, not a blocked release. */
+	   depends only on the build. ST-032 skipped this for the unified
+	   header (ST-037, mobile fit not required then); ST-082 made the
+	   unified header fit, so ST-085 runs it again for every header. */
 	test("fits the header on one line at 360px with 24px tap targets", async ({
 		page,
 	}) => {
 		test.skip(!expectSiteHeader, siteHeaderSkipReason);
-		test.skip(
-			expectUnifiedHeader,
-			"mobile/narrow-width header fit is not required this sprint (ST-037); see ST-039 for the related layout bug",
-		);
 
 		await page.setViewportSize({ width: 360, height: 780 });
 		for (const path of sitePages) {
 			await page.goto(path);
 			const header = page.getByRole("banner");
-			await expect(header.getByRole("link")).toHaveCount(headerLinks.length);
+			/* The unified header adds the name link to the nav links. */
+			await expect(header.getByRole("link")).toHaveCount(
+				headerLinks.length + (expectUnifiedHeader ? 1 : 0),
+			);
 			await expect(header.getByRole("button")).toHaveCount(0);
 
 			const layout = await page.evaluate(() => {
@@ -2456,7 +2568,9 @@ test.describe("the gate set page", () => {
 				return {
 					overflow: document.documentElement.scrollWidth - width,
 					width,
-					tops: links.map((box) => Math.round(box.top)),
+					/* Vertical centres, not tops: the name link is taller
+					   than the nav links but sits on the same line. */
+					middles: links.map((box) => box.top + box.height / 2),
 					sizes: links.map((box) => [box.width, box.height]),
 					lefts: links.map((box) => box.left),
 					rights: links.map((box) => box.right),
@@ -2464,7 +2578,10 @@ test.describe("the gate set page", () => {
 				};
 			});
 			expect(layout.overflow).toBe(0);
-			expect(new Set(layout.tops).size).toBe(1);
+			expect(
+				Math.max(...layout.middles) - Math.min(...layout.middles),
+				`${path}: the header links are not on one line`,
+			).toBeLessThanOrEqual(1);
 			expect(layout.headerHeight).toBeLessThan(60);
 			for (const [w, h] of layout.sizes) {
 				expect(w).toBeGreaterThanOrEqual(24);
@@ -2602,6 +2719,12 @@ test.describe("the gate set page", () => {
 				'<meta name="release-pipeline:feature" content="team-workflow" />',
 			);
 		}
+		expect(await workflowPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="checkout-boxes" />',
+		);
+		expect(await teamPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="signoffs-built" />',
+		);
 		expect(await chartPage.text()).not.toContain("team-workflow");
 		/* Sprint 8 follow-up: the Deployment pipeline marker in the five
 		   files deploy.yml greps, and not in workflow.html, which is kept

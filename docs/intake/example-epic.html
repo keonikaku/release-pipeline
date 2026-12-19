@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example epic: EP-001</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>
+.tpl *{box-sizing:border-box}
+.tpl h1{font-size:1.4rem;letter-spacing:0;line-height:1.3;margin:0}
+.tpl h2{font-size:1.2rem;margin:2rem 0 .25rem}
+.tpl h3{font-size:1rem;margin:1.25rem 0 .25rem}
+.tpl label,.tpl legend{display:block;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:1.1rem;padding:0}
+.tpl fieldset{border:0;margin:0;padding:0}
+.tpl input,.tpl select,.tpl textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--muted-dim);border-radius:4px;padding:.55rem .6rem;font:inherit;margin-top:.3rem}
+.tpl textarea{min-height:6rem;resize:vertical}
+.tpl table{width:100%;border-collapse:collapse;margin-top:.5rem}
+.tpl th,.tpl td{border:1px solid var(--line);padding:.35rem;text-align:left;font-weight:400}
+.tpl th{font-weight:700;background:var(--panel)}
+.tpl p{margin:.25rem 0}
+.tpl dt{font-weight:700;margin-top:.6rem}
+.tpl dd{margin:.25rem 0}
+.tpl button{font:inherit;font-weight:600;border-radius:6px;padding:.55rem 1.1rem}
+.tpl button[disabled]{background:var(--line-soft);color:var(--muted-dim);border:1px solid var(--line);cursor:not-allowed}
+.tpl .band{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:0 0 1.5rem;padding:1rem}
+.tpl .badge{display:inline-block;border:1px solid var(--muted-dim);border-radius:4px;padding:0 .4rem;font-size:.75rem;color:var(--txt);margin-left:.5rem;vertical-align:middle}
+.tpl .sub{color:var(--muted);margin:.15rem 0 0;font-size:.9rem}
+.tpl .idbox{display:flex;align-items:center;gap:.5rem;font-weight:700}
+.tpl .idbox input{width:9rem;margin:0}
+.tpl .layout{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.5rem;align-items:start}
+.tpl .req::after{content:" *";color:#f85149}
+.tpl .tall{min-height:11rem}
+.tpl .side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem}
+.tpl .side h2{font-size:.95rem;margin:0 0 .25rem}
+.tpl .actions{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;gap:.75rem;align-items:center;justify-content:space-between}
+.tpl .jump a{margin-right:1rem}
+@media (max-width:700px){.tpl .layout{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header id="site-header" class="site-header"></header>
+<main id="app" data-page="template" class="tpl">
+<header class="band"><div><h1>Epic <span class="badge">Example</span></h1>
+<p class="sub">A real epic from this project, filled in on the template. <a href="epic-template.html">Back to the epic template</a></p></div>
+<div class="idbox"><label class="req" for="id" style="margin:0">EP-</label><input id="id" name="id" required value="001" readonly></div></header>
+<form onsubmit="return false">
+<div class="layout"><div class="main">
+<label class="req" for="title">Title</label><input id="title" name="title" required value="Homepage that shows the release process" readonly><label class="req" for="goal">Goal</label><textarea id="goal" name="goal" class="tall" required rows="3" readonly>A hiring manager who lands on the homepage sees, without digging, that Keoni understands the release process and can build things. Detail is there to open, not up front.</textarea><label class="req" for="who_for">Who it is for</label><input id="who_for" name="who_for" required value="Hiring manager" readonly><label class="req" for="in_scope">In scope</label><textarea id="in_scope" name="in_scope" class="tall" required rows="5" readonly>1. Landing page: what this is, what was built and how (AI, GitHub Actions, merge, deploy to prod).
+2. Move detail (build info, history, gates, release flow) off the landing page.
+3. Flow diagram, one real release walkthrough, links.</textarea><label for="out_of_scope">Out of scope</label><textarea id="out_of_scope" name="out_of_scope" rows="2" readonly>Footer (next epic). Header. Deployment and freeze rules. New pipeline features. Rollbacks on landing (for now).</textarea><label for="done_when">Done when</label><textarea id="done_when" name="done_when" class="tall" rows="5" readonly>1. The landing page names all three: GitHub Actions, the merge step, the deploy to production.
+2. No visible commit hash appears on the landing page.
+3. Build info, release history, gates and release flow are each one click from the landing page.</textarea><fieldset><legend>Stories</legend>
+<table><thead><tr><th>Story ID</th><th>Title</th><th>Status</th><th>Release</th></tr></thead><tbody><tr><td>ST-001</td><td>Move the detail to its own page</td><td>Done</td><td>v0.5.0</td></tr><tr><td>ST-002</td><td>Keep rollbacks passing smoke after the page split</td><td>In test</td><td>v0.5.0</td></tr><tr><td>ST-003</td><td>Say what this is and how it was built</td><td>Done</td><td>v0.5.0</td></tr><tr><td>ST-004</td><td>Show the release flow as a diagram</td><td>Done</td><td>v0.6.0</td></tr><tr><td>ST-005</td><td>Walk through one real release: v0.3.0</td><td>To do</td><td>TBD</td></tr><tr><td>ST-009</td><td>Show the release flow as a flowchart with failure paths</td><td>Done</td><td>v0.8.0</td></tr></tbody></table></fieldset>
+</div>
+<aside class="side"><h2>Details</h2>
+<label class="req" for="status">Status</label><select id="status" name="status" required disabled><option value=""></option><option>To do</option><option selected>In progress</option><option>In test</option><option>Done</option></select><label for="owner">Owner</label><input id="owner" name="owner" value="Keoni" readonly><label class="req" for="date_created">Date created</label><input id="date_created" name="date_created" required value="2026-12-04" readonly><label class="req" for="target_release">Target release</label><input id="target_release" name="target_release" required value="TBD" readonly>
+</aside></div>
+<div class="actions"><a href="epic-template.html">Back to the epic template</a></div>
+</form>
+</main>
+<footer id="site-footer" class="site-footer"></footer>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { REPO } from "./src/evidence";
 import { parseChangelog } from "./src/main";
+import { readReleases } from "./src/release-list";
 import { readReleaseReviews } from "./src/release-reviews";
 
 /*
@@ -71,8 +72,12 @@ function releaseReviews(): Plugin {
 		apply: "build",
 		async config() {
 			const reviews = await readReleaseReviews(REPO, apiToken(), fetch);
+			const list = await readReleases(REPO, apiToken(), fetch, version);
 			return {
-				define: { __RELEASE_REVIEWS__: JSON.stringify(reviews) },
+				define: {
+					__RELEASE_REVIEWS__: JSON.stringify(reviews),
+					__RELEASE_LIST__: JSON.stringify(list),
+				},
 			};
 		},
 	};
@@ -124,6 +129,7 @@ export default defineConfig({
 		__RELEASES__: JSON.stringify(releases),
 		/* Replaced in a build by the release-reviews plugin above. */
 		__RELEASE_REVIEWS__: "null",
+		__RELEASE_LIST__: "null",
 	},
 
 	build: {
@@ -146,6 +152,7 @@ export default defineConfig({
 				team: "team.html",
 				workflow: "workflow.html",
 				onboarding: "onboarding.html",
+				releases: "releases.html",
 				/* Sprint 2: the bug, story and epic templates, served so the
 				   onboarding page can link them. The intake form is not
 				   listed: it stays on file, not linked from the site. */
@@ -153,6 +160,10 @@ export default defineConfig({
 				"story-template": "docs/intake/story-template.html",
 				"epic-template": "docs/intake/epic-template.html",
 				"field-guide": "docs/intake/field-guide.html",
+				/* ST-096: one filled-in example per template. */
+				"example-bug": "docs/intake/example-bug.html",
+				"example-story": "docs/intake/example-story.html",
+				"example-epic": "docs/intake/example-epic.html",
 			},
 		},
 	},

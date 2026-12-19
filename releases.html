@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Release report | release-pipeline</title>
+    <meta
+      name="description"
+      content="The releases of this site: how many, how often, and what was rolled back."
+    />
+    <!-- The page's own marker (ST-102). -->
+    <meta name="release-pipeline:page" content="release-report" />
+    <!-- The site footer (ST-010), the site header (ST-018, unified by
+         ST-032), the deployment rules link (ST-025), the universal footer
+         (ST-036), the repository's name (ST-040) and the QA link (ST-033),
+         as on the other pages. deploy.yml greps these in the older pages;
+         they are here so the page says what it has. -->
+    <meta name="release-pipeline:feature" content="site-footer" />
+    <meta name="release-pipeline:feature" content="site-header" />
+    <meta name="release-pipeline:feature" content="unified-header" />
+    <meta name="release-pipeline:feature" content="deployment-rules" />
+    <meta name="release-pipeline:feature" content="universal-footer" />
+    <meta name="release-pipeline:feature" content="rm-url" />
+    <meta name="release-pipeline:feature" content="qa-page-link" />
+    <meta name="release-pipeline:feature" content="team-workflow" />
+    <meta name="release-pipeline:feature" content="deployment-pipeline" />
+    <meta name="release-pipeline:feature" content="body-links" />
+    <meta name="release-pipeline:feature" content="footer-words" />
+    <meta name="release-pipeline:feature" content="workflow-inline" />
+    <meta name="release-pipeline:feature" content="onboarding-link" />
+    <!-- Contract with deploy.yml (ST-102): without this exact tag in
+         index.html and releases.html the rollback smoke expects no release
+         report and no lead paragraph for it. Do not rename it or reorder
+         its attributes. -->
+    <meta name="release-pipeline:feature" content="release-report" />
+    <!-- Contract with deploy.yml (ST-104): without this exact tag the
+         rollback smoke expects no In progress box. -->
+    <meta name="release-pipeline:feature" content="in-progress-box" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Rendered by src/main.ts (ST-032): the name, then LinkedIn,
+         Contact, QA and RM, fixed at the top of the page. -->
+    <header id="site-header" class="site-header"></header>
+    <!-- Rendered by src/main.ts. Empty here so the e2e gate is asserting on
+         what the script produced and not on markup shipped alongside it. -->
+    <main id="app" data-page="release-report"></main>
+    <!-- Rendered by src/main.ts (ST-010, slim since the body-links
+         rework): the version and the commit, set at build time, then
+         three links. -->
+    <footer id="site-footer" class="site-footer"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
