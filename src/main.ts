@@ -35,7 +35,7 @@ import {
 	releaseUrl,
 	withReleaseReviews,
 } from "./evidence";
-import { ITEM_FIELDS, NOT_RECORDED, type ShippedItem } from "./items";
+import { NOT_RECORDED, type ShippedItem, TEMPLATES } from "./items";
 import {
 	type PublishedRelease,
 	type ReleaseReport,
@@ -3243,7 +3243,64 @@ function lastSprintSection(shipped: readonly ShippedItem[]): HTMLElement[] {
 	];
 }
 
-/** One bug or story (ST-106), laid out as the templates' examples are. */
+/* One read-only field as the templates draw it: a list for the values the
+   template picks from, a box of text otherwise. */
+function itemField(
+	name: string,
+	label: string,
+	value: string,
+	required: boolean,
+	boxed: boolean,
+): HTMLElement[] {
+	const attrs = { id: name, name };
+	const picked = ["status", "severity", "release_blocking"].includes(name);
+	/* About 70 characters fit a line of the wide column. */
+	const rows = value
+		.split("\n")
+		.reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 70)), 0);
+	const control = picked
+		? h("select", { ...attrs, disabled: "" }, h("option", {}, value))
+		: boxed
+			? h(
+					"textarea",
+					{ ...attrs, readonly: "", rows: String(Math.max(2, rows)) },
+					value,
+				)
+			: h("input", { ...attrs, readonly: "", value });
+	return [
+		h("label", { for: name, class: required ? "req" : "" }, label),
+		control,
+	];
+}
+
+/* The stories table an epic ends with. */
+function epicStories(
+	shipped: readonly ShippedItem[],
+	epic: string,
+): HTMLElement {
+	const stories = shipped.filter(({ fields }) => fields.epic_id === epic);
+	const row = (cell: "th" | "td", values: readonly string[]) =>
+		h("tr", {}, ...values.map((value) => h(cell, {}, value)));
+	return h(
+		"fieldset",
+		{},
+		h("legend", {}, "Stories"),
+		h(
+			"table",
+			{},
+			h("thead", {}, row("th", ["Story ID", "Title", "Status", "Release"])),
+			h(
+				"tbody",
+				{},
+				...stories.map(({ id, title, fields, releasedIn }) =>
+					row("td", [id, title, fields.status ?? NOT_RECORDED, releasedIn]),
+				),
+			),
+		),
+	);
+}
+
+/** One bug, story or epic (ST-106), laid out as its template is (ST-108). */
 export function renderItemPage(
 	root: HTMLElement,
 	shipped: readonly ShippedItem[],
@@ -3263,11 +3320,17 @@ export function renderItemPage(
 		);
 		return;
 	}
-	const kind = item.kind === "bug" ? "Bug report" : "User story";
-	const fields = ITEM_FIELDS[item.kind].flatMap(([name, label]) => [
-		h("dt", {}, label),
-		h("dd", {}, item.fields[name] || NOT_RECORDED),
-	]);
+	const template = TEMPLATES[item.kind];
+	const fields = (list: typeof template.main, boxed: boolean) =>
+		list.flatMap(([name, label]) =>
+			itemField(
+				name,
+				label,
+				item.fields[name] || NOT_RECORDED,
+				template.required.includes(name),
+				boxed,
+			),
+		);
 	root.replaceChildren(
 		h(
 			"header",
@@ -3275,15 +3338,42 @@ export function renderItemPage(
 			h(
 				"div",
 				{},
-				h("h1", {}, item.title),
+				h("h1", {}, template.heading),
 				h(
 					"p",
 					{ class: "sub" },
-					`${item.id}. ${kind}. Iteration ${item.iteration}, Sprint ${item.sprint}.`,
+					`Iteration ${item.iteration}, Sprint ${item.sprint}.`,
 				),
 			),
+			h(
+				"div",
+				{ class: "idbox" },
+				h("label", { for: "id", class: "req" }, template.prefix),
+				h("input", {
+					id: "id",
+					name: "id",
+					readonly: "",
+					value: item.id.slice(template.prefix.length),
+				}),
+			),
 		),
-		h("dl", {}, ...fields),
+		h(
+			"div",
+			{ class: "layout" },
+			h(
+				"div",
+				{ class: "main" },
+				...itemField("title", "Title", item.title, true, false),
+				...fields(template.main, true),
+				...(item.kind === "epic" ? [epicStories(shipped, item.id)] : []),
+			),
+			h(
+				"aside",
+				{ class: "side" },
+				h("h2", {}, "Details"),
+				...fields(template.details, false),
+			),
+		),
 		back,
 	);
 }
