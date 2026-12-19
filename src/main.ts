@@ -35,9 +35,9 @@ import {
 	releaseUrl,
 	withReleaseReviews,
 } from "./evidence";
+import { ITEM_FIELDS, NOT_RECORDED, type ShippedItem } from "./items";
 import {
 	type PublishedRelease,
-	REPORT_ITEMS,
 	type ReleaseReport,
 	ROLLBACKS,
 	releaseReport,
@@ -549,7 +549,8 @@ export type PageName =
 	| "team"
 	| "workflow"
 	| "onboarding"
-	| "release-report";
+	| "release-report"
+	| "item";
 
 /*
  * The deployment rules page (ST-025, rewritten in Sprint 8 to Keoni's
@@ -3211,11 +3212,88 @@ function renderReleaseChart(weeks: ReleaseReport["weeks"]): SVGSVGElement {
 	);
 }
 
+/* The last shipped sprint's items (ST-106), each linking its own page.
+   Nothing at all until a sprint with item files has shipped. */
+function lastSprintSection(shipped: readonly ShippedItem[]): HTMLElement[] {
+	if (shipped.length === 0) {
+		return [];
+	}
+	return [
+		h(
+			"section",
+			{
+				class: "report-progress",
+				"aria-labelledby": "report-shipped-title",
+				"data-testid": "report-shipped",
+			},
+			h("h2", { id: "report-shipped-title" }, "Released last sprint"),
+			h(
+				"ul",
+				{},
+				...shipped.map(({ id, title, releasedIn }) =>
+					h(
+						"li",
+						{},
+						h("a", { href: `item.html?id=${id}` }, id),
+						`: ${title} (${releasedIn})`,
+					),
+				),
+			),
+		),
+	];
+}
+
+/** One bug or story (ST-106), laid out as the templates' examples are. */
+export function renderItemPage(
+	root: HTMLElement,
+	shipped: readonly ShippedItem[],
+	id: string | null,
+): void {
+	const back = h(
+		"div",
+		{ class: "actions" },
+		h("a", { href: "releases.html" }, "Back to the release report"),
+	);
+	const item = shipped.find((candidate) => candidate.id === id);
+	if (!item) {
+		root.replaceChildren(
+			h("h1", {}, "Item not found"),
+			h("p", {}, "Only the last released sprint's items have a page."),
+			back,
+		);
+		return;
+	}
+	const kind = item.kind === "bug" ? "Bug report" : "User story";
+	const fields = ITEM_FIELDS[item.kind].flatMap(([name, label]) => [
+		h("dt", {}, label),
+		h("dd", {}, item.fields[name] || NOT_RECORDED),
+	]);
+	root.replaceChildren(
+		h(
+			"header",
+			{ class: "band" },
+			h(
+				"div",
+				{},
+				h("h1", {}, item.title),
+				h(
+					"p",
+					{ class: "sub" },
+					`${item.id}. ${kind}. Iteration ${item.iteration}, Sprint ${item.sprint}.`,
+				),
+			),
+		),
+		h("dl", {}, ...fields),
+		back,
+	);
+}
+
 /** The release report (ST-102): four figures, releases per week, and the
     rollbacks and drills behind the figures. */
 export function renderReleaseReportPage(
 	root: HTMLElement,
 	releases: readonly PublishedRelease[] | null,
+	shipped: readonly ShippedItem[] = [],
 ): void {
 	const intro = h(
 		"header",
@@ -3271,18 +3349,7 @@ export function renderReleaseReportPage(
 				renderReleaseChart(report.weeks),
 			),
 		),
-		h(
-			"section",
-			{
-				class: "report-progress",
-				"data-testid": "report-progress",
-			},
-			h(
-				"ul",
-				{},
-				...REPORT_ITEMS.map(([item, what]) => h("li", {}, `${item}: ${what}`)),
-			),
-		),
+		...lastSprintSection(shipped),
 		h(
 			"section",
 			{ "aria-labelledby": "report-rollbacks-title" },
@@ -3313,6 +3380,8 @@ declare const __RELEASES__: readonly Release[];
 declare const __RELEASE_REVIEWS__: ReleaseReviews | null;
 /* And the published releases, for the report (ST-102). null as above. */
 declare const __RELEASE_LIST__: readonly PublishedRelease[] | null;
+/* And the last released sprint's items (ST-106), from items/. */
+declare const __ITEMS__: readonly ShippedItem[];
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -3339,6 +3408,7 @@ const PAGES: readonly PageName[] = [
 	"workflow",
 	"onboarding",
 	"release-report",
+	"item",
 ];
 const pageName: PageName =
 	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
@@ -3366,7 +3436,13 @@ if (root && pageName === "template") {
 } else if (root && pageName === "onboarding") {
 	renderOnboardingPage(root);
 } else if (root && pageName === "release-report") {
-	renderReleaseReportPage(root, __RELEASE_LIST__);
+	renderReleaseReportPage(root, __RELEASE_LIST__, __ITEMS__);
+} else if (root && pageName === "item") {
+	renderItemPage(
+		root,
+		__ITEMS__,
+		new URLSearchParams(window.location.search).get("id"),
+	);
 } else if (root) {
 	renderLanding(root);
 }

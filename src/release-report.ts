@@ -30,17 +30,6 @@ export const ROLLBACKS: readonly Rollback[] = [
 	},
 ];
 
-/** The items listed below the releases chart (ST-104), kept here by hand.
-    No heading and no date (RP-003, Keoni). */
-export const REPORT_ITEMS: readonly (readonly [string, string])[] = [
-	["ST-104", "More detail on the release report."],
-	[
-		"ST-105",
-		"Onboarding sentence above the release report sentence on the homepage.",
-	],
-	["RP-002", "Contact link opens a pop-up with email and phone."],
-];
-
 export interface Week {
 	/** The Monday it starts on, YYYY-MM-DD. */
 	readonly start: string;
