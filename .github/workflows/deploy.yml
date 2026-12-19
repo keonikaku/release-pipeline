@@ -447,6 +447,10 @@ jobs:
       # index.html and releases.html. Without it the specs expect neither.
       # Renaming it makes a new build look old, so smoke fails on every
       # deploy of a build that has it.
+      # The same again for the Contact pop-up (ST-103). Its marker is <meta
+      # name="release-pipeline:feature" content="contact-popup" /> in
+      # index.html. Without it the pop-up spec skips. Renaming it makes a
+      # new build look old, so that spec skips on a build that has it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -618,6 +622,12 @@ jobs:
             echo "expect_release_report=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the release report; the landing page's lead is checked without it."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="contact-popup"' stored-site/index.html 2>/dev/null; then
+            echo "expect_contact_popup=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_contact_popup=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build predates the contact pop-up; its spec is skipped."
+          fi
           if grep -qF 'name="release-pipeline:feature" content="release-review-counts"' stored-site/detail.html 2>/dev/null; then
             echo "expect_release_review_counts=1" >> "$GITHUB_OUTPUT"
           else
@@ -682,6 +692,7 @@ jobs:
           EXPECT_CHECKOUT_BOXES: ${{ steps.features.outputs.expect_checkout_boxes }}
           EXPECT_SIGNOFFS_BUILT: ${{ steps.features.outputs.expect_signoffs_built }}
           EXPECT_RELEASE_REPORT: ${{ steps.features.outputs.expect_release_report }}
+          EXPECT_CONTACT_POPUP: ${{ steps.features.outputs.expect_contact_popup }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

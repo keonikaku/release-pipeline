@@ -440,6 +440,11 @@ const currentLead = LEAD_SECTIONS.filter(
 		(expectOnboardingLink || id !== "join") &&
 		(expectReleaseReport || id !== "report"),
 );
+/* Set by deploy.yml for the live smoke (ST-103): 0 when that build's
+   Contact is a plain mailto link. Its marker is <meta
+   name="release-pipeline:feature" content="contact-popup" /> in
+   index.html. Unset means expect the pop-up. */
+const expectContactPopup = process.env.EXPECT_CONTACT_POPUP !== "0";
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
 	? currentLead
@@ -1902,6 +1907,29 @@ test.describe("the gate set page", () => {
 			4,
 		);
 		await expect(page.getByTestId("report-chart")).toBeVisible();
+	});
+
+	/* ST-103: Contact opens a pop-up on the same page; Esc and Close shut
+	   it and focus goes back. */
+	test("opens the contact pop-up from the header @smoke", async ({ page }) => {
+		test.skip(!expectContactPopup, "the build predates the contact pop-up");
+
+		await page.goto("./");
+		const url = page.url();
+		const link = page.getByTestId("header-contact-link");
+		const dialog = page.getByTestId("contact-dialog");
+		await expect(dialog).toBeHidden();
+		await link.click();
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toContainText("keonikaku@gmail.com");
+		await expect(dialog).toContainText("808-859-6554");
+		expect(page.url()).toBe(url);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(link).toBeFocused();
+		await link.click();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
 	});
 
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
