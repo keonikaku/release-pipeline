@@ -36,12 +36,11 @@ import {
 	withReleaseReviews,
 } from "./evidence";
 import {
-	IN_PROGRESS,
 	type PublishedRelease,
+	REPORT_ITEMS,
 	type ReleaseReport,
 	ROLLBACKS,
 	releaseReport,
-	TARGET_RELEASE,
 } from "./release-report";
 
 /** When a gate runs. `pull-request` gates have nothing to check on a push. */
@@ -3276,16 +3275,13 @@ export function renderReleaseReportPage(
 			"section",
 			{
 				class: "report-progress",
-				"aria-labelledby": "report-progress-title",
 				"data-testid": "report-progress",
 			},
-			h("h2", { id: "report-progress-title" }, "In progress"),
 			h(
 				"ul",
 				{},
-				...IN_PROGRESS.map(([item, what]) => h("li", {}, `${item}: ${what}`)),
+				...REPORT_ITEMS.map(([item, what]) => h("li", {}, `${item}: ${what}`)),
 			),
-			h("p", {}, TARGET_RELEASE),
 		),
 		h(
 			"section",
