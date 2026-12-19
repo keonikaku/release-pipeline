@@ -440,6 +440,12 @@ const currentLead = LEAD_SECTIONS.filter(
 		(expectOnboardingLink || id !== "join") &&
 		(expectReleaseReport || id !== "report"),
 );
+/* Set by deploy.yml for the live smoke (ST-104): 0 when that build's
+   release report has no In progress box. Its marker is <meta
+   name="release-pipeline:feature" content="in-progress-box" /> in
+   releases.html. Unset means expect the box. */
+const expectInProgress =
+	expectReleaseReport && process.env.EXPECT_IN_PROGRESS !== "0";
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
 	? currentLead
@@ -1902,6 +1908,9 @@ test.describe("the gate set page", () => {
 			4,
 		);
 		await expect(page.getByTestId("report-chart")).toBeVisible();
+		if (expectInProgress) {
+			await expect(page.getByTestId("report-progress")).toBeVisible();
+		}
 	});
 
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
