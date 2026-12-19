@@ -435,7 +435,22 @@ const expectReleaseReviewCounts =
    index.html and releases.html. Unset means expect them. */
 const expectReleaseReport =
 	expectOnboardingLink && process.env.EXPECT_RELEASE_REPORT !== "0";
-const currentLead = LEAD_SECTIONS.filter(
+/* Set by deploy.yml for the live smoke (ST-105): 0 when that build's lead
+   has the release report above "Join the team". Its marker is <meta
+   name="release-pipeline:feature" content="join-first" /> in index.html.
+   Unset means the current order. */
+const expectJoinFirst =
+	expectReleaseReport && process.env.EXPECT_JOIN_FIRST !== "0";
+const reportThenJoin = (id: string) =>
+	id === "report" ? 0 : id === "join" ? 1 : -1;
+const orderedLead = expectJoinFirst
+	? LEAD_SECTIONS
+	: [...LEAD_SECTIONS].sort((a, b) =>
+			reportThenJoin(a.id) < 0 || reportThenJoin(b.id) < 0
+				? 0
+				: reportThenJoin(a.id) - reportThenJoin(b.id),
+		);
+const currentLead = orderedLead.filter(
 	({ id }) =>
 		(expectOnboardingLink || id !== "join") &&
 		(expectReleaseReport || id !== "report"),
@@ -1900,7 +1915,7 @@ test.describe("the gate set page", () => {
 	});
 
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
-	   onboarding page, above the release workflow, and the link goes there.
+	   onboarding page, above the release report (ST-105), and the link goes there.
 	   A build from before (EXPECT_ONBOARDING_LINK=0) has no such paragraph. */
 	test("links the onboarding page from the landing page lead @smoke", async ({
 		page,
@@ -1913,7 +1928,7 @@ test.describe("the gate set page", () => {
 			.getByRole("heading", { level: 2 })
 			.allTextContents();
 		expect(titles.at(-1)).toBe("The release workflow");
-		expect(titles.at(-2)).toBe("Join the team");
+		expect(titles.at(expectJoinFirst ? -3 : -2)).toBe("Join the team");
 		await page.getByTestId("lead-onboarding-link").click();
 		await expect(page).toHaveURL(
 			new RegExp(`/${ONBOARDING_HREF.replace(".", "\\.")}$`),
