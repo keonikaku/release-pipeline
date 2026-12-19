@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.25.0](https://github.com/keonikaku/rm/compare/v0.24.0...v0.25.0) (2026-12-19)
+
+
+### Features
+
+* put Join the team above the release report on the landing page (ST-105) ([#100](https://github.com/keonikaku/rm/issues/100)) ([04ab838](https://github.com/keonikaku/rm/commit/04ab83895e71571b450c40763a9b06fddaaf695f))
+* show email and phone in a pop-up from the Contact link (ST-103) ([#101](https://github.com/keonikaku/rm/issues/101)) ([60db70a](https://github.com/keonikaku/rm/commit/60db70a200e482f5fd043f5d89717a2830f19690))
+* show what is in progress below the releases chart (ST-104) ([#102](https://github.com/keonikaku/rm/issues/102)) ([feaf73f](https://github.com/keonikaku/rm/commit/feaf73fa853b3fc97d8e583cb9d9dbbfe1c8ee6a))
+
+
+### Bug Fixes
+
+* count a release pull request as approved by its approving reviews, not reviewDecision (ST-053) ([#88](https://github.com/keonikaku/rm/issues/88)) ([c5335f5](https://github.com/keonikaku/rm/commit/c5335f5b79f75ff2f9bb13af81913f543b445278))
+
 ## [0.24.0](https://github.com/keonikaku/rm/compare/v0.23.0...v0.24.0) (2026-12-19)
 
 
