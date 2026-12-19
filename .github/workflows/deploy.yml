@@ -451,6 +451,12 @@ jobs:
       # name="release-pipeline:feature" content="contact-popup" /> in
       # index.html. Without it the pop-up spec skips. Renaming it makes a
       # new build look old, so that spec skips on a build that has it.
+      # The same again for the lead's order (ST-105): "Join the team" above
+      # the release report. Its marker is <meta
+      # name="release-pipeline:feature" content="join-first" /> in
+      # index.html. Without it the specs expect the report first. Renaming
+      # it makes a new build look old, so smoke fails on every deploy of a
+      # build that has it.
       - name: Read whether the stored build has the manual live check
         id: features
         run: |
@@ -628,6 +634,12 @@ jobs:
             echo "expect_contact_popup=0" >> "$GITHUB_OUTPUT"
             echo "::notice::This build predates the contact pop-up; its spec is skipped."
           fi
+          if grep -qF 'name="release-pipeline:feature" content="join-first"' stored-site/index.html 2>/dev/null; then
+            echo "expect_join_first=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "expect_join_first=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::This build has the release report above Join the team; the landing page's lead is checked in that order."
+          fi
           if grep -qF 'name="release-pipeline:feature" content="release-review-counts"' stored-site/detail.html 2>/dev/null; then
             echo "expect_release_review_counts=1" >> "$GITHUB_OUTPUT"
           else
@@ -693,6 +705,7 @@ jobs:
           EXPECT_SIGNOFFS_BUILT: ${{ steps.features.outputs.expect_signoffs_built }}
           EXPECT_RELEASE_REPORT: ${{ steps.features.outputs.expect_release_report }}
           EXPECT_CONTACT_POPUP: ${{ steps.features.outputs.expect_contact_popup }}
+          EXPECT_JOIN_FIRST: ${{ steps.features.outputs.expect_join_first }}
           # ST-033: the link colour check reads the build's files as well as
           # its pages. Against the live site it reads them from here, the
           # stored build: the live bytes check above compares these exact

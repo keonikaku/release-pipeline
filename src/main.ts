@@ -419,6 +419,20 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
 		],
 	},
+	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
+	   above the release report since ST-105. */
+	{
+		id: "join",
+		title: "Join the team",
+		text: "If you would like to join our team, please visit the onboarding page.",
+		links: [
+			{
+				id: "lead-onboarding-link",
+				text: "onboarding page",
+				href: ONBOARDING_HREF,
+			},
+		],
+	},
 	/* ST-102: the way in to the release report. */
 	{
 		id: "report",
@@ -429,20 +443,6 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 				id: "lead-report-link",
 				text: "release report",
 				href: RELEASE_REPORT_HREF,
-			},
-		],
-	},
-	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
-	   above the release workflow, which stays the last paragraph. */
-	{
-		id: "join",
-		title: "Join the team",
-		text: "If you would like to join our team, please visit the onboarding page.",
-		links: [
-			{
-				id: "lead-onboarding-link",
-				text: "onboarding page",
-				href: ONBOARDING_HREF,
 			},
 		],
 	},
