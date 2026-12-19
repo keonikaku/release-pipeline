@@ -455,6 +455,12 @@ const currentLead = orderedLead.filter(
 		(expectOnboardingLink || id !== "join") &&
 		(expectReleaseReport || id !== "report"),
 );
+/* Set by deploy.yml for the live smoke (ST-104): 0 when that build's
+   release report has no In progress box. Its marker is <meta
+   name="release-pipeline:feature" content="in-progress-box" /> in
+   releases.html. Unset means expect the box. */
+const expectInProgress =
+	expectReleaseReport && process.env.EXPECT_IN_PROGRESS !== "0";
 /* Set by deploy.yml for the live smoke (ST-103): 0 when that build's
    Contact is a plain mailto link. Its marker is <meta
    name="release-pipeline:feature" content="contact-popup" /> in
@@ -1917,6 +1923,9 @@ test.describe("the gate set page", () => {
 			4,
 		);
 		await expect(page.getByTestId("report-chart")).toBeVisible();
+		if (expectInProgress) {
+			await expect(page.getByTestId("report-progress")).toBeVisible();
+		}
 	});
 
 	/* ST-103: Contact opens a pop-up on the same page; Esc and Close shut
