@@ -234,10 +234,11 @@ describe("renderLanding", () => {
 			"How we work in sprints",
 			"The go/no-go gate",
 			"How we deploy",
+			"Release report",
 			"Join the team",
 			"The release workflow",
 		]);
-		expect(root.querySelectorAll("section")).toHaveLength(5);
+		expect(root.querySelectorAll("section")).toHaveLength(6);
 		for (const section of root.querySelectorAll("section")) {
 			expect(section.closest("[data-testid='lead']")).not.toBeNull();
 			const heading = section.querySelector("h2");
@@ -259,6 +260,7 @@ describe("renderLanding", () => {
 			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team.",
 			"The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
 			"Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
+			"See our releases so far in the release report.",
 			"If you would like to join our team, please visit the onboarding page.",
 			"See the full process of my release workflow:",
 		]);
@@ -301,6 +303,14 @@ describe("renderLanding", () => {
 				target: null,
 			},
 		]);
+		expect(linksIn("report")).toEqual([
+			{
+				id: "lead-report-link",
+				text: "release report",
+				href: "releases.html",
+				target: null,
+			},
+		]);
 		expect(linksIn("join")).toEqual([
 			{
 				id: "lead-onboarding-link",
@@ -331,7 +341,7 @@ describe("renderLanding", () => {
 				target: null,
 			},
 		]);
-		expect(root.querySelectorAll("[data-testid='lead'] a")).toHaveLength(6);
+		expect(root.querySelectorAll("[data-testid='lead'] a")).toHaveLength(7);
 		expect(LEAD_LINK.href).not.toBe(FLOWCHART_HREF);
 	});
 
@@ -429,8 +439,9 @@ describe("renderLanding", () => {
 		);
 		expect(LEAD_SECTIONS[1]?.text).toContain("go/no-go approval");
 		expect(LEAD_SECTIONS[2]?.text).toContain("automated checks");
-		expect(LEAD_SECTIONS[3]?.text).toContain("join our team");
-		expect(LEAD_SECTIONS[4]?.text).toContain("release workflow");
+		expect(LEAD_SECTIONS[3]?.text).toContain("release report");
+		expect(LEAD_SECTIONS[4]?.text).toContain("join our team");
+		expect(LEAD_SECTIONS[5]?.text).toContain("release workflow");
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
@@ -1061,7 +1072,7 @@ describe("renderDetail", () => {
 		renderLanding(root);
 		renderLanding(root);
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
-		expect(root.querySelectorAll("section")).toHaveLength(5);
+		expect(root.querySelectorAll("section")).toHaveLength(6);
 	});
 
 	/* The page goes on a resume. These must never appear in it. The word is

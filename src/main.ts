@@ -35,6 +35,12 @@ import {
 	releaseUrl,
 	withReleaseReviews,
 } from "./evidence";
+import {
+	type PublishedRelease,
+	type ReleaseReport,
+	ROLLBACKS,
+	releaseReport,
+} from "./release-report";
 
 /** When a gate runs. `pull-request` gates have nothing to check on a push. */
 export type GateTrigger = "every-run" | "pull-request";
@@ -346,6 +352,7 @@ export const WORKFLOW_TITLE = "Release workflow";
 export const TEAM_HREF = "team.html";
 export const ONBOARDING_HREF = "onboarding.html";
 export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
+export const RELEASE_REPORT_HREF = "releases.html";
 
 /** A link inside a lead paragraph: its words, exactly as they appear in
     the paragraph, and where they go. */
@@ -355,7 +362,7 @@ export interface LeadLink extends EvidenceLink {
 
 export interface LeadSection {
 	/** The section's id and test id suffix: lead-<id>. */
-	readonly id: "sprints" | "gate" | "deploy" | "join" | "workflow";
+	readonly id: "sprints" | "gate" | "deploy" | "report" | "join" | "workflow";
 	readonly title: string;
 	/** The paragraph's full text, link words included, as a reader sees it. */
 	readonly text: string;
@@ -410,6 +417,19 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 				href: FLOWCHART_HREF,
 			},
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
+		],
+	},
+	/* ST-102: the way in to the release report. */
+	{
+		id: "report",
+		title: "Release report",
+		text: "See our releases so far in the release report.",
+		links: [
+			{
+				id: "lead-report-link",
+				text: "release report",
+				href: RELEASE_REPORT_HREF,
+			},
 		],
 	},
 	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
@@ -524,7 +544,8 @@ export type PageName =
 	| "deployment-rules"
 	| "team"
 	| "workflow"
-	| "onboarding";
+	| "onboarding"
+	| "release-report";
 
 /*
  * The deployment rules page (ST-025, rewritten in Sprint 8 to Keoni's
@@ -3082,6 +3103,165 @@ export function renderFooter(
 	);
 }
 
+export const RELEASE_REPORT_TITLE = "Release report";
+export const RELEASE_REPORT_INTRO =
+	"Every release of this site, counted from GitHub when the site is built. A feature release adds something; a fix release repairs it.";
+export const RELEASE_REPORT_NO_DATA =
+	"Release data is added when the site is built.";
+
+/* The stacked bars, one a week: feature releases from the baseline, fix
+   releases on top, each bar's total above it. */
+function renderReleaseChart(weeks: ReleaseReport["weeks"]): SVGSVGElement {
+	const slot = 90;
+	const height = 240;
+	const base = height - 30;
+	const width = slot * weeks.length;
+	const most = Math.max(...weeks.map(({ feature, fix }) => feature + fix), 1);
+	const unit = (base - 24) / most;
+	const bars = weeks.flatMap((week, index) => {
+		const x = index * slot + (slot - 40) / 2;
+		const middle = x + 20;
+		const feature = week.feature * unit;
+		const fix = week.fix * unit;
+		const total = week.feature + week.fix;
+		return [
+			svg("rect", {
+				x,
+				y: base - feature,
+				width: 40,
+				height: feature,
+				class: "report-bar report-bar--feature",
+			}),
+			svg("rect", {
+				x,
+				y: base - feature - fix,
+				width: 40,
+				height: fix,
+				class: "report-bar report-bar--fix",
+			}),
+			svg(
+				"text",
+				{
+					x: middle,
+					y: base - feature - fix - 6,
+					"text-anchor": "middle",
+					class: "report-count",
+				},
+				String(total),
+			),
+			svg(
+				"text",
+				{
+					x: middle,
+					y: height - 10,
+					"text-anchor": "middle",
+					class: "report-week",
+				},
+				week.start.slice(5),
+			),
+		];
+	});
+	const said = weeks
+		.map(
+			({ start, feature, fix }) =>
+				`Week of ${start}: ${feature} feature, ${fix} fix.`,
+		)
+		.join(" ");
+	return svg(
+		"svg",
+		{
+			viewBox: `0 0 ${width} ${height}`,
+			width,
+			height,
+			role: "img",
+			"aria-label": `Releases per week. ${said}`,
+			"data-testid": "report-chart",
+		},
+		svg("line", { x1: 0, y1: base, x2: width, y2: base, class: "report-axis" }),
+		...bars,
+	);
+}
+
+/** The release report (ST-102): four figures, releases per week, and the
+    rollbacks and drills behind the figures. */
+export function renderReleaseReportPage(
+	root: HTMLElement,
+	releases: readonly PublishedRelease[] | null,
+): void {
+	const intro = h(
+		"header",
+		{ class: "intro" },
+		h("h1", {}, RELEASE_REPORT_TITLE),
+		h("p", { class: "lead" }, RELEASE_REPORT_INTRO),
+	);
+	if (!releases) {
+		root.replaceChildren(intro, h("p", {}, RELEASE_REPORT_NO_DATA));
+		return;
+	}
+	const report = releaseReport(releases, ROLLBACKS);
+	const figures: readonly (readonly [string, string])[] = [
+		["Releases", String(report.total)],
+		["Rollbacks", String(report.rollbacks)],
+		["Change fail rate", `${report.failRate.toFixed(1)}%`],
+		[
+			"Live to rolled back",
+			report.minutes === null ? "none" : `${report.minutes} min`,
+		],
+	];
+	root.replaceChildren(
+		intro,
+		h(
+			"dl",
+			{ class: "report-figures", "data-testid": "report-figures" },
+			...figures.map(([name, value]) =>
+				h("div", {}, h("dt", {}, name), h("dd", {}, value)),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "report-weeks-title" },
+			h("h2", { id: "report-weeks-title" }, "Releases per week"),
+			h(
+				"ul",
+				{ class: "report-legend" },
+				h(
+					"li",
+					{ class: "report-key report-key--feature" },
+					`Feature ${report.feature}`,
+				),
+				h("li", { class: "report-key report-key--fix" }, `Fix ${report.fix}`),
+			),
+			h(
+				"div",
+				{
+					class: "report-board",
+					role: "region",
+					"aria-label": "Releases per week, scrolls sideways",
+					tabindex: "0",
+				},
+				renderReleaseChart(report.weeks),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "report-rollbacks-title" },
+			h("h2", { id: "report-rollbacks-title" }, "Rollbacks and drills"),
+			h(
+				"ul",
+				{ "data-testid": "report-rollbacks" },
+				...ROLLBACKS.map(({ date, from, to, drill }) =>
+					h(
+						"li",
+						{},
+						`${date}: ${from} back to ${to}`,
+						drill ? " (drill, not counted)" : "",
+					),
+				),
+			),
+		),
+	);
+}
+
 /* Replaced at build time by vite.config.ts: the version and commit that
    build-info.json names for the same build, and the release list parsed
    from CHANGELOG.md. */
@@ -3090,6 +3270,8 @@ declare const __RELEASES__: readonly Release[];
 /* And the release pull requests' review record, read from the GitHub API
    (ST-053). null only outside a build: a dev server or a unit test. */
 declare const __RELEASE_REVIEWS__: ReleaseReviews | null;
+/* And the published releases, for the report (ST-102). null as above. */
+declare const __RELEASE_LIST__: readonly PublishedRelease[] | null;
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -3115,6 +3297,7 @@ const PAGES: readonly PageName[] = [
 	"team",
 	"workflow",
 	"onboarding",
+	"release-report",
 ];
 const pageName: PageName =
 	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
@@ -3141,6 +3324,8 @@ if (root && pageName === "template") {
 	renderWorkflowPage(root);
 } else if (root && pageName === "onboarding") {
 	renderOnboardingPage(root);
+} else if (root && pageName === "release-report") {
+	renderReleaseReportPage(root, __RELEASE_LIST__);
 } else if (root) {
 	renderLanding(root);
 }
