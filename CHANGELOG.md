@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/keonikaku/rm/compare/v0.23.0...v0.24.0) (2026-12-19)
+
+
+### Features
+
+* add a release report page with releases per week and rollbacks (ST-102) ([#98](https://github.com/keonikaku/rm/issues/98)) ([b35100d](https://github.com/keonikaku/rm/commit/b35100d86a360bec44bf1717dd1aec69c987ffb4))
+
 ## [0.23.0](https://github.com/keonikaku/rm/compare/v0.22.0...v0.23.0) (2026-12-18)
 
 
