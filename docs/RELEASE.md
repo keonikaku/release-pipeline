@@ -1383,6 +1383,13 @@ gate) means expect both, and "carries the markers the rollback smoke
 reads" fails the pull request if any of the five lacks the tag, or if
 `flowchart.html` gains it.
 
+**The same skip for the release report, `EXPECT_RELEASE_REPORT`. Built,
+not yet observed in a deploy run.** `releases.html` and the landing page's
+paragraph linking it. The marker is `<meta name="release-pipeline:feature"
+content="release-report" />` in `index.html` and `releases.html`. Not found:
+0, a `::notice::`, and the specs expect neither. A rollback or a drill is
+also added by hand to `ROLLBACKS` in `src/release-report.ts`.
+
 **The same skip for the sign-off links, `EXPECT_SIGNOFFS_BUILT`. Built,
 not yet observed in a deploy run.** The team page's tech and business
 sign-off link their checkouts; earlier builds label both "not built yet".

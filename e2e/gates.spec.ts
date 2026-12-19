@@ -47,6 +47,8 @@ import {
 	OWNER,
 	PORTFOLIO_URL,
 	QA_URL,
+	RELEASE_REPORT_HREF,
+	RELEASE_REPORT_TITLE,
 	RM_URL,
 	SECTIONS,
 	summarise,
@@ -427,8 +429,16 @@ const expectOnboardingLink =
    gate, and unset means expect the entry. */
 const expectReleaseReviewCounts =
 	expectOnboardingLink && process.env.EXPECT_RELEASE_REVIEW_COUNTS !== "0";
+/* Set by deploy.yml for the live smoke (ST-102): 0 when that build has no
+   release report page and no lead paragraph for it. Its marker is <meta
+   name="release-pipeline:feature" content="release-report" /> in
+   index.html and releases.html. Unset means expect them. */
+const expectReleaseReport =
+	expectOnboardingLink && process.env.EXPECT_RELEASE_REPORT !== "0";
 const currentLead = LEAD_SECTIONS.filter(
-	({ id }) => expectOnboardingLink || id !== "join",
+	({ id }) =>
+		(expectOnboardingLink || id !== "join") &&
+		(expectReleaseReport || id !== "report"),
 );
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
@@ -614,6 +624,7 @@ const sitePages = [
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
 	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
 	...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
+	...(expectReleaseReport ? [RELEASE_REPORT_HREF] : []),
 ];
 /* The footer's links after its first, per build (ST-025, ST-036,
    Sprint 8 and its follow-up). */
@@ -1867,6 +1878,30 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./#release-workflow");
 		await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
+	});
+
+	/* ST-102: the lead links the release report, and the report has its
+	   figures and chart from the build's release list. */
+	test("links the release report from the landing page lead @smoke", async ({
+		page,
+		request,
+	}) => {
+		test.skip(!expectReleaseReport, "the build predates the release report");
+
+		for (const path of ["./", RELEASE_REPORT_HREF]) {
+			expect(await (await request.get(path)).text()).toContain(
+				'<meta name="release-pipeline:feature" content="release-report" />',
+			);
+		}
+		await page.goto("./");
+		await page.getByTestId("lead-report-link").click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			RELEASE_REPORT_TITLE,
+		);
+		await expect(page.getByTestId("report-figures").locator("dd")).toHaveCount(
+			4,
+		);
+		await expect(page.getByTestId("report-chart")).toBeVisible();
 	});
 
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the

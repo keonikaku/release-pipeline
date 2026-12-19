@@ -1245,3 +1245,62 @@ p {
 .onboarding-index li + li {
 	margin-top: 0.4rem;
 }
+
+/* The release report (ST-102): green for feature, maroon for fix (Keoni),
+   the maroon light enough to show on the dark background. */
+.report-figures {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.report-figures div {
+	background: var(--bg-soft);
+	border-radius: 8px;
+	padding: 1rem;
+}
+.report-figures dt {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+.report-figures dd {
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin: 0;
+}
+.report-legend {
+	display: flex;
+	gap: 1.25rem;
+	list-style: none;
+	padding: 0;
+}
+.report-key::before {
+	border-radius: 2px;
+	content: "";
+	display: inline-block;
+	height: 0.7rem;
+	margin-right: 0.4rem;
+	width: 0.7rem;
+}
+.report-key--feature::before {
+	background: #2e9e5b;
+}
+.report-key--fix::before {
+	background: #b0365a;
+}
+.report-board {
+	overflow-x: auto;
+}
+.report-bar--feature {
+	fill: #2e9e5b;
+}
+.report-bar--fix {
+	fill: #b0365a;
+}
+.report-axis {
+	stroke: var(--muted-dim);
+}
+.report-count,
+.report-week {
+	fill: var(--txt);
+	font-size: 0.8rem;
+}
