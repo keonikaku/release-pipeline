@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.24.0](https://github.com/keonikaku/rm/compare/v0.23.0...v0.24.0) (2026-12-19)
+
+
+### Features
+
+* add a release report page with releases per week and rollbacks (ST-102) ([#98](https://github.com/keonikaku/rm/issues/98)) ([b35100d](https://github.com/keonikaku/rm/commit/b35100d86a360bec44bf1717dd1aec69c987ffb4))
+
+## [0.23.0](https://github.com/keonikaku/rm/compare/v0.22.0...v0.23.0) (2026-12-18)
+
+
+### Features
+
+* draw tech and business checkouts in the release workflow (ST-098) ([#93](https://github.com/keonikaku/rm/issues/93)) ([1b5bec6](https://github.com/keonikaku/rm/commit/1b5bec68a00191fea0b8b8696cf3f9e896a63908))
+* take the step numbers off the release workflow drawing (ST-092) ([#94](https://github.com/keonikaku/rm/issues/94)) ([229d185](https://github.com/keonikaku/rm/commit/229d1857c897a67eca4819a23f4a5b4f32ad989d))
+
+
+### Bug Fixes
+
+* link tech and business sign-off to their checkouts on the team page (ST-101) ([#97](https://github.com/keonikaku/rm/issues/97)) ([5e9e0c1](https://github.com/keonikaku/rm/commit/5e9e0c1b84b45c8c6148e53da89d2fd2bd43ba8a))
+* say on the onboarding page which checkouts exist now (ST-100) ([#96](https://github.com/keonikaku/rm/issues/96)) ([6854bc9](https://github.com/keonikaku/rm/commit/6854bc9aea89d775b81adc6f61715c2daf900e8f))
+
+## [0.22.0](https://github.com/keonikaku/rm/compare/v0.21.0...v0.22.0) (2026-12-18)
+
+
+### Features
+
+* add a filled-in example bug, story and epic, linked beside Submit on each template (ST-096) ([#92](https://github.com/keonikaku/rm/issues/92)) ([ce1d69d](https://github.com/keonikaku/rm/commit/ce1d69d13c9c5d528f62b5739ae1a20b4e38594e))
+
+
+### Bug Fixes
+
+* generate the release pull requests' review counts from the GitHub API at build time (ST-053) ([#86](https://github.com/keonikaku/rm/issues/86)) ([02b4e12](https://github.com/keonikaku/rm/commit/02b4e122206e47adeb7d31b4528eff7239785e6a))
+
+
+### Pipeline
+
+* record the tech sign-off as a comment on the release pull request (ST-067) ([#89](https://github.com/keonikaku/rm/issues/89)) ([d349497](https://github.com/keonikaku/rm/commit/d349497cfbf7538b6929f253fe3dc96dbe7db0d8))
+
 ## [0.21.0](https://github.com/keonikaku/rm/compare/v0.20.0...v0.21.0) (2026-12-17)
 
 

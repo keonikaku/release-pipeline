@@ -1,0 +1,64 @@
+name: Tech sign-off
+
+# ST-067. The tech sign-off, recorded. Green checks already counted as the tech
+# sign-off; what this adds is a comment on the release pull request that names
+# the commit the checks passed on, so the release record shows the sign-off
+# without anyone opening the checks tab.
+#
+# Its own file, and triggered by the CI run finishing, for two reasons. A job in
+# ci.yml would be pulled into release.yml, which calls ci.yml with read-only
+# permissions, and GitHub rejects a called workflow that asks for more than its
+# caller allows. And `conclusion == success` means every CI job passed, so a
+# sign-off is never posted for a red run.
+#
+# Release pull request only (release-please's branch). It checks out nothing and
+# runs no code from the pull request. It is not a required check and the
+# ruleset is unchanged. One comment, updated in place on each new run.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  tech-signoff:
+    name: tech-signoff
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'release-please--')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Post the tech sign-off on the release pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          if [ -z "$PR" ]; then
+            echo "::error::The CI run names no pull request."
+            exit 1
+          fi
+          marker='<!-- tech-signoff -->'
+          body="${marker}
+          **Tech sign-off: passed** on commit \`${SHA:0:7}\`.
+
+          Green on this commit: lint, typecheck, test, audit, build, e2e, pr-title.
+
+          Run: ${CI_RUN_URL}"
+          existing="$(gh api "repos/${REPO}/issues/${PR}/comments" --paginate \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\")))][0].id // empty" | head -n 1)"
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/${REPO}/issues/comments/${existing}" -f body="$body"
+          else
+            gh api --method POST "repos/${REPO}/issues/${PR}/comments" -f body="$body"
+          fi

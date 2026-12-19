@@ -1383,6 +1383,28 @@ gate) means expect both, and "carries the markers the rollback smoke
 reads" fails the pull request if any of the five lacks the tag, or if
 `flowchart.html` gains it.
 
+**The same skip for the release report, `EXPECT_RELEASE_REPORT`. Built,
+not yet observed in a deploy run.** `releases.html` and the landing page's
+paragraph linking it. The marker is `<meta name="release-pipeline:feature"
+content="release-report" />` in `index.html` and `releases.html`. Not found:
+0, a `::notice::`, and the specs expect neither. A rollback or a drill is
+also added by hand to `ROLLBACKS` in `src/release-report.ts`.
+
+**The same skip for the sign-off links, `EXPECT_SIGNOFFS_BUILT`. Built,
+not yet observed in a deploy run.** The team page's tech and business
+sign-off link their checkouts; earlier builds label both "not built yet".
+The marker is `<meta name="release-pipeline:feature"
+content="signoffs-built" />` in `team.html`. Not found: 0, a `::notice::`,
+and the team spec expects the two labels.
+
+**The same skip for the checkout boxes, `EXPECT_CHECKOUT_BOXES`. Built,
+not yet observed in a deploy run.** The workflow drawing has a tech
+checkout and then a business checkout where it had "Results OK?", so
+fourteen steps. `v0.22.0` and earlier have thirteen. The marker is `<meta
+name="release-pipeline:feature" content="checkout-boxes" />` in
+`workflow.html`. Not found: 0, a `::notice::`, and the workflow spec
+expects the thirteen steps.
+
 **The same skip for the Deployment pipeline rename,
 `EXPECT_DEPLOYMENT_PIPELINE`. Built, not yet observed in a deploy run.**
 The Sprint 8 follow-up titles `flowchart.html` "Deployment pipeline" (its

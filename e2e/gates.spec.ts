@@ -9,7 +9,12 @@ import {
 	LINK_RGB_CHANNELS,
 	scanBuiltFile,
 } from "../src/design-rules";
-import { EVIDENCE, type EvidenceSection, REPO } from "../src/evidence";
+import {
+	EVIDENCE,
+	type EvidenceSection,
+	REPO,
+	UNAPPROVED_RELEASES_LINK,
+} from "../src/evidence";
 import {
 	BYLINE,
 	DEPLOYMENT_RULES,
@@ -37,12 +42,13 @@ import {
 	LANES,
 	LEAD_LINK,
 	LEAD_SECTIONS,
-	NOT_BUILT,
 	ONBOARDING_HREF,
 	ONBOARDING_TITLE,
 	OWNER,
 	PORTFOLIO_URL,
 	QA_URL,
+	RELEASE_REPORT_HREF,
+	RELEASE_REPORT_TITLE,
 	RM_URL,
 	SECTIONS,
 	summarise,
@@ -371,6 +377,36 @@ const expectFooterWords =
    and unset means expect the four. */
 const expectWorkflowInline =
 	expectBodyLinks && process.env.EXPECT_WORKFLOW_INLINE !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-098): 0 when that build's workflow drawing has "Results
+   OK?" (v0.22.0 and earlier) rather than the tech and business checkouts.
+   Its marker is <meta name="release-pipeline:feature"
+   content="checkout-boxes" /> in workflow.html. Unset in the e2e gate, and
+   unset means expect the checkouts. */
+const expectCheckoutBoxes = process.env.EXPECT_CHECKOUT_BOXES !== "0";
+const workflowStepIds = expectCheckoutBoxes
+	? WORKFLOW_STEPS.map(({ id }) => id)
+	: [
+			"step-1",
+			"step-2",
+			"step-build",
+			"step-qa",
+			"step-otto",
+			"step-html",
+			"step-rm",
+			"step-merge",
+			"step-run",
+			"step-results",
+			"step-roll",
+			"step-close",
+			"step-post",
+		];
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-101): 0 when that build's team page still says tech and
+   business sign-off are "not built yet". Its marker is <meta
+   name="release-pipeline:feature" content="signoffs-built" /> in
+   team.html. Unset in the e2e gate, and unset means expect neither. */
+const expectSignoffsBuilt = process.env.EXPECT_SIGNOFFS_BUILT !== "0";
 const LEGACY_DETAIL_LINK_TEXT = "The detail";
 const LEGACY_RUNBOOK_TEXT = "Release runbook";
 const detailLinkText = expectFooterWords
@@ -384,8 +420,25 @@ const detailLinkText = expectFooterWords
    and unset means expect the paragraph. */
 const expectOnboardingLink =
 	expectWorkflowInline && process.env.EXPECT_ONBOARDING_LINK !== "0";
+/* Set by deploy.yml for the live smoke, read from the stored build the
+   same way (ST-053): 0 when that build's Honest limits have no generated
+   entry counting the release pull requests' approving reviews (v0.21.0
+   and earlier, which say by hand that release pull requests are approved).
+   Its marker is <meta name="release-pipeline:feature"
+   content="release-review-counts" /> in detail.html. Unset in the e2e
+   gate, and unset means expect the entry. */
+const expectReleaseReviewCounts =
+	expectOnboardingLink && process.env.EXPECT_RELEASE_REVIEW_COUNTS !== "0";
+/* Set by deploy.yml for the live smoke (ST-102): 0 when that build has no
+   release report page and no lead paragraph for it. Its marker is <meta
+   name="release-pipeline:feature" content="release-report" /> in
+   index.html and releases.html. Unset means expect them. */
+const expectReleaseReport =
+	expectOnboardingLink && process.env.EXPECT_RELEASE_REPORT !== "0";
 const currentLead = LEAD_SECTIONS.filter(
-	({ id }) => expectOnboardingLink || id !== "join",
+	({ id }) =>
+		(expectOnboardingLink || id !== "join") &&
+		(expectReleaseReport || id !== "report"),
 );
 /* Every link in the lead, in reading order. */
 const leadSections = expectWorkflowInline
@@ -571,6 +624,7 @@ const sitePages = [
 	...(expectFlowchartPage ? [FLOWCHART_HREF] : []),
 	...(expectDeploymentRules ? [DEPLOYMENT_RULES_HREF] : []),
 	...(expectTeamWorkflow ? [TEAM_HREF, WORKFLOW_HREF] : []),
+	...(expectReleaseReport ? [RELEASE_REPORT_HREF] : []),
 ];
 /* The footer's links after its first, per build (ST-025, ST-036,
    Sprint 8 and its follow-up). */
@@ -1635,8 +1689,7 @@ test.describe("the gate set page", () => {
 	/* Sprint 8: the team page and the workflow page, reached from every
 	   footer and from each other. Each person links to their step on the
 	   workflow page and each lane to its lane there; each lane label there
-	   links back to its group. Tech and business sign-off say they are not
-	   built yet; Mira is not listed. Followed by clicking where it moves
+	   links back to its group. Tech and business sign-off link their checkouts; Mira is not listed. Followed by clicking where it moves
 	   between the pages; hrefs checked for the rest. */
 	test("shows the team and workflow pages, linked both ways @smoke", async ({
 		page,
@@ -1686,10 +1739,9 @@ test.describe("the gate set page", () => {
 		await expect(page.getByTestId("team-person").locator("strong")).toHaveText(
 			TEAM.map(({ name }) => name),
 		);
-		await expect(page.getByTestId("not-built")).toHaveText([
-			NOT_BUILT,
-			NOT_BUILT,
-		]);
+		await expect(page.getByTestId("not-built")).toHaveText(
+			expectSignoffsBuilt ? [] : ["not built yet", "not built yet"],
+		);
 		await expect(page.locator("main")).not.toContainText(/mira/i);
 		for (const { id } of LANES) {
 			await expect(page.getByTestId(`team-lane-link-${id}`)).toHaveAttribute(
@@ -1707,11 +1759,11 @@ test.describe("the gate set page", () => {
 
 		const drawing = page.getByTestId("workflow-drawing");
 		await expect(drawing.locator(".wf-step")).toHaveCount(
-			WORKFLOW_STEPS.length,
+			workflowStepIds.length,
 		);
 		await expect(page.locator("#lane-scrum")).toHaveText("Scrum Team");
-		for (const step of WORKFLOW_STEPS) {
-			await expect(page.locator(`#${step.id}`)).toBeAttached();
+		for (const id of workflowStepIds) {
+			await expect(page.locator(`#${id}`)).toBeAttached();
 		}
 		await expect(page.locator("#kickback li")).toHaveCount(
 			KICKBACK_FLOW.length,
@@ -1821,6 +1873,30 @@ test.describe("the gate set page", () => {
 
 		await page.goto("./#release-workflow");
 		await expect(page.getByTestId("lead-workflow-panel")).toBeVisible();
+	});
+
+	/* ST-102: the lead links the release report, and the report has its
+	   figures and chart from the build's release list. */
+	test("links the release report from the landing page lead @smoke", async ({
+		page,
+		request,
+	}) => {
+		test.skip(!expectReleaseReport, "the build predates the release report");
+
+		for (const path of ["./", RELEASE_REPORT_HREF]) {
+			expect(await (await request.get(path)).text()).toContain(
+				'<meta name="release-pipeline:feature" content="release-report" />',
+			);
+		}
+		await page.goto("./");
+		await page.getByTestId("lead-report-link").click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			RELEASE_REPORT_TITLE,
+		);
+		await expect(page.getByTestId("report-figures").locator("dd")).toHaveCount(
+			4,
+		);
+		await expect(page.getByTestId("report-chart")).toBeVisible();
 	});
 
 	/* Iteration 2, Sprint 2: the lead's "Join the team" paragraph links the
@@ -2591,6 +2667,12 @@ test.describe("the gate set page", () => {
 				'<meta name="release-pipeline:feature" content="team-workflow" />',
 			);
 		}
+		expect(await workflowPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="checkout-boxes" />',
+		);
+		expect(await teamPage.text()).toContain(
+			'<meta name="release-pipeline:feature" content="signoffs-built" />',
+		);
 		expect(await chartPage.text()).not.toContain("team-workflow");
 		/* Sprint 8 follow-up: the Deployment pipeline marker in the five
 		   files deploy.yml greps, and not in workflow.html, which is kept
@@ -2711,9 +2793,16 @@ test.describe("the gate set page", () => {
 
 		const sections: readonly EvidenceSection[] = ["rollback", "proof", "limit"];
 		for (const section of sections) {
-			const expected = EVIDENCE.filter(
-				(entry) => entry.section === section,
-			).flatMap((entry) => entry.links.map((link) => asBuilt(link.href)));
+			const generated =
+				section === "limit" && expectReleaseReviewCounts
+					? [asBuilt(UNAPPROVED_RELEASES_LINK.href)]
+					: [];
+			const expected = [
+				...EVIDENCE.filter((entry) => entry.section === section).flatMap(
+					(entry) => entry.links.map((link) => asBuilt(link.href)),
+				),
+				...generated,
+			];
 			expect(expected.length).toBeGreaterThan(0);
 
 			const shown = await page
@@ -2728,6 +2817,44 @@ test.describe("the gate set page", () => {
 				expect(href.startsWith(`${builtRepo}/`)).toBe(true);
 			}
 		}
+	});
+
+	/* ST-053: the release pull requests' review counts are generated from
+	   the GitHub API at build time, never typed. The last honest limit
+	   states them; its counts add up, and every pull request it names as
+	   unreviewed is a number. The numbers themselves come from the build,
+	   so only their shape is checked here. A build from before
+	   (EXPECT_RELEASE_REVIEW_COUNTS=0) has no such entry. */
+	test("counts the release pull requests' approving reviews @smoke", async ({
+		page,
+	}) => {
+		test.skip(
+			!expectReleaseReviewCounts,
+			"the build predates the release review counts",
+		);
+
+		await page.goto(detail);
+
+		const entry = page
+			.getByTestId("evidence-limit")
+			.locator(":scope > li")
+			.last();
+		const text = (await entry.locator("p").nth(1).textContent()) ?? "";
+		const match =
+			/^(\d+) release pull requests?, authored by the release App, (?:has|have) been merged: (\d+) with an approving review and (\d+) with none(?:, pull requests? ([\d, and]+))?\. Counted from the GitHub API when this page was built\.$/.exec(
+				text,
+			);
+		expect(match, text).not.toBeNull();
+		const [, total, approved, none, named] = match ?? [];
+		expect(Number(approved) + Number(none)).toBe(Number(total));
+		expect(named?.match(/\d+/g)?.length ?? 0).toBe(Number(none));
+		await expect(entry).toHaveAttribute("data-tag", "observed");
+		await expect(
+			entry.getByRole("link", { name: UNAPPROVED_RELEASES_LINK.text }),
+		).toHaveAttribute("href", asBuilt(UNAPPROVED_RELEASES_LINK.href));
+		await expect(page.getByTestId("evidence-limit")).not.toContainText(
+			"merged without a bypass",
+		);
 	});
 
 	/* The page's claim is that what is served is what was tested. Anything

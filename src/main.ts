@@ -31,8 +31,16 @@ import {
 	evidenceFor,
 	fileUrl,
 	REPO,
+	type ReleaseReviews,
 	releaseUrl,
+	withReleaseReviews,
 } from "./evidence";
+import {
+	type PublishedRelease,
+	type ReleaseReport,
+	ROLLBACKS,
+	releaseReport,
+} from "./release-report";
 
 /** When a gate runs. `pull-request` gates have nothing to check on a push. */
 export type GateTrigger = "every-run" | "pull-request";
@@ -344,6 +352,7 @@ export const WORKFLOW_TITLE = "Release workflow";
 export const TEAM_HREF = "team.html";
 export const ONBOARDING_HREF = "onboarding.html";
 export const DEPLOYMENT_RULES_HREF = "deployment-rules.html";
+export const RELEASE_REPORT_HREF = "releases.html";
 
 /** A link inside a lead paragraph: its words, exactly as they appear in
     the paragraph, and where they go. */
@@ -353,7 +362,7 @@ export interface LeadLink extends EvidenceLink {
 
 export interface LeadSection {
 	/** The section's id and test id suffix: lead-<id>. */
-	readonly id: "sprints" | "gate" | "deploy" | "join" | "workflow";
+	readonly id: "sprints" | "gate" | "deploy" | "report" | "join" | "workflow";
 	readonly title: string;
 	/** The paragraph's full text, link words included, as a reader sees it. */
 	readonly text: string;
@@ -408,6 +417,19 @@ export const LEAD_SECTIONS: readonly LeadSection[] = [
 				href: FLOWCHART_HREF,
 			},
 			{ id: "lead-repo-link", text: "GitHub repository", href: REPO },
+		],
+	},
+	/* ST-102: the way in to the release report. */
+	{
+		id: "report",
+		title: "Release report",
+		text: "See our releases so far in the release report.",
+		links: [
+			{
+				id: "lead-report-link",
+				text: "release report",
+				href: RELEASE_REPORT_HREF,
+			},
 		],
 	},
 	/* Iteration 2, Sprint 2 (Keoni): an invitation to the onboarding page,
@@ -522,7 +544,8 @@ export type PageName =
 	| "deployment-rules"
 	| "team"
 	| "workflow"
-	| "onboarding";
+	| "onboarding"
+	| "release-report";
 
 /*
  * The deployment rules page (ST-025, rewritten in Sprint 8 to Keoni's
@@ -602,7 +625,6 @@ export const TEAM_TITLE = "The team";
 
 export const TEAM_INTRO =
 	"Keoni leads a team of AI agents as he would a human Scrum team. Each group below is a lane in the release workflow. Follow a link to see where that group works in the flow.";
-export const NOT_BUILT = "not built yet";
 export const LANE_LINK_TEXT = "See this lane in the workflow";
 
 export type LaneId = "scrum" | "dev" | "qa" | "rm";
@@ -649,9 +671,8 @@ export interface TeamMember {
 	readonly role: string;
 	readonly lane: LaneId;
 	/** Their step on the workflow page and what it says they do. None for
-	    a role that is not built yet. */
+	    a second entry that has no step of its own. */
 	readonly step?: { readonly id: string; readonly text: string };
-	readonly notBuilt?: true;
 }
 
 export const TEAM: readonly TeamMember[] = [
@@ -671,13 +692,13 @@ export const TEAM: readonly TeamMember[] = [
 		name: "Tech sign-off",
 		role: "Technical approval",
 		lane: "scrum",
-		notBuilt: true,
+		step: { id: "step-tech", text: "Tech checkout" },
 	},
 	{
 		name: "Business sign-off",
 		role: "Business approval",
 		lane: "scrum",
-		notBuilt: true,
+		step: { id: "step-business", text: "Business checkout" },
 	},
 	{
 		name: "Ice",
@@ -730,7 +751,7 @@ export const QA_LOOP = {
 } as const;
 
 /*
- * The workflow drawing: four swim lanes, thirteen steps, read left to
+ * The workflow drawing: four swim lanes, fourteen steps, read left to
  * right, drawn in one inline SVG at the mockup's coordinates. Each step
  * is centred at x in its lane; each line is the mockup's path. Where a
  * step is drawn and where a line goes are both data, so the unit gate
@@ -831,39 +852,48 @@ export const WORKFLOW_STEPS: readonly WorkflowStep[] = [
 		x: 1400,
 	},
 	{
-		id: "step-results",
+		id: "step-tech",
 		number: 10,
-		lane: "rm",
+		lane: "dev",
 		shape: "decision",
-		lines: ["Results", "OK?"],
-		who: "Keoni",
-		x: 1540,
+		lines: ["Tech checkout", "clear?"],
+		who: "Devon",
+		x: 1560,
+	},
+	{
+		id: "step-business",
+		number: 11,
+		lane: "scrum",
+		shape: "decision",
+		lines: ["Business", "checkout clear?"],
+		who: "Luna",
+		x: 1760,
 	},
 	{
 		id: "step-roll",
-		number: 11,
+		number: 12,
 		lane: "dev",
 		shape: "step",
 		lines: ["Roll back"],
 		who: "Devon",
-		x: 1540,
+		x: 1800,
 	},
 	{
 		id: "step-close",
-		number: 12,
+		number: 13,
 		lane: "rm",
 		shape: "step",
 		lines: ["Close", "ticket"],
 		who: "Keoni",
-		x: 1680,
+		x: 2010,
 	},
 	{
 		id: "step-post",
-		number: 13,
+		number: 14,
 		lane: "rm",
 		shape: "terminator",
 		lines: ["Post-mortem", "next day"],
-		x: 1820,
+		x: 2150,
 	},
 ];
 
@@ -908,41 +938,44 @@ export const WORKFLOW_LINES: readonly WorkflowLine[] = [
 		kind: "forward",
 		d: "M1320 489 H1360 V256",
 	},
+	{ from: "step-run", to: "step-tech", kind: "forward", d: "M1460 229 H1496" },
 	{
-		from: "step-run",
-		to: "step-results",
+		from: "step-tech",
+		to: "step-business",
 		kind: "forward",
-		d: "M1440 256 V489 H1476",
+		d: "M1560 185 V99 H1696",
 	},
 	{
-		from: "step-results",
+		from: "step-tech",
 		to: "step-roll",
 		kind: "kickback",
-		d: "M1540 445 V300 H1580 V256",
-		label: {
-			text: "Results fail: roll back",
-			x: 1550,
-			y: 363,
-			anchor: "start",
-		},
+		d: "M1624 229 H1740",
+		label: { text: "Fails: roll back", x: 1634, y: 221, anchor: "start" },
 	},
 	{
-		from: "step-results",
+		from: "step-business",
+		to: "step-roll",
+		kind: "kickback",
+		d: "M1824 99 H1840 V202",
+		label: { text: "Fails: roll back", x: 1832, y: 184, anchor: "end" },
+	},
+	{
+		from: "step-business",
 		to: "step-close",
 		kind: "forward",
-		d: "M1604 489 H1620",
+		d: "M1760 55 V22 H1920 V489 H1950",
 	},
 	{
 		from: "step-close",
 		to: "step-post",
 		kind: "forward",
-		d: "M1740 489 H1760",
+		d: "M2070 489 H2090",
 	},
 	{
 		from: "step-roll",
 		to: "step-2",
 		kind: "kickback",
-		d: "M1540 202 V46 H440 V72",
+		d: "M1860 229 H1890 V46 H440 V72",
 		label: {
 			text: "Rolled back: start over from the fix version",
 			x: 450,
@@ -1013,12 +1046,12 @@ export const KICKBACK_FLOW: readonly KickbackBox[] = [
 	},
 	{ text: "QA passes", tone: "ok" },
 	{ link: { text: "Keoni", lane: "rm" }, text: " decides: go or no-go" },
-	{ text: "No-go, or results fail: back to the fix version", tone: "bad" },
+	{ text: "No-go, or a checkout fails: back to the fix version", tone: "bad" },
 ];
 
 /* The drawing's frame: a 34px strip over the lanes for the top label,
    four lanes 130px tall, a 200px label column. */
-export const WORKFLOW_SIZE = { width: 1940, height: 560 } as const;
+export const WORKFLOW_SIZE = { width: 2240, height: 560 } as const;
 const LANE_TOP = 34;
 const LANE_HEIGHT = 130;
 const LANE_LABEL_WIDTH = 200;
@@ -2214,8 +2247,7 @@ export function renderDeploymentRulesPage(root: HTMLElement): void {
 
 /** The team page (Sprint 8): its h1 and intro, then one group per lane,
     each with its link to the lane on the workflow page and, per person,
-    the name, the role and a link to their step. A role not built yet
-    says so in place of the link. */
+    the name, the role and a link to their step. */
 export function renderTeamPage(root: HTMLElement): void {
 	const group = (lane: Lane): HTMLElement => {
 		const titleId = `team-${lane.id}-title`;
@@ -2251,21 +2283,7 @@ export function renderTeamPage(root: HTMLElement): void {
 						"li",
 						{ class: "team-person", "data-testid": "team-person" },
 						h("strong", {}, member.name),
-						h(
-							"span",
-							{ class: "team-role" },
-							member.role,
-							...(member.notBuilt
-								? [
-										" ",
-										h(
-											"span",
-											{ class: "pill", "data-testid": "not-built" },
-											NOT_BUILT,
-										),
-									]
-								: []),
-						),
+						h("span", { class: "team-role" }, member.role),
 						...(member.step
 							? [
 									h(
@@ -2439,8 +2457,9 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 			"Release manager review: go or no go",
 			"Merge to main",
 			"Run the build and deploy",
-			"Results OK?",
-			"Roll back, if they are not",
+			"Tech checkout",
+			"Business checkout, once the tech checkout is clear",
+			"Roll back, if either checkout fails",
 			"Close the ticket",
 			"Post-mortem, the next day, after every release",
 		],
@@ -2508,7 +2527,7 @@ export const ONBOARDING_SECTIONS: readonly OnboardingSection[] = [
 		},
 		note: {
 			label: "Note",
-			text: "Status: this is the intended process. The checkouts, the business analyst's smoke check and the post-mortem are not built yet; Sprint 3 builds the checkouts. Two things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
+			text: "Status: this is the intended process. The tech checkout is recorded on the release pull request. The business analyst does the business checkout and the smoke check by hand, after the release is live. The post-mortem is not built yet. Two other things already exist: an automated smoke check runs against the live site after every deploy, and if a deploy goes wrong we roll back by running the deploy workflow again on an older release, which Keoni approves.",
 		},
 	},
 ];
@@ -2715,12 +2734,6 @@ function renderWorkflowStep(step: WorkflowStep): SVGGElement {
 						rx: 10,
 						class: "wf-shape",
 					});
-	const badge =
-		step.shape === "decision"
-			? { cx: x - 60, cy: cy - 28 }
-			: step.shape === "terminator"
-				? { cx: x - 56, cy: cy - 23 }
-				: { cx: x - 56, cy: cy - 25 };
 	const first = step.lines.length > 1 ? cy - 3 : cy + 4;
 	const whoY = step.shape === "decision" ? cy + 58 : cy + 41;
 	const label = `Step ${step.number}, ${SHAPE_SAID[step.shape]}: ${step.lines.join(" ")}${step.who ? `. ${step.who}` : ""}.`;
@@ -2740,17 +2753,6 @@ function renderWorkflowStep(step: WorkflowStep): SVGGElement {
 				{ x, y: first + index * 14, "text-anchor": "middle", class: "wf-text" },
 				line,
 			),
-		),
-		svg("circle", { ...badge, r: 11, class: "wf-badge" }),
-		svg(
-			"text",
-			{
-				x: badge.cx,
-				y: badge.cy + 4,
-				"text-anchor": "middle",
-				class: "wf-num",
-			},
-			String(step.number),
 		),
 		...(step.who
 			? [
@@ -3101,11 +3103,175 @@ export function renderFooter(
 	);
 }
 
+export const RELEASE_REPORT_TITLE = "Release report";
+export const RELEASE_REPORT_INTRO =
+	"Every release of this site, counted from GitHub when the site is built. A feature release adds something; a fix release repairs it.";
+export const RELEASE_REPORT_NO_DATA =
+	"Release data is added when the site is built.";
+
+/* The stacked bars, one a week: feature releases from the baseline, fix
+   releases on top, each bar's total above it. */
+function renderReleaseChart(weeks: ReleaseReport["weeks"]): SVGSVGElement {
+	const slot = 90;
+	const height = 240;
+	const base = height - 30;
+	const width = slot * weeks.length;
+	const most = Math.max(...weeks.map(({ feature, fix }) => feature + fix), 1);
+	const unit = (base - 24) / most;
+	const bars = weeks.flatMap((week, index) => {
+		const x = index * slot + (slot - 40) / 2;
+		const middle = x + 20;
+		const feature = week.feature * unit;
+		const fix = week.fix * unit;
+		const total = week.feature + week.fix;
+		return [
+			svg("rect", {
+				x,
+				y: base - feature,
+				width: 40,
+				height: feature,
+				class: "report-bar report-bar--feature",
+			}),
+			svg("rect", {
+				x,
+				y: base - feature - fix,
+				width: 40,
+				height: fix,
+				class: "report-bar report-bar--fix",
+			}),
+			svg(
+				"text",
+				{
+					x: middle,
+					y: base - feature - fix - 6,
+					"text-anchor": "middle",
+					class: "report-count",
+				},
+				String(total),
+			),
+			svg(
+				"text",
+				{
+					x: middle,
+					y: height - 10,
+					"text-anchor": "middle",
+					class: "report-week",
+				},
+				week.start.slice(5),
+			),
+		];
+	});
+	const said = weeks
+		.map(
+			({ start, feature, fix }) =>
+				`Week of ${start}: ${feature} feature, ${fix} fix.`,
+		)
+		.join(" ");
+	return svg(
+		"svg",
+		{
+			viewBox: `0 0 ${width} ${height}`,
+			width,
+			height,
+			role: "img",
+			"aria-label": `Releases per week. ${said}`,
+			"data-testid": "report-chart",
+		},
+		svg("line", { x1: 0, y1: base, x2: width, y2: base, class: "report-axis" }),
+		...bars,
+	);
+}
+
+/** The release report (ST-102): four figures, releases per week, and the
+    rollbacks and drills behind the figures. */
+export function renderReleaseReportPage(
+	root: HTMLElement,
+	releases: readonly PublishedRelease[] | null,
+): void {
+	const intro = h(
+		"header",
+		{ class: "intro" },
+		h("h1", {}, RELEASE_REPORT_TITLE),
+		h("p", { class: "lead" }, RELEASE_REPORT_INTRO),
+	);
+	if (!releases) {
+		root.replaceChildren(intro, h("p", {}, RELEASE_REPORT_NO_DATA));
+		return;
+	}
+	const report = releaseReport(releases, ROLLBACKS);
+	const figures: readonly (readonly [string, string])[] = [
+		["Releases", String(report.total)],
+		["Rollbacks", String(report.rollbacks)],
+		["Change fail rate", `${report.failRate.toFixed(1)}%`],
+		[
+			"Live to rolled back",
+			report.minutes === null ? "none" : `${report.minutes} min`,
+		],
+	];
+	root.replaceChildren(
+		intro,
+		h(
+			"dl",
+			{ class: "report-figures", "data-testid": "report-figures" },
+			...figures.map(([name, value]) =>
+				h("div", {}, h("dt", {}, name), h("dd", {}, value)),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "report-weeks-title" },
+			h("h2", { id: "report-weeks-title" }, "Releases per week"),
+			h(
+				"ul",
+				{ class: "report-legend" },
+				h(
+					"li",
+					{ class: "report-key report-key--feature" },
+					`Feature ${report.feature}`,
+				),
+				h("li", { class: "report-key report-key--fix" }, `Fix ${report.fix}`),
+			),
+			h(
+				"div",
+				{
+					class: "report-board",
+					role: "region",
+					"aria-label": "Releases per week, scrolls sideways",
+					tabindex: "0",
+				},
+				renderReleaseChart(report.weeks),
+			),
+		),
+		h(
+			"section",
+			{ "aria-labelledby": "report-rollbacks-title" },
+			h("h2", { id: "report-rollbacks-title" }, "Rollbacks and drills"),
+			h(
+				"ul",
+				{ "data-testid": "report-rollbacks" },
+				...ROLLBACKS.map(({ date, from, to, drill }) =>
+					h(
+						"li",
+						{},
+						`${date}: ${from} back to ${to}`,
+						drill ? " (drill, not counted)" : "",
+					),
+				),
+			),
+		),
+	);
+}
+
 /* Replaced at build time by vite.config.ts: the version and commit that
    build-info.json names for the same build, and the release list parsed
    from CHANGELOG.md. */
 declare const __BUILD__: BuildId;
 declare const __RELEASES__: readonly Release[];
+/* And the release pull requests' review record, read from the GitHub API
+   (ST-053). null only outside a build: a dev server or a unit test. */
+declare const __RELEASE_REVIEWS__: ReleaseReviews | null;
+/* And the published releases, for the report (ST-102). null as above. */
+declare const __RELEASE_LIST__: readonly PublishedRelease[] | null;
 
 /*
  * The bootstrap. Excluded from unit coverage deliberately: it is exercised by
@@ -3131,6 +3297,7 @@ const PAGES: readonly PageName[] = [
 	"team",
 	"workflow",
 	"onboarding",
+	"release-report",
 ];
 const pageName: PageName =
 	PAGES.find((name) => name === root?.dataset.page) ?? "landing";
@@ -3141,7 +3308,7 @@ if (root && pageName === "template") {
 	renderDetail(root, {
 		gates: GATES,
 		releases: __RELEASES__,
-		evidence: EVIDENCE,
+		evidence: withReleaseReviews(EVIDENCE, __RELEASE_REVIEWS__),
 		live: {
 			build: __BUILD__,
 			read: () => readServerBuild(fetch.bind(window)),
@@ -3157,6 +3324,8 @@ if (root && pageName === "template") {
 	renderWorkflowPage(root);
 } else if (root && pageName === "onboarding") {
 	renderOnboardingPage(root);
+} else if (root && pageName === "release-report") {
+	renderReleaseReportPage(root, __RELEASE_LIST__);
 } else if (root) {
 	renderLanding(root);
 }

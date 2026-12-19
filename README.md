@@ -31,9 +31,12 @@ written before there was any automation for it to flatter.
 
 It is also honest about the places where it does less than it looks like it
 does: a repository admin can bypass every branch rule; the repository has one
-account, which is that admin, so the review requirement has been satisfied
+account, which is that admin, so the review requirement can be satisfied
 only on release pull requests, which the App authors (the first was release
-pull request 11; release pull requests 6, 42 and 44 were merged by bypass), and
+pull request 11), and not every release pull request has been approved: how
+many were merged with an approving review and how many with none, by number,
+is read from the GitHub API when the site is built and shown under Honest
+limits on the detail page, so it is not typed here to go stale; and
 every change pull request is merged by admin bypass, the first being pull
 request 1 (`gh pr merge 1 --squash --admin`); and five of the seven gates have
 never been observed failing. All of this is written down rather than left for a reader to

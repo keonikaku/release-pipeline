@@ -114,6 +114,12 @@
          page. v0.20.0 and earlier have no such paragraph. Do not rename
          it or reorder its attributes. -->
     <meta name="release-pipeline:feature" content="onboarding-link" />
+    <!-- Contract with deploy.yml (ST-053): the rollback smoke greps the
+         stored build's detail page for this exact tag to decide whether its
+         Honest limits end with the release pull requests' review counts,
+         generated from the GitHub API at build time. v0.21.0 and earlier
+         have no such entry. Do not rename it or reorder its attributes. -->
+    <meta name="release-pipeline:feature" content="release-review-counts" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>

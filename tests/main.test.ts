@@ -42,7 +42,6 @@ import {
 	LEAD_SECTIONS,
 	type LiveCheck,
 	laneCentre,
-	NOT_BUILT,
 	ONBOARDING_INDEX,
 	ONBOARDING_INDEX_TITLE,
 	ONBOARDING_SECTIONS,
@@ -235,10 +234,11 @@ describe("renderLanding", () => {
 			"How we work in sprints",
 			"The go/no-go gate",
 			"How we deploy",
+			"Release report",
 			"Join the team",
 			"The release workflow",
 		]);
-		expect(root.querySelectorAll("section")).toHaveLength(5);
+		expect(root.querySelectorAll("section")).toHaveLength(6);
 		for (const section of root.querySelectorAll("section")) {
 			expect(section.closest("[data-testid='lead']")).not.toBeNull();
 			const heading = section.querySelector("h2");
@@ -260,6 +260,7 @@ describe("renderLanding", () => {
 			"This site is built, tested and deployed with GitHub Actions. I built a team of AI agents to plan, build, and ship it, and I lead them as I would a human Scrum team, working Agile in sprints. Every sprint opens with planning, where I set the goal and the scope. The agents take on stories within their defined roles, hand off to one another, and I review what ships at the close of each sprint. Eight sprints are complete. Meet the team.",
 			"The final gate is mine. Every production deploy waits for my go/no-go approval, and production here means you: the page you're reading made it through each gate. What can go, and when, is set by a short list of written deployment rules, such as which changes stay out of production and when deploys are held. They are written policy, not automated checks.",
 			"Every change runs through automated checks before it reaches the main branch: lint, type checks, tests, a security audit, the build and browser tests. A release bot gathers the merged changes into one release pull request, and merging that is the decision to release. The tested build is then deployed to this site by GitHub Actions and smoke-tested on the live page. If something goes wrong, the same workflow puts an older release back. The steps are drawn in the deployment pipeline, and the code and every release are in the GitHub repository.",
+			"See our releases so far in the release report.",
 			"If you would like to join our team, please visit the onboarding page.",
 			"See the full process of my release workflow:",
 		]);
@@ -302,6 +303,14 @@ describe("renderLanding", () => {
 				target: null,
 			},
 		]);
+		expect(linksIn("report")).toEqual([
+			{
+				id: "lead-report-link",
+				text: "release report",
+				href: "releases.html",
+				target: null,
+			},
+		]);
 		expect(linksIn("join")).toEqual([
 			{
 				id: "lead-onboarding-link",
@@ -332,7 +341,7 @@ describe("renderLanding", () => {
 				target: null,
 			},
 		]);
-		expect(root.querySelectorAll("[data-testid='lead'] a")).toHaveLength(6);
+		expect(root.querySelectorAll("[data-testid='lead'] a")).toHaveLength(7);
 		expect(LEAD_LINK.href).not.toBe(FLOWCHART_HREF);
 	});
 
@@ -430,8 +439,9 @@ describe("renderLanding", () => {
 		);
 		expect(LEAD_SECTIONS[1]?.text).toContain("go/no-go approval");
 		expect(LEAD_SECTIONS[2]?.text).toContain("automated checks");
-		expect(LEAD_SECTIONS[3]?.text).toContain("join our team");
-		expect(LEAD_SECTIONS[4]?.text).toContain("release workflow");
+		expect(LEAD_SECTIONS[3]?.text).toContain("release report");
+		expect(LEAD_SECTIONS[4]?.text).toContain("join our team");
+		expect(LEAD_SECTIONS[5]?.text).toContain("release workflow");
 		expect(BYLINE).toContain("AI");
 		expect(intro).not.toMatch(/\b[0-9a-f]{7,40}\b/);
 		expect(intro).not.toMatch(/\brun\s*#?\d|\b\d{9,}\b/i);
@@ -1062,7 +1072,7 @@ describe("renderDetail", () => {
 		renderLanding(root);
 		renderLanding(root);
 		expect(root.querySelectorAll("h1")).toHaveLength(1);
-		expect(root.querySelectorAll("section")).toHaveLength(5);
+		expect(root.querySelectorAll("section")).toHaveLength(6);
 	});
 
 	/* The page goes on a resume. These must never appear in it. The word is
@@ -1296,8 +1306,8 @@ describe("renderTeamPage", () => {
 		expect(people("scrum")).toEqual([
 			["Luna", "workflow.html#step-2"],
 			["Piper", "workflow.html#step-1"],
-			["Tech sign-off", null],
-			["Business sign-off", null],
+			["Tech sign-off", "workflow.html#step-tech"],
+			["Business sign-off", "workflow.html#step-business"],
 		]);
 		expect(people("dev")).toEqual([
 			["Ice", "workflow.html#step-build"],
@@ -1314,20 +1324,16 @@ describe("renderTeamPage", () => {
 		]);
 	});
 
-	it("shows tech and business sign-off as not built yet, and leaves Mira off", () => {
+	it("links tech and business sign-off to their checkouts, and leaves Mira off", () => {
 		renderTeamPage(root);
 
-		const notBuilt = [...root.querySelectorAll("[data-testid='not-built']")];
-		expect(notBuilt.map((pill) => pill.textContent)).toEqual([
-			NOT_BUILT,
-			NOT_BUILT,
-		]);
-		expect(NOT_BUILT).toBe("not built yet");
+		const signoffs = [...root.querySelectorAll("li")].filter((li) =>
+			li.querySelector("strong")?.textContent?.endsWith("sign-off"),
+		);
 		expect(
-			notBuilt.map(
-				(pill) => pill.closest("li")?.querySelector("strong")?.textContent,
-			),
-		).toEqual(["Tech sign-off", "Business sign-off"]);
+			signoffs.map((li) => li.querySelector("a")?.getAttribute("href")),
+		).toEqual(["workflow.html#step-tech", "workflow.html#step-business"]);
+		expect(root.textContent).not.toContain("not built");
 		expect(root.textContent).not.toMatch(/mira/i);
 		expect(TEAM.some(({ name }) => /mira/i.test(name))).toBe(false);
 	});
@@ -1383,7 +1389,7 @@ describe("renderWorkflowPage", () => {
 			root
 				.querySelector("[data-testid='workflow-drawing']")
 				?.getAttribute("viewBox"),
-		).toBe("0 0 1940 560");
+		).toBe("0 0 2240 560");
 	});
 
 	it("draws four lanes, each linked to its group on the team page", () => {
@@ -1420,7 +1426,7 @@ describe("renderWorkflowPage", () => {
 			WORKFLOW_STEPS.map(({ id }) => id),
 		);
 		expect(WORKFLOW_STEPS.map(({ number }) => number)).toEqual(
-			Array.from({ length: 13 }, (_, i) => i + 1),
+			Array.from({ length: 14 }, (_, i) => i + 1),
 		);
 		expect(root.querySelector("#step-qa")?.getAttribute("aria-label")).toBe(
 			"Step 4, decision: QA passes?. Nova.",
@@ -1429,7 +1435,7 @@ describe("renderWorkflowPage", () => {
 			"Step 1, start or end: Sprint planning.",
 		);
 		expect(root.querySelector("#step-roll")?.getAttribute("aria-label")).toBe(
-			"Step 11, step: Roll back. Devon.",
+			"Step 12, step: Roll back. Devon.",
 		);
 		for (const step of WORKFLOW_STEPS) {
 			const shape = root.querySelector(`#${step.id} .wf-shape`);
@@ -1439,6 +1445,7 @@ describe("renderWorkflowPage", () => {
 				],
 			);
 		}
+		expect(root.querySelectorAll(".wf-step circle")).toHaveLength(0);
 		expect(laneCentre("scrum")).toBe(99);
 		expect(laneCentre("rm")).toBe(489);
 	});
@@ -1451,7 +1458,8 @@ describe("renderWorkflowPage", () => {
 			...root.querySelectorAll(".wf-line[data-kind='kickback']"),
 		].map((line) => line.textContent);
 		expect(kickbacks).toEqual([
-			"Results fail: roll back",
+			"Fails: roll back",
+			"Fails: roll back",
 			"Rolled back: start over from the fix version",
 			"Bug found: back to builder",
 			"No-go: back to the fix version",
@@ -1462,6 +1470,25 @@ describe("renderWorkflowPage", () => {
 		for (const path of root.querySelectorAll(".wf-path")) {
 			expect(path.getAttribute("marker-end")).toMatch(/^url\(#wf-head-/);
 		}
+	});
+
+	it("checks out tech first, then business, either fail rolling back", () => {
+		const from = (id: string) =>
+			WORKFLOW_LINES.filter((line) => line.from === id).map(({ to, kind }) => [
+				to,
+				kind,
+			]);
+
+		expect(from("step-run")).toEqual([["step-tech", "forward"]]);
+		expect(from("step-tech")).toEqual([
+			["step-business", "forward"],
+			["step-roll", "kickback"],
+		]);
+		expect(from("step-business")).toEqual([
+			["step-roll", "kickback"],
+			["step-close", "forward"],
+		]);
+		expect(WORKFLOW_STEPS.map(({ id }) => id)).not.toContain("step-results");
 	});
 
 	it("finds a line to nowhere, a dead end and a team link to no step", () => {
@@ -2092,7 +2119,7 @@ describe("renderOnboardingPage", () => {
 
 		const flow = root.querySelector("[data-testid='onboarding-flow']");
 		expect(flow?.querySelectorAll("tbody tr")).toHaveLength(4);
-		expect(flow?.querySelectorAll("ol.onboarding-steps li")).toHaveLength(13);
+		expect(flow?.querySelectorAll("ol.onboarding-steps li")).toHaveLength(14);
 		expect(flow?.textContent).toContain("our own short version");
 	});
 
@@ -2105,7 +2132,8 @@ describe("renderOnboardingPage", () => {
 		expect(
 			root.querySelector("[data-testid='onboarding-after'] .onboarding-note")
 				?.textContent,
-		).toContain("not built yet");
+		).toContain("The post-mortem is not built yet.");
+		expect(root.textContent).not.toContain("Sprint 3 builds");
 	});
 
 	it("links the bug, story and epic templates, each once", () => {
